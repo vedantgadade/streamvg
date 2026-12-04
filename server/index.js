@@ -48,16 +48,16 @@ const remoteTranscodeStore=new Map();
 const REMOTE_TRANSCODE_DIR='/tmp/streamvg-remote';
 const REMOTE_TRANSCODE_TTL=2*60*60*1000;
 const startRemoteTranscode=async target=>{
- if([...remoteTranscodeStore.values()].filter(x=>x.child.exitCode===undefined).length>=1)throw new Error('The media engine is busy converting another video. Please try again shortly.');
+ if([...remoteTranscodeStore.values()].filter(x=>x.child.exitCode==null).length>=1)throw new Error('The media engine is busy converting another video. Please try again shortly.');
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('Media URL is not allowed.');
- const {stdout}=await execFileAsync('ffprobe',['-v','error','-rw_timeout','30000000','-probesize','64M','-analyzeduration','64M','-show_streams','-of','json',target],{timeout:90000,maxBuffer:12*1024*1024});
+ const {stdout}=await execFileAsync('ffprobe',['-v','error','-rw_timeout','30000000','-user_agent','Mozilla/5.0 StreamVG Resolver','-probesize','64M','-analyzeduration','64M','-show_streams','-of','json',target],{timeout:120000,maxBuffer:12*1024*1024});
  const streams=JSON.parse(stdout||'{}').streams||[];
  if(!streams.some(x=>x.codec_type==='video'))throw new Error('No video stream found.');
  const token=randomUUID(),dir=path.join(REMOTE_TRANSCODE_DIR,token);
  await mkdir(dir,{recursive:true});
  const output=path.join(dir,'index.m3u8');
- const args=['-hide_banner','-loglevel','error','-rw_timeout','30000000','-user_agent','Mozilla/5.0 StreamVG Resolver','-i',target,'-map','0:v:0','-map','0:a:0?','-sn','-dn','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-ac','2','-f','hls','-hls_time','4','-hls_list_size','0','-hls_flags','independent_segments+append_list','-hls_segment_filename',path.join(dir,'segment_%05d.ts'),output];
+ const args=['-hide_banner','-loglevel','error','-rw_timeout','30000000','-user_agent','Mozilla/5.0 StreamVG Resolver','-i',target,'-map','0:v:0','-map','0:a:0?','-sn','-dn','-c:v','libx264','-preset','ultrafast','-tune','zerolatency','-crf','23','-pix_fmt','yuv420p','-threads','0','-c:a','aac','-b:a','192k','-ac','2','-f','hls','-hls_time','4','-hls_list_size','0','-hls_flags','independent_segments+append_list','-hls_segment_filename',path.join(dir,'segment_%05d.ts'),output];
  const child=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});
  let stderr='';child.stderr.on('data',c=>{stderr+=c.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
  const item={token,dir,output,child,streams,stderr:'',expires:Date.now()+REMOTE_TRANSCODE_TTL};
@@ -65,7 +65,7 @@ const startRemoteTranscode=async target=>{
  child.once('error',e=>{item.stderr=String(e?.message||e);console.error(JSON.stringify({event:'remote-transcode-spawn-error',token,error:item.stderr}))});
  child.once('close',code=>{item.exitCode=code;item.stderr=stderr;console.log(JSON.stringify({event:'remote-transcode-finished',token,code,stderr:stderr.slice(-1600)}))});
  let ready=false;
- for(let attempt=0;attempt<125;attempt++){
+ for(let attempt=0;attempt<450;attempt++){
   try{await access(path.join(dir,'segment_00000.ts'));ready=true;break}catch{}
   if(item.exitCode!==undefined)break;
   await new Promise(resolve=>setTimeout(resolve,400));
@@ -397,7 +397,7 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   const iframes=[...html.matchAll(/<iframe[^>]+src\s*=\s*["']([^"']+)["']/gi)].map(m=>abs(m[1],r.url)).filter(Boolean).slice(0,8);
   const links=[...html.matchAll(/<a[^>]+href\s*=\s*["']([^"']+)["']/gi)].map(m=>abs(m[1],r.url)).filter(x=>{try{return x&&isTeraHost(new URL(x).hostname)}catch{return false}}).slice(0,12);
   return res.json({kind:'page',url:r.url,candidates:[],iframes,links});
- }catch{res.status(502).json({error:'Could not inspect this URL'})}
+ }catch(error){const message=String(error?.message||'Could not inspect this URL');console.error(JSON.stringify({event:'resolve-error',message:message.slice(0,1200)}));res.status(502).json({error:message.slice(0,900)})}
 });
 
 app.get('/api/stream/:token',allowApi,async(req,res)=>{
