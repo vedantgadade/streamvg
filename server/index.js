@@ -296,7 +296,7 @@ const resolveTeraExternal=async target=>{
   if(page.ok){
    if(page.url&&page.url!==target)candidates.push(page.url);
    const html=(await page.text()).slice(0,1000000);
-   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\\s*=\\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\\s*=\\s*["']([^"']+)["']/gi)){
+   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\s*=\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\s*=\s*["']([^"']+)["']/gi)){
     try{candidates.push(new URL(m[1],page.url).href)}catch{}
    }
   }
@@ -375,7 +375,7 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
    return res.json({kind:'media',url:API_PUBLIC+'/api/remote-transcode/'+job.token+'/index.m3u8',contentType:'application/vnd.apple.mpegurl',source:kind,audioTracks:job.streams.filter(x=>x.codec_type==='audio').map((x,i)=>({index:i,codec:x.codec_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||'',channels:x.channels||0}))});
   };
   if(unsupportedContainer.test(u.pathname)||unsupportedContainer.test(hintedName))return await transcodeUrl(target,'ffmpeg-remote-transcode');
-  if((u.hostname==='pixeldrain.dev'||u.hostname==='pixeldrain.com')&&/^\\/api\\/file\\/[A-Za-z0-9_-]+\\/?$/.test(u.pathname))return await transcodeUrl(target,'pixeldrain-ffmpeg-transcode');
+  if((u.hostname==='pixeldrain.dev'||u.hostname==='pixeldrain.com')&&/^\/api\/file\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))return await transcodeUrl(target,'pixeldrain-ffmpeg-transcode');
   if(isTeraHost(u.hostname)){const tera=await resolveTeraExternal(target);if(tera?.url){const token=relay(tera.url,tera.headers);return res.json({...tera,url:API_PUBLIC+'/api/stream/'+token,originalUrl:tera.url,source:tera.source+'-relay'})}}
   const extracted=await runUniversalExtractor(target);
   if(extracted?.url){const token=relay(extracted.url,extracted.headers);return res.json({...extracted,url:API_PUBLIC+'/api/stream/'+token,originalUrl:extracted.url,source:extracted.source+'-relay'})}
