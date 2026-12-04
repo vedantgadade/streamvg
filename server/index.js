@@ -48,7 +48,7 @@ const remoteTranscodeStore=new Map();
 const REMOTE_TRANSCODE_DIR='/tmp/streamvg-remote';
 const REMOTE_TRANSCODE_TTL=2*60*60*1000;
 const startRemoteTranscode=async target=>{
- if([...remoteTranscodeStore.values()].filter(x=>x.child.exitCode===undefined).length>=2)throw new Error('The media engine is busy. Try again when another conversion finishes.');
+ if([...remoteTranscodeStore.values()].filter(x=>x.child.exitCode===undefined).length>=1)throw new Error('The media engine is busy converting another video. Please try again shortly.');
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('Media URL is not allowed.');
  const {stdout}=await execFileAsync('ffprobe',['-v','error','-rw_timeout','30000000','-probesize','64M','-analyzeduration','64M','-show_streams','-of','json',target],{timeout:90000,maxBuffer:12*1024*1024});
@@ -57,7 +57,7 @@ const startRemoteTranscode=async target=>{
  const token=randomUUID(),dir=path.join(REMOTE_TRANSCODE_DIR,token);
  await mkdir(dir,{recursive:true});
  const output=path.join(dir,'index.m3u8');
- const args=['-hide_banner','-loglevel','error','-rw_timeout','30000000','-user_agent','Mozilla/5.0 StreamVG Resolver','-i',target,'-map','0:v:0','-map','0:a:0?','-sn','-dn','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ac','2','-f','hls','-hls_time','6','-hls_list_size','0','-hls_flags','independent_segments+append_list','-hls_segment_filename',path.join(dir,'segment_%05d.ts'),output];
+ const args=['-hide_banner','-loglevel','error','-rw_timeout','30000000','-user_agent','Mozilla/5.0 StreamVG Resolver','-i',target,'-map','0:v:0','-map','0:a:0?','-sn','-dn','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-ac','2','-f','hls','-hls_time','4','-hls_list_size','0','-hls_flags','independent_segments+append_list','-hls_segment_filename',path.join(dir,'segment_%05d.ts'),output];
  const child=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});
  let stderr='';child.stderr.on('data',c=>{stderr+=c.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
  const item={token,dir,output,child,streams,stderr:'',expires:Date.now()+REMOTE_TRANSCODE_TTL};
@@ -65,7 +65,7 @@ const startRemoteTranscode=async target=>{
  child.once('error',e=>{item.stderr=String(e?.message||e);console.error(JSON.stringify({event:'remote-transcode-spawn-error',token,error:item.stderr}))});
  child.once('close',code=>{item.exitCode=code;item.stderr=stderr;console.log(JSON.stringify({event:'remote-transcode-finished',token,code,stderr:stderr.slice(-1600)}))});
  let ready=false;
- for(let attempt=0;attempt<50;attempt++){
+ for(let attempt=0;attempt<125;attempt++){
   try{await access(path.join(dir,'segment_00000.ts'));ready=true;break}catch{}
   if(item.exitCode!==undefined)break;
   await new Promise(resolve=>setTimeout(resolve,400));
@@ -367,10 +367,15 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   const target=req.query.url;if(!target)return res.status(400).json({error:'Missing url'});
   const u=new URL(target);
   if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).json({error:'URL not allowed'});
-  if((u.hostname==='pixeldrain.dev'||u.hostname==='pixeldrain.com')&&/^\/api\/file\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)){
-   const job=await startRemoteTranscode(target);
-   return res.json({kind:'media',url:API_PUBLIC+'/api/remote-transcode/'+job.token+'/index.m3u8',contentType:'application/vnd.apple.mpegurl',source:'pixeldrain-ffmpeg-transcode',audioTracks:job.streams.filter(x=>x.codec_type==='audio').map(x=>({codec:x.codec_name,language:x.tags?.language||'',channels:x.channels||0}))});
-  }
+  const hintedDisposition=u.searchParams.get('response-content-disposition')||u.searchParams.get('filename')||'';
+  let hintedName=hintedDisposition;try{hintedName=decodeURIComponent(hintedDisposition)}catch{}
+  const unsupportedContainer=/\\.(mkv|avi|mov|flv|wmv|asf|vob|rmvb?|ogm|3gp|m2ts|mts|mpeg|mpg)(?:$|[?&#;\\s])/i;
+  const transcodeUrl=async(source,kind='remote-file')=>{
+   const job=await startRemoteTranscode(source);
+   return res.json({kind:'media',url:API_PUBLIC+'/api/remote-transcode/'+job.token+'/index.m3u8',contentType:'application/vnd.apple.mpegurl',source:kind,audioTracks:job.streams.filter(x=>x.codec_type==='audio').map((x,i)=>({index:i,codec:x.codec_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||'',channels:x.channels||0}))});
+  };
+  if(unsupportedContainer.test(u.pathname)||unsupportedContainer.test(hintedName))return await transcodeUrl(target,'ffmpeg-remote-transcode');
+  if((u.hostname==='pixeldrain.dev'||u.hostname==='pixeldrain.com')&&/^\\/api\\/file\\/[A-Za-z0-9_-]+\\/?$/.test(u.pathname))return await transcodeUrl(target,'pixeldrain-ffmpeg-transcode');
   if(isTeraHost(u.hostname)){const tera=await resolveTeraExternal(target);if(tera?.url){const token=relay(tera.url,tera.headers);return res.json({...tera,url:API_PUBLIC+'/api/stream/'+token,originalUrl:tera.url,source:tera.source+'-relay'})}}
   const extracted=await runUniversalExtractor(target);
   if(extracted?.url){const token=relay(extracted.url,extracted.headers);return res.json({...extracted,url:API_PUBLIC+'/api/stream/'+token,originalUrl:extracted.url,source:extracted.source+'-relay'})}
@@ -380,13 +385,13 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   const disposition=r.headers.get('content-disposition')||'';
   const dispositionName=disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]||disposition.match(/filename=["']?([^"';]+)/i)?.[1]||'';
   let downloadName=dispositionName;try{downloadName=decodeURIComponent(dispositionName)}catch{}
-  if(/\.(mkv|avi|mov|flv|wmv|asf|vob|rmvb?|ogm|3gp|m2ts|mts|mpeg|mpg)(?:$|[?#])/i.test(downloadName||u.pathname)){
+  const looksLikeUnsupported=unsupportedContainer.test(downloadName||'')||unsupportedContainer.test(final.pathname)||/matroska|octet-stream|application\\/binary/i.test(type);
+  if(r.ok&&looksLikeUnsupported){
    await r.body?.cancel().catch(()=>{});
-   const job=await startRemoteTranscode(r.url);
-   return res.json({kind:'media',url:API_PUBLIC+'/api/remote-transcode/'+job.token+'/index.m3u8',contentType:'application/vnd.apple.mpegurl',source:'ffmpeg-remote-transcode',audioTracks:job.streams.filter(x=>x.codec_type==='audio').map(x=>({codec:x.codec_name,language:x.tags?.language||'',channels:x.channels||0}))});
+   try{return await transcodeUrl(r.url,'ffmpeg-remote-transcode')}catch(error){return res.status(422).json({error:'The source was found, but FFmpeg could not open or convert it: '+String(error?.message||error).slice(0,260)})}
   }
   if(type.startsWith('video/')||type.includes('mpegurl')||type.includes('dash'))return res.json({kind:'media',url:r.url,contentType:type});
-  if(!type.includes('html')&&!type.includes('xml'))return res.status(415).json({error:'URL did not return a web page or supported media'});
+  if(!type.includes('html')&&!type.includes('xml'))return res.status(415).json({error:'The link did not return a supported video file or video page.'});
   const html=(await r.text()).slice(0,5000000);
   const media=extractMedia(html,r.url);if(media.length){const token=relay(media[0],{'user-agent':'Mozilla/5.0 StreamVG Resolver','referer':r.url});return res.json({kind:'media',url:API_PUBLIC+'/api/stream/'+token,originalUrl:media[0],candidates:media,contentType:'detected',source:'page-detected-relay'})}
   const iframes=[...html.matchAll(/<iframe[^>]+src\s*=\s*["']([^"']+)["']/gi)].map(m=>abs(m[1],r.url)).filter(Boolean).slice(0,8);
