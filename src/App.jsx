@@ -50,6 +50,22 @@ export default function App(){
 
  const destroy=()=>{remoteMediaRef.current=null;hls.current?.destroy();hls.current=null;if(dash.current){try{dash.current.reset()}catch{}}dash.current=null;try{audio.current?.pause();audio.current&&(audio.current.src='')}catch{}if(video.current){video.current.muted=muted;video.current.defaultMuted=muted}setLocalAudioSource('');localServerSessionRef.current=null;setLevels([]);setAudioTracks([]);setAudioTrack(-1);setCaptionTracks([]);setCaptionTrack(-1)};
 
+ const startCombinedRemoteAudio=async(trackIndex)=>{
+  const session=remoteMediaRef.current,v=video.current;if(!session||!v)return;
+  setMkvBusy(true);setMkvStatus('Preparing compatible audio…');
+  try{
+   const response=await fetch(API_BASE+'/api/remote-hls-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:session.token,track:trackIndex})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not prepare audio');
+   hls.current?.destroy();hls.current=null;
+   if(!Hls.isSupported())throw new Error('This browser cannot play the combined HLS stream');
+   const player=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:30,maxBufferLength:30});
+   hls.current=player;
+   player.on(Hls.Events.ERROR,(_,err)=>{if(err?.fatal){console.error('[StreamVG][combined-audio]',err);setMkvStatus('Combined playback error: '+(err.details||err.type||'unknown'))}});
+   player.on(Hls.Events.MANIFEST_PARSED,()=>{v.muted=muted;v.volume=muted?0:volume;v.play().catch(()=>{});setMkvStatus('Compatible audio active in the video player')});
+   player.loadSource(data.playlist);player.attachMedia(v);setAudioTrack(trackIndex);setEngine('StreamVG • Compatible audio');
+  }catch(err){console.error('[StreamVG][combined-audio]',err);setMkvStatus(err?.message||'Audio conversion failed')}
+  finally{setMkvBusy(false)}
+ };
  const prepareRemoteMedia=async target=>{
   const current=target;
   try{
@@ -66,6 +82,9 @@ export default function App(){
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
    setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');
+   const incompatible=['eac3','ac3','dts','truehd','mlp','dca'];
+   const fallbackIndex=audios.findIndex(x=>incompatible.includes(String(x.codec_name||'').toLowerCase()));
+   if(fallbackIndex>=0)await startCombinedRemoteAudio(fallbackIndex);
   }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
  };
 
