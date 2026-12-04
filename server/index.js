@@ -6,7 +6,7 @@ import { lookup } from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, unlink, rm, readFile, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
@@ -69,6 +69,43 @@ app.post('/api/remote-media-session',async(req,res)=>{
   console.error(JSON.stringify({event:'remote-media-probe-error',message:message.slice(0,240)}));
   res.status(422).json({error:message.includes('not allowed')?message:'Could not read tracks from this URL. The link may have expired or the server may not support this source.'});
  }
+});
+const remoteHlsSessions=new Map();
+const REMOTE_HLS_DIR='/tmp/streamvg-hls';
+const stopRemoteHls=async token=>{const item=remoteHlsSessions.get(token);if(!item)return;remoteHlsSessions.delete(token);try{item.ff.kill('SIGTERM')}catch{}try{await rm(item.dir,{recursive:true,force:true})}catch{}};
+app.post('/api/remote-hls-session',async(req,res)=>{
+ remoteCors(req,res);
+ try{
+  const token=String(req.body?.token||''),track=Number(req.body?.track??0),item=remoteMediaGet(token);
+  if(!item)return res.status(410).json({error:'Media scan expired. Reload the movie.'});
+  const videos=item.streams.filter(x=>x.codec_type==='video'),audios=item.streams.filter(x=>x.codec_type==='audio');
+  if(!videos[0]||!audios[track])return res.status(422).json({error:'Video or selected audio track not found.'});
+  const host=new URL(item.url);if(await blockedHost(host.hostname))return res.status(400).json({error:'This media URL is not allowed.'});
+  const id=randomUUID(),dir=path.join(REMOTE_HLS_DIR,id);await mkdir(dir,{recursive:true});
+  const playlist=path.join(dir,'index.m3u8');
+  const args=['-hide_banner','-loglevel','warning','-rw_timeout','30000000','-i',item.url,'-map','0:'+videos[0].index,'-map','0:'+audios[track].index,'-c:v','copy','-c:a','aac','-profile:a','aac_low','-b:a','192k','-ac','2','-ar','48000','-sn','-dn','-f','hls','-hls_time','3','-hls_list_size','12','-hls_delete_threshold','30','-hls_flags','delete_segments+independent_segments','-hls_segment_type','fmp4','-hls_fmp4_init_filename','init.mp4','-hls_segment_filename',path.join(dir,'segment_%06d.m4s'),playlist];
+  const ff=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});
+  const session={dir,playlist,ff,expires:Date.now()+30*60*1000,stderr:''};remoteHlsSessions.set(id,session);
+  ff.stderr.on('data',c=>{session.stderr=(session.stderr+c.toString()).slice(-5000)});
+  ff.once('error',e=>{session.error=String(e?.message||e);console.error(JSON.stringify({event:'remote-hls-spawn-error',error:session.error}))});
+  ff.once('close',code=>{session.exitCode=code;if(code!==0)console.error(JSON.stringify({event:'remote-hls-exit',code,stderr:session.stderr.slice(-1500)}))});
+  res.json({token:id,playlist:API_PUBLIC+'/api/remote-hls/'+id+'/index.m3u8',track:audios[track].index});
+ }catch(e){console.error(JSON.stringify({event:'remote-hls-start-error',error:String(e?.message||e).slice(0,800)}));res.status(422).json({error:'Could not start combined audio/video playback.'})}
+});
+app.get('/api/remote-hls/:token/:file',async(req,res)=>{
+ remoteCors(req,res);
+ const item=remoteHlsSessions.get(req.params.token);if(!item||item.expires<Date.now())return res.status(410).send('Playback session expired. Reload the movie.');
+ const file=req.params.file;
+ if(!/^(index\\.m3u8|init\\.mp4|segment_\\d{6}\\.m4s)$/.test(file))return res.status(404).end();
+ const full=path.join(item.dir,file);
+ try{
+  if(file==='index.m3u8'){
+   let body='';for(let i=0;i<40;i++){try{body=await readFile(full,'utf8');if(body.includes('#EXTINF')&&body.includes('segment_'))break}catch{}if(item.exitCode!==undefined||item.error)break;await new Promise(r=>setTimeout(r,250))}
+   if(!body)return res.status(503).send('Preparing combined stream…');
+   res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Cache-Control','no-store');return res.send(body)
+  }
+  const info=await stat(full);res.setHeader('Content-Type',file==='init.mp4'?'video/mp4':'video/iso.segment');res.setHeader('Content-Length',info.size);res.setHeader('Cache-Control','no-store');return res.sendFile(full,e=>{if(e&&!res.headersSent)res.status(404).end()});
+ }catch{return res.status(404).end()}
 });
 app.get('/api/remote-audio/:token',async(req,res)=>{
  remoteCors(req,res);
@@ -349,6 +386,7 @@ const extractMedia=(html,base)=>{
 
 setInterval(()=>{const now=Date.now();for(const[token,item]of localMediaStore)if(item.expires<now)localMediaCleanup(token)},60000).unref();
 setInterval(()=>{const now=Date.now();for(const[token,item]of remoteMediaStore)if(item.expires<now)remoteMediaStore.delete(token)},60000).unref();
+setInterval(()=>{const now=Date.now();for(const[token,item]of remoteHlsSessions)if(item.expires<now)stopRemoteHls(token)},60000).unref();
 setInterval(()=>{const now=Date.now();for(const[k,v]of rate)if(now-v.at>RATE_WINDOW*2)rate.delete(k)},RATE_WINDOW*2).unref();
 const API_PUBLIC=(process.env.PUBLIC_API_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 setInterval(()=>{const now=Date.now();for(const[k,v]of relayStore)if(v.expires<now)relayStore.delete(k)},60000).unref();
