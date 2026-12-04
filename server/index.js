@@ -369,7 +369,7 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).json({error:'URL not allowed'});
   const hintedDisposition=u.searchParams.get('response-content-disposition')||u.searchParams.get('filename')||'';
   let hintedName=hintedDisposition;try{hintedName=decodeURIComponent(hintedDisposition)}catch{}
-  const unsupportedContainer=/\\.(mkv|avi|mov|flv|wmv|asf|vob|rmvb?|ogm|3gp|m2ts|mts|mpeg|mpg)(?:$|[?&#;\\s])/i;
+  const unsupportedContainer=/\.(mkv|avi|mov|flv|wmv|asf|vob|rmvb?|ogm|3gp|m2ts|mts|mpeg|mpg)(?:$|[?&#;\s])/i;
   const transcodeUrl=async(source,kind='remote-file')=>{
    const job=await startRemoteTranscode(source);
    return res.json({kind:'media',url:API_PUBLIC+'/api/remote-transcode/'+job.token+'/index.m3u8',contentType:'application/vnd.apple.mpegurl',source:kind,audioTracks:job.streams.filter(x=>x.codec_type==='audio').map((x,i)=>({index:i,codec:x.codec_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||'',channels:x.channels||0}))});
@@ -385,7 +385,7 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   const disposition=r.headers.get('content-disposition')||'';
   const dispositionName=disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]||disposition.match(/filename=["']?([^"';]+)/i)?.[1]||'';
   let downloadName=dispositionName;try{downloadName=decodeURIComponent(dispositionName)}catch{}
-  const looksLikeUnsupported=unsupportedContainer.test(downloadName||'')||unsupportedContainer.test(final.pathname)||/matroska|octet-stream|application\\/binary/i.test(type);
+  const looksLikeUnsupported=unsupportedContainer.test(downloadName||'')||unsupportedContainer.test(final.pathname)||/matroska|octet-stream|application\/binary/i.test(type);
   if(r.ok&&looksLikeUnsupported){
    await r.body?.cancel().catch(()=>{});
    try{return await transcodeUrl(r.url,'ffmpeg-remote-transcode')}catch(error){return res.status(422).json({error:'The source was found, but FFmpeg could not open or convert it: '+String(error?.message||error).slice(0,260)})}
