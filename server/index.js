@@ -85,7 +85,7 @@ app.get('/api/vod-session/:id/:file',async(req,res)=>{
 app.get('/api/vod-session/:id/audio.mp4',async(req,res)=>{
  const s=vodSessions.get(req.params.id);if(!s||!s.audios.length)return res.status(404).send('AAC audio is not available.');
  try{const full=path.join(s.dir,'audio.mp4'),info=await stat(full),range=req.headers.range;res.setHeader('Accept-Ranges','bytes');res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','public, max-age=3600');
-  if(range){const m=/^bytes=(\\d*)-(\\d*)$/.exec(range);if(!m)return res.sendStatus(416);let start=m[1]?Number(m[1]):Math.max(0,info.size-Number(m[2]||0)),end=m[2]?Number(m[2]):info.size-1;if(start>end||start>=info.size)return res.status(416).setHeader('Content-Range','bytes */'+info.size).end();end=Math.min(end,info.size-1);res.status(206).setHeader('Content-Range',`bytes ${start}-${end}/${info.size}`).setHeader('Content-Length',end-start+1);res.status(206).setHeader('Content-Range',`bytes ${start}-${end}/${info.size}`).setHeader('Content-Length',end-start+1);return createReadStream(full,{start,end}).pipe(res)}
+  if(range){const m=/^bytes=(\\d*)-(\\d*)$/.exec(range);if(!m)return res.sendStatus(416);let start=m[1]?Number(m[1]):Math.max(0,info.size-Number(m[2]||0)),end=m[2]?Number(m[2]):info.size-1;if(start>end||start>=info.size)return res.status(416).setHeader('Content-Range','bytes */'+info.size).end();end=Math.min(end,info.size-1);res.status(206).setHeader('Content-Range',`bytes ${start}-${end}/${info.size}`).setHeader('Content-Length',end-start+1);return createReadStream(full,{start,end}).pipe(res)}
   res.setHeader('Content-Length',info.size);res.sendFile(full)
  }catch{res.status(404).send('AAC audio file not ready.')}
 });
