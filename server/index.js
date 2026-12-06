@@ -100,6 +100,53 @@ app.get('/api/vod-session/:id/audio.mp4',async(req,res)=>{
 });
 app.delete('/api/vod-session/:id',(req,res)=>{const s=vodSessions.get(req.params.id);if(s){vodSessions.delete(req.params.id);for(const child of s.children||[])if(!child.killed)child.kill('SIGTERM');rm(s.dir,{recursive:true,force:true}).catch(()=>{})}res.json({ok:true})});
 
+// Seek-aware AAC audio relay (restores the pre-rebuild behaviour).
+// The browser plays the ORIGINAL video natively from the source URL (original quality,
+// instant start, instant seeking via HTTP range requests). Only the audio track is
+// converted to AAC on demand, starting at the requested position via input seeking, so
+// jumping to any time needs no pre-conversion and never waits for the whole file.
+const remoteMedia=new Map(),REMOTE_MEDIA_TTL=30*60*1000;
+const remoteMediaGet=token=>{const item=remoteMedia.get(token);if(!item||item.expires<Date.now()){if(item?.ff&&!item.ff.killed)item.ff.kill('SIGKILL');remoteMedia.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
+app.post('/api/remote-media-session',async(req,res)=>{
+ try{
+  const target=String(req.body?.url||'').trim();
+  if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
+  await validateUrl(target);
+  if(remoteMedia.size>=200)for(const[k,v]of remoteMedia)if(v.expires<Date.now())remoteMedia.delete(k);
+  const{stdout}=await exec('ffprobe',['-v','error','-rw_timeout','30000000','-probesize','16M','-analyzeduration','10M','-show_streams','-show_format','-of','json',target],{timeout:60000,maxBuffer:20*1024*1024});
+  const data=JSON.parse(stdout||'{}'),streams=Array.isArray(data.streams)?data.streams:[];
+  if(!streams.some(x=>x.codec_type==='audio')&&!streams.some(x=>x.codec_type==='subtitle'))return res.status(422).json({error:'No audio or subtitle tracks were found.'});
+  const token=randomUUID();
+  remoteMedia.set(token,{url:target,streams,ff:null,expires:Date.now()+REMOTE_MEDIA_TTL});
+  const publicStreams=streams.filter(x=>x.codec_type==='audio'||x.codec_type==='subtitle').map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',profile:x.profile||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||''}));
+  const video=streams.find(x=>x.codec_type==='video');
+  res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams,duration:Number(data.format?.duration||0),source:{videoCodec:video?.codec_name||'',videoProfile:video?.profile||'',pixelFormat:video?.pix_fmt||'',width:video?.width||0,height:video?.height||0,videoBitrate:Number(video?.bit_rate||0),bitrate:Number(data.format?.bit_rate||0)}});
+ }catch(err){
+  const message=String(err?.message||'Could not inspect this media URL');
+  log('remote-media-probe-error',{message:message.slice(0,240)});
+  res.status(422).json({error:/valid|public|supported|reachable/i.test(message)?message:'Could not read tracks from this URL. The link may have expired or the server may not support this source.'});
+ }
+});
+app.get('/api/remote-audio/:token',(req,res)=>{
+ const item=remoteMediaGet(req.params.token);
+ if(!item)return res.status(410).json({error:'Remote media session expired. Load the video again.'});
+ const track=Number(req.query.track??0),start=Number(req.query.start??0),audio=item.streams.filter(x=>x.codec_type==='audio');
+ if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
+ if(!Number.isFinite(start)||start<0||start>86400)return res.status(400).json({error:'Invalid audio start time.'});
+ // One live ffmpeg per session: a new request (a seek) replaces the previous one.
+ if(item.ff&&!item.ff.killed)item.ff.kill('SIGKILL');
+ const ff=spawn('ffmpeg',['-hide_banner','-nostdin','-loglevel','error','-rw_timeout','20000000',...(start>0?['-ss',String(start)]:[]),'-i',item.url,'-map','0:'+String(audio[track].index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-b:a','192k','-ac','2','-ar','48000','-movflags','+empty_moov+default_base_moof+frag_keyframe','-frag_duration','1000000','-f','mp4','pipe:1'],{stdio:['ignore','pipe','pipe']});
+ // -frag_duration is required: frag_keyframe alone only splits on VIDEO keyframes, so an audio-only
+ // stream would be held back as one giant fragment until the whole conversion finished.
+ item.ff=ff;let stderr='';
+ ff.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-4000)});
+ ff.once('error',err=>{log('remote-audio-error',{track,error:String(err?.message||err)});if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
+ ff.once('close',code=>{if(item.ff===ff)item.ff=null;if(code!==0&&code!==null&&!ff.killed)log('remote-audio-exit',{track,start,code,stderr:stderr.slice(-800)})});
+ res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));
+ ff.stdout.pipe(res);
+ res.on('close',()=>{if(!ff.killed)ff.kill('SIGKILL')});
+});
+
 app.post('/api/play',async(req,res)=>{
  let dir;
  try{

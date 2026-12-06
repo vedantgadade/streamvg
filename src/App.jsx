@@ -65,8 +65,8 @@ export default function App(){
    setAudioTrack(-1);
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
-   setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');// Always normalize the first remote audio track: browser codec support varies widely.
-   if(audios.length)changeAudio(0);
+   setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');// Convert only when the first audio codec is not decodable natively by browsers (E-AC3, AC3, DTS, TrueHD ...).
+   const nativeAudio=['aac','mp3','opus','vorbis','flac'];if(audios.length&&!nativeAudio.includes(String(audios[0].codec_name||'').toLowerCase()))changeAudio(0);else if(audios.length)setMkvStatus('Original audio ('+(audios[0].codec_name||'native')+') is playing natively');
   }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
  };
 
@@ -110,22 +110,17 @@ export default function App(){
      d.initialize(v,proxy?escUrl(playable):playable,false);
     }
    }else{
-    // Keep the pre-October native-player workflow, but use the AAC compatibility
-    // audio track from the new seekable VOD engine for media formats browsers cannot decode.
-    setEngine('StreamVG Original Player • AAC compatibility');
-    const response=await fetch(API_BASE+'/api/vod-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:playable,copyVideo:!!window.MediaSource?.isTypeSupported?.('video/mp4; codecs="hvc1.2.4.L150.B0"' )})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||('Stream engine returned HTTP '+response.status));
-    playbackSessionRef.current=data.sessionId;
-    setDuration(Number(data.duration)||0);
-    setAudioTracks((data.streams||[]).filter(x=>x.codec_type==='audio').map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
-    setAudioTrack(data.audioUrl?0:-1);
-    if(data.audioUrl){remoteMediaRef.current=null;setLocalAudioSource(API_BASE+data.audioUrl);v.muted=true;v.defaultMuted=true}else{setLocalAudioSource('');v.muted=false}
-    const x=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:120,maxBufferLength:60,maxMaxBufferLength:120});
-    hls.current=x;
-    x.on(Hls.Events.MANIFEST_PARSED,(_,manifest)=>{setLevels((manifest.levels||[]).map((l,i)=>({i,height:l.height,width:l.width,bitrate:l.bitrate,codec:l.videoCodec||l.codecs||data.output?.videoCodec||'—'})));setLevel(0);setDuration(Number(data.duration)||v.duration||0);setMkvBusy(false);setMkvStatus('Video ready • AAC audio is preparing');v.play().catch(()=>setMkvStatus('Video ready — press Play'))});
-    x.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal){console.error('[StreamVG][legacy-player] VOD HLS error',info);setMkvBusy(false);setMkvStatus('Video playback error');setEngine('StreamVG Original Player • Error')}});
-    x.loadSource(API_BASE+data.playlist);x.attachMedia(v);
+    // Native playback of the ORIGINAL file: instant start and instant seeking through HTTP range
+    // requests, with no server conversion of the video. Only audio the browser cannot decode
+    // (for example E-AC3 / DD+) is replaced by a seek-aware AAC relay: see prepareRemoteMedia.
+    setEngine('HTML5 Native • original video');
+    remoteMediaRef.current=null;setLocalAudioSource('');v.muted=false;v.defaultMuted=false;setLevels([]);setLevel(-1);
+    v.onerror=()=>{setMkvBusy(false);setMkvStatus('This browser cannot decode the original video ('+(v.error?.message||'unsupported format')+'). Try Safari, or Chrome/Edge with hardware HEVC support.');console.error('[StreamVG] native video error',v.error)};
+    v.src=playable;v.load();
+    v.play().catch(()=>setMkvStatus('Ready — press Play'));
+    sourceRef.current=playable;
+    setMkvBusy(false);setMkvStatus('Original video playing • checking audio…');
+    prepareRemoteMedia(playable);
    }
    if(!fromHistory)addHistory(original);
    if(!fromHistory){const pos=Number(localStorage.getItem('streamvg-pos-'+original)||0);if(pos>5)setResume(pos)}
