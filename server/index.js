@@ -59,6 +59,6 @@ app.get('/api/session/:id/:file',async(req,res)=>{
  try{const full=path.join(s.dir,file);const info=await stat(full);res.setHeader('Content-Type','video/mp2t');res.setHeader('Content-Length',info.size);res.setHeader('Cache-Control','no-store');res.sendFile(full)}catch{res.status(404).send('Segment is not ready yet.')}
 });
 app.delete('/api/session/:id',(req,res)=>{killSession(req.params.id);res.json({ok:true})});
-app.use(express.static(DIST,{etag:true,maxAge:'1h'}));app.get('*',(req,res)=>res.sendFile(path.join(DIST,'index.html')));
+app.use(express.static(DIST,{etag:true,maxAge:'1h'}));app.use((req,res,next)=>{if(req.method==='GET'&&req.accepts('html'))return res.sendFile(path.join(DIST,'index.html'));next()});
 setInterval(()=>{const now=Date.now();for(const[id,s]of sessions)if(s.expires<now)killSession(id)},60000).unref();
 app.listen(PORT,()=>log('server-started',{port:PORT,maxSessions:MAX_SESSIONS}));
