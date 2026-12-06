@@ -65,7 +65,8 @@ export default function App(){
    setAudioTrack(-1);
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
-   setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');const unsupported=['eac3','ac3','dts','truehd','mlp','dca','flac','alac'];const needsConversion=audios.findIndex(x=>unsupported.includes(String(x.codec_name||'').toLowerCase()));if(needsConversion>=0)changeAudio(needsConversion);
+   setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');// Always normalize the first remote audio track: browser codec support varies widely.
+   if(audios.length)changeAudio(0);
   }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
  };
 
