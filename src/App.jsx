@@ -61,7 +61,7 @@ export default function App(){
    remoteMediaRef.current={token:d.token,streams:d.streams||[]};
    const audios=(d.streams||[]).filter(x=>x.codec_type==='audio');
    const subs=(d.streams||[]).filter(x=>x.codec_type==='subtitle');
-   setAudioTracks(audios.map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||'',channels:x.channels||0})));
+   setAudioTracks(audios.slice(0,1).map((x,i)=>({i,label:(x.title||x.language||'Main audio')+' · AAC output',lang:x.language||'',codec:'AAC',channels:2})));
    setAudioTrack(-1);
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
