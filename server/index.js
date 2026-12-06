@@ -38,13 +38,22 @@ app.post('/api/play',async(req,res)=>{
   if(sessions.size>=MAX_SESSIONS)return res.status(429).json({error:'The player is busy. Stop another session and try again.'});
   await validateUrl(input);
   const resolved=await resolveInput(input);await validateUrl(resolved.url);
+  let probe={streams:[]};try{const{stdout}=await exec('ffprobe',['-v','error','-rw_timeout','20000000',...headerArgs(resolved.headers),'-show_entries','stream=index,codec_type,codec_name,profile,pix_fmt,width,height,channels:stream_tags=language,title','-of','json',resolved.url],{timeout:30000,maxBuffer:2*1024*1024});probe=JSON.parse(stdout)}catch(e){log('ffprobe-failed',{message:String(e.message||e).slice(0,300)})}
+  const video=(probe.streams||[]).find(x=>x.codec_type==='video');if(!video)throw new Error('No video track was found in this source.');
+  const audio=(probe.streams||[]).find(x=>x.codec_type==='audio');
+  const browserCanHevc=req.body?.copyHevc===true;
+  const copyVideo=video.codec_name==='h264'||(video.codec_name==='hevc'&&browserCanHevc);
   dir=await mkdtemp(path.join(os.tmpdir(),'streamvg-'));const id=randomUUID();
-  const args=['-hide_banner','-nostdin','-y','-loglevel','warning','-rw_timeout','20000000',...headerArgs(resolved.headers),'-i',resolved.url,'-map','0:v:0?','-map','0:a:0?','-sn','-dn','-c:v','libx264','-preset','veryfast','-tune','zerolatency','-crf','23','-pix_fmt','yuv420p','-profile:v','main','-g','48','-keyint_min','48','-sc_threshold','0','-c:a','aac','-profile:a','aac_low','-b:a','160k','-ac','2','-ar','48000','-f','hls','-hls_time','4','-hls_list_size','0','-hls_flags','independent_segments+temp_file','-hls_segment_filename',path.join(dir,'segment_%06d.ts'),path.join(dir,'index.m3u8')];
+  const args=['-hide_banner','-nostdin','-y','-loglevel','warning','-rw_timeout','20000000',...headerArgs(resolved.headers),'-i',resolved.url,'-map','0:v:0','-map','0:a:0?','-sn','-dn'];
+  if(copyVideo){args.push('-c:v','copy');if(video.codec_name==='hevc')args.push('-tag:v','hvc1');log('video-copy-mode',{id,codec:video.codec_name,width:video.width,height:video.height,pixFmt:video.pix_fmt})}else{args.push('-c:v','libx264','-preset','veryfast','-tune','zerolatency','-crf','23','-pix_fmt','yuv420p','-profile:v','main','-g','48','-keyint_min','48','-sc_threshold','0');log('video-compatibility-transcode',{id,sourceCodec:video.codec_name,width:video.width,height:video.height})}
+  if(audio)args.push('-c:a','aac','-profile:a','aac_low','-b:a','192k','-ac','2','-ar','48000');
+  else args.push('-an');
+  args.push('-f','hls','-hls_segment_type','fmp4','-hls_fmp4_init_filename','init.mp4','-hls_time','6','-hls_list_size','0','-hls_flags','independent_segments+temp_file','-hls_segment_filename',path.join(dir,'segment_%06d.m4s'),path.join(dir,'index.m3u8'));
   const proc=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});const session={id,dir,proc,title:resolved.title||'Media',input,started:Date.now(),expires:Date.now()+TTL,stderr:''};sessions.set(id,session);
   proc.stderr.on('data',b=>{session.stderr=(session.stderr+b.toString()).slice(-12000)});
   proc.on('error',e=>{session.error=e.message;log('ffmpeg-spawn-error',{id,error:e.message})});
   proc.on('close',code=>{session.exitCode=code;log('ffmpeg-exit',{id,code,stderr:session.stderr.slice(-1800)})});
-  let ready=false;for(let i=0;i<80;i++){try{const text=await readFile(path.join(dir,'index.m3u8'),'utf8');if(/segment_\d+\.ts/.test(text)){ready=true;break}}catch{}if(proc.exitCode!==null||proc.signalCode!==null)break;await new Promise(r=>setTimeout(r,250))}
+  let ready=false;for(let i=0;i<80;i++){try{const text=await readFile(path.join(dir,'index.m3u8'),'utf8');if(/segment_\d+\.m4s/.test(text)){ready=true;break}}catch{}if(proc.exitCode!==null||proc.signalCode!==null)break;await new Promise(r=>setTimeout(r,250))}
   if(!ready){const message=session.stderr||'The source did not produce a playable audio or video stream.';killSession(id);throw new Error(message.slice(-500))}
   log('play-session-ready',{id,title:session.title,sourceHost:new URL(resolved.url).hostname});
   res.json({sessionId:id,title:session.title,kind:'video',playlist:'/api/session/'+id+'/index.m3u8'});
@@ -55,8 +64,8 @@ app.get('/api/session/:id/index.m3u8',async(req,res)=>{
  try{let body=await readFile(path.join(s.dir,'index.m3u8'),'utf8');body=body.split(/\r?\n/).map(line=>line&&!line.startsWith('#')?'/api/session/'+s.id+'/'+path.basename(line.trim()):line).join('\n');res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Cache-Control','no-store');res.send(body)}catch{res.status(503).send('Playlist is not ready yet.')}
 });
 app.get('/api/session/:id/:file',async(req,res)=>{
- const s=sessions.get(req.params.id);if(!s)return res.status(404).send('Session expired.');const file=path.basename(req.params.file);if(!/^segment_\d+\.ts$/.test(file))return res.sendStatus(400);
- try{const full=path.join(s.dir,file);const info=await stat(full);res.setHeader('Content-Type','video/mp2t');res.setHeader('Content-Length',info.size);res.setHeader('Cache-Control','no-store');res.sendFile(full)}catch{res.status(404).send('Segment is not ready yet.')}
+ const s=sessions.get(req.params.id);if(!s)return res.status(404).send('Session expired.');const file=path.basename(req.params.file);if(!/^(?:init\.mp4|segment_\d+\.m4s)$/.test(file))return res.sendStatus(400);
+ try{const full=path.join(s.dir,file);const info=await stat(full);res.setHeader('Content-Type',file==='init.mp4'?'video/mp4':'video/iso.segment');res.setHeader('Content-Length',info.size);res.setHeader('Cache-Control','no-store');res.sendFile(full)}catch{res.status(404).send('Segment is not ready yet.')}
 });
 app.delete('/api/session/:id',(req,res)=>{killSession(req.params.id);res.json({ok:true})});
 app.use(express.static(DIST,{etag:true,maxAge:'1h'}));app.use((req,res,next)=>{if(req.method==='GET'&&req.accepts('html'))return res.sendFile(path.join(DIST,'index.html'));next()});

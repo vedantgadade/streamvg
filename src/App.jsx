@@ -85,7 +85,7 @@ export default function App(){
    if(playbackSessionRef.current){fetch(API_BASE+'/api/session/'+playbackSessionRef.current,{method:'DELETE'}).catch(()=>{});playbackSessionRef.current=''}
    localFileRef.current=null;localStreamsRef.current=[];localAudioCache.current.clear();localSubtitleCache.current.clear();
    setSource(original);setLevels([]);setLevel(-1);setAudioTracks([]);setAudioTrack(-1);setCaptionTracks([]);setCaptionTrack(-1);setResume(null);
-   const response=await fetch(API_BASE+'/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:original})});
+   const response=await fetch(API_BASE+'/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:original,copyHevc:!!window.MediaSource?.isTypeSupported?.('video/mp4; codecs="hvc1.2.4.L150.B0"')})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||('Stream engine returned HTTP '+response.status));
    playbackSessionRef.current=data.sessionId;
