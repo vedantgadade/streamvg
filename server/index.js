@@ -31,7 +31,65 @@ async function resolveInput(input){
 function headerArgs(headers={}){const clean={};for(const[k,v]of Object.entries(headers)){if(typeof v==='string'&&!/[\r\n]/.test(k+v))clean[k]=v}const lines=Object.entries(clean).map(([k,v])=>k+': '+v+'\r\n').join('');return lines?['-headers',lines]:[]}
 function killSession(id){const s=sessions.get(id);if(!s)return;sessions.delete(id);if(s.proc&&!s.proc.killed)s.proc.kill('SIGTERM');rm(s.dir,{recursive:true,force:true}).catch(()=>{})}
 app.get('/api/health',(req,res)=>res.json({ok:true,service:'StreamVG Universal Engine',sessions:sessions.size}));
-app.post('/api/play',async(req,res)=>{
+
+// Seekable VOD sessions: video is remuxed into a complete VOD playlist while
+// audio is normalized once into a seekable AAC MP4. The source video is copied
+// whenever the browser can decode its codec.
+const vodSessions=new Map();
+const runFfmpeg= (args)=>new Promise((resolve,reject)=>{
+ const child=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});let stderr='';
+ child.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-12000)});
+ child.once('error',reject);
+ child.once('close',code=>code===0?resolve():reject(new Error(stderr||'FFmpeg exited with code '+code)));
+});
+app.post('/api/vod-session',async(req,res)=>{
+ let dir;
+ try{
+  const input=String(req.body?.url||'').trim();
+  if(!input||input.length>8192)return res.status(400).json({error:'Paste a media URL first.'});
+  if(vodSessions.size>=MAX_SESSIONS)return res.status(429).json({error:'The player is busy. Stop another session and try again.'});
+  await validateUrl(input);
+  const resolved=await resolveInput(input);await validateUrl(resolved.url);
+  const{stdout}=await exec('ffprobe',['-v','error','-rw_timeout','30000000','-show_streams','-show_format','-of','json',...headerArgs(resolved.headers),resolved.url],{timeout:90000,maxBuffer:12*1024*1024});
+  const probe=JSON.parse(stdout||'{}'),streams=probe.streams||[],video=streams.find(x=>x.codec_type==='video'),audios=streams.filter(x=>x.codec_type==='audio');
+  if(!video)throw new Error('No video track was found.');
+  const duration=Number(probe.format?.duration||video.duration||0);
+  if(!Number.isFinite(duration)||duration<=0)throw new Error('Could not read the real movie duration.');
+  dir=await mkdtemp(path.join(os.tmpdir(),'streamvg-vod-'));const id=randomUUID();
+  const canCopy=['h264','hevc'].includes(video.codec_name)&&req.body?.copyVideo===true;
+  const videoArgs=['-hide_banner','-nostdin','-y','-loglevel','warning','-rw_timeout','30000000',...headerArgs(resolved.headers),'-i',resolved.url,'-map','0:v:0','-an'];
+  if(canCopy){videoArgs.push('-c:v','copy');if(video.codec_name==='hevc')videoArgs.push('-tag:v','hvc1')}
+  else videoArgs.push('-c:v','libx264','-preset','veryfast','-tune','zerolatency','-crf','23','-pix_fmt','yuv420p','-profile:v','main','-g','48','-keyint_min','48','-sc_threshold','0');
+  videoArgs.push('-f','hls','-hls_segment_type','fmp4','-hls_fmp4_init_filename','init.mp4','-hls_time','6','-hls_playlist_type','vod','-hls_flags','independent_segments+temp_file','-hls_segment_filename',path.join(dir,'video_%06d.m4s'),path.join(dir,'video.m3u8'));
+  const tasks=[runFfmpeg(videoArgs)];
+  if(audios.length){const audioArgs=['-hide_banner','-nostdin','-y','-loglevel','warning','-rw_timeout','30000000',...headerArgs(resolved.headers),'-i',resolved.url,'-map','0:'+String(audios[0].index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-b:a','192k','-ac','2','-ar','48000','-movflags','+faststart',path.join(dir,'audio.mp4')];tasks.push(runFfmpeg(audioArgs))}
+  log('vod-preparation-start',{id,duration,sourceVideo:video.codec_name,sourceAudio:audios[0]?.codec_name||'none',videoMode:canCopy?'copy':'h264-transcode'});
+  await Promise.all(tasks);
+  const session={id,dir,input,title:resolved.title||'Media',duration,streams,format:probe.format||{},video,audios,videoMode:canCopy?'copy':'h264-transcode',outputVideo:canCopy?video.codec_name:'h264',outputAudio:audios.length?'aac':'none',created:Date.now(),expires:Date.now()+TTL};
+  vodSessions.set(id,session);
+  const publicStreams=streams.filter(x=>['audio','subtitle'].includes(x.codec_type)).map((x,i)=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name,profile:x.profile||'',channels:x.channels||0,channel_layout:x.channel_layout||'',language:x.tags?.language||'',title:x.tags?.title||''}));
+  log('vod-preparation-ready',{id,duration,videoMode:session.videoMode,sourceVideo:video.codec_name,sourceAudio:audios[0]?.codec_name||'none'});
+  res.json({sessionId:id,title:session.title,duration,playlist:'/api/vod-session/'+id+'/video.m3u8',audioUrl:audios.length?'/api/vod-session/'+id+'/audio.mp4':null,streams:publicStreams,source:{videoCodec:video.codec_name,videoProfile:video.profile||'',pixelFormat:video.pix_fmt||'',width:video.width||0,height:video.height||0,videoBitrate:Number(video.bit_rate||0),audioCodec:audios[0]?.codec_name||'none',audioProfile:audios[0]?.profile||'',audioChannels:audios[0]?.channels||0,audioLayout:audios[0]?.channel_layout||'',bitrate:Number(probe.format?.bit_rate||0)},output:{videoCodec:session.outputVideo,audioCodec:session.outputAudio,audioChannels:audios.length?2:0}});
+ }catch(err){if(dir)await rm(dir,{recursive:true,force:true}).catch(()=>{});log('vod-preparation-failed',{error:String(err.message||err).slice(0,700)});res.status(422).json({error:String(err.message||'Could not prepare this media.').slice(0,500)})}
+});
+app.get('/api/vod-session/:id/video.m3u8',async(req,res)=>{
+ const s=vodSessions.get(req.params.id);if(!s)return res.status(404).send('VOD session expired.');
+ try{let body=await readFile(path.join(s.dir,'video.m3u8'),'utf8');body=body.split(/\\r?\\n/).map(line=>line&&!line.startsWith('#')?'/api/vod-session/'+s.id+'/'+path.basename(line.trim()):line).join('\\n');res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Cache-Control','no-store');res.send(body)}catch{res.status(503).send('VOD playlist is not ready.')}
+});
+app.get('/api/vod-session/:id/:file',async(req,res)=>{
+ const s=vodSessions.get(req.params.id);if(!s)return res.status(404).send('VOD session expired.');
+ const file=path.basename(req.params.file);if(!/^(?:init\\.mp4|video_\\d+\\.m4s)$/.test(file))return res.sendStatus(400);
+ try{const full=path.join(s.dir,file),info=await stat(full);res.setHeader('Content-Type',file==='init.mp4'?'video/mp4':'video/iso.segment');res.setHeader('Content-Length',info.size);res.setHeader('Cache-Control','public, max-age=3600');res.sendFile(full)}catch{res.status(404).send('VOD segment not found.')}
+});
+app.get('/api/vod-session/:id/audio.mp4',async(req,res)=>{
+ const s=vodSessions.get(req.params.id);if(!s||!s.audios.length)return res.status(404).send('AAC audio is not available.');
+ try{const full=path.join(s.dir,'audio.mp4'),info=await stat(full),range=req.headers.range;res.setHeader('Accept-Ranges','bytes');res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','public, max-age=3600');
+  if(range){const m=/^bytes=(\\d*)-(\\d*)$/.exec(range);if(!m)return res.sendStatus(416);let start=m[1]?Number(m[1]):Math.max(0,info.size-Number(m[2]||0)),end=m[2]?Number(m[2]):info.size-1;if(start>end||start>=info.size)return res.status(416).setHeader('Content-Range','bytes */'+info.size).end();end=Math.min(end,info.size-1);res.status(206).setHeader('Content-Range',`bytes ${start}-${end}/${info.size}`).setHeader('Content-Length',end-start+1);return res.sendFile(full,{headers:{},start,end})}
+  res.setHeader('Content-Length',info.size);res.sendFile(full)
+ }catch{res.status(404).send('AAC audio file not ready.')}
+});
+app.delete('/api/vod-session/:id',(req,res)=>{const s=vodSessions.get(req.params.id);if(s){vodSessions.delete(req.params.id);rm(s.dir,{recursive:true,force:true}).catch(()=>{})}res.json({ok:true})});
+\napp.post('/api/play',async(req,res)=>{
  let dir;
  try{
   const input=String(req.body?.url||'').trim();if(!input||input.length>8192)return res.status(400).json({error:'Paste a media URL first.'});
@@ -69,5 +127,5 @@ app.get('/api/session/:id/:file',async(req,res)=>{
 });
 app.delete('/api/session/:id',(req,res)=>{killSession(req.params.id);res.json({ok:true})});
 app.use(express.static(DIST,{etag:true,maxAge:'1h'}));app.use((req,res,next)=>{if(req.method==='GET'&&req.accepts('html'))return res.sendFile(path.join(DIST,'index.html'));next()});
-setInterval(()=>{const now=Date.now();for(const[id,s]of sessions)if(s.expires<now)killSession(id)},60000).unref();
+setInterval(()=>{const now=Date.now();for(const[id,s]of sessions)if(s.expires<now)killSession(id);for(const[id,s]of vodSessions)if(s.expires<now){vodSessions.delete(id);rm(s.dir,{recursive:true,force:true}).catch(()=>{})}},60000).unref();
 app.listen(PORT,()=>log('server-started',{port:PORT,maxSessions:MAX_SESSIONS}));
