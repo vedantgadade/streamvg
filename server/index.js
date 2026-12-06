@@ -34,8 +34,17 @@ const allowApi=(req,res,next)=>{
  res.setHeader('Access-Control-Allow-Headers','Range,Content-Type');
  next();
 };
+app.use('/api',(req,res,next)=>{
+ if(req.headers.origin==='https://streamvg.pages.dev'){
+  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+  res.setHeader('Vary','Origin');
+  res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type,Range,X-StreamVG-File-Name');
+ }
+ if(req.method==='OPTIONS')return res.sendStatus(204);
+ next();
+});
 app.use('/api',express.json({limit:'16kb'}));
-app.options('/api/*splat',(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Range,X-StreamVG-File-Name');res.sendStatus(204)});
 
 const remoteCors=(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Cache-Control','no-store')};
 app.post('/api/remote/create',(req,res)=>{remoteCors(req,res);if(remoteSessions.size>500)for(const[k,v]of remoteSessions)if(v.expires<Date.now())remoteSessions.delete(k);const code=randomUUID().replace(/-/g,'');remoteSessions.set(code,{expires:Date.now()+REMOTE_TTL,pendingUrl:'',createdAt:Date.now()});res.json({code,expiresIn:REMOTE_TTL/1000})});
@@ -123,7 +132,7 @@ const localMediaCleanup=async token=>{
 app.post('/api/local-session',async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
  res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
- res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ res.setHeader('Access-Control-Allow-Headers','Content-Type,Range,X-StreamVG-File-Name');
  const declared=Number(req.headers['content-length']||0);
  if(declared>LOCAL_MEDIA_MAX)return res.status(413).json({error:'Local file is too large for the server media engine.'});
  const token=randomUUID(),filePath=path.join(LOCAL_MEDIA_DIR,token+'.media');
