@@ -1,23 +1,25 @@
-# StreamVG
+# StreamVG — clean player rebuild
 
-Free web video player and streaming diagnostics tool.
+StreamVG accepts a public media URL, resolves supported webpage links with yt-dlp, then prepares a browser-compatible HLS stream with H.264 video and AAC audio using FFmpeg.
 
-Features: direct MP4/WebM, HLS, DASH, local playback, quality selection, diagnostics, subtitles, A-B loop, sleep timer, resume, history, sharing and optional public-stream proxy.
-
-Run:
+## Run locally
+```bash
 npm install
 npm run dev
-
-Production:
-npm run build
+```
+Backend:
+```bash
 npm start
+```
 
-Production note: browser URL history navigation is handled with the browser History API.
+Set `VITE_API_BASE_URL` to the backend URL when building the frontend.
 
+## Supported sources
+- Direct public media URLs (MP4, MKV, WebM, MOV, MP3, M4A, WAV, FLAC, OGG, AAC, TS)
+- HLS and DASH links readable by FFmpeg
+- Webpage links supported by yt-dlp
 
-Deployment and monetization readiness:
-- Cloudflare Pages can build `main` with `npm run build` and publish `dist`.
-- Set `VITE_API_BASE_URL` on the Pages project to the Railway backend URL so browser API calls reach the resolver.
-- SEO essentials include canonical metadata, robots.txt, sitemap.xml and dedicated informational pages.
-- The site is prepared for later AdSense integration without fake publisher IDs or ad code. Add Google-provided code only after approval and policy review.
-- The resolver uses yt-dlp when available and falls back to page/media extraction. It does not bypass DRM, passwords, or access controls.
+## Important limits
+- DRM-protected streams, private/password-protected sources, expired signed URLs, and sources that block server access cannot be played.
+- The server converts media to H.264/AAC HLS. This improves browser compatibility but uses CPU, disk, and bandwidth. Keep concurrency low on small hosting plans.
+- Only play content you own or have permission to access.
