@@ -57,7 +57,7 @@ app.post('/api/vod-session',async(req,res)=>{
   const duration=Number(probe.format?.duration||video.duration||0);
   if(!Number.isFinite(duration)||duration<=0)throw new Error('Could not read the real movie duration.');
   dir=await mkdtemp(path.join(os.tmpdir(),'streamvg-vod-'));const id=randomUUID();
-  const canCopy=['h264','hevc'].includes(video.codec_name)&&req.body?.copyVideo===true;
+  const canCopy=video.codec_name==='h264'||(video.codec_name==='hevc'&&req.body?.copyVideo===true);
   const videoArgs=['-hide_banner','-nostdin','-y','-loglevel','warning','-rw_timeout','30000000',...headerArgs(resolved.headers),'-i',resolved.url,'-map','0:v:0','-an'];
   if(canCopy){videoArgs.push('-c:v','copy');if(video.codec_name==='hevc')videoArgs.push('-tag:v','hvc1')}
   else videoArgs.push('-c:v','libx264','-preset','veryfast','-tune','zerolatency','-crf','23','-pix_fmt','yuv420p','-profile:v','main','-g','48','-keyint_min','48','-sc_threshold','0');
