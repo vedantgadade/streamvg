@@ -44,7 +44,7 @@ app.post('/api/play',async(req,res)=>{
   proc.stderr.on('data',b=>{session.stderr=(session.stderr+b.toString()).slice(-12000)});
   proc.on('error',e=>{session.error=e.message;log('ffmpeg-spawn-error',{id,error:e.message})});
   proc.on('close',code=>{session.exitCode=code;log('ffmpeg-exit',{id,code,stderr:session.stderr.slice(-1800)})});
-  let ready=false;for(let i=0;i<80;i++){try{const text=await readFile(path.join(dir,'index.m3u8'),'utf8');if(/segment_\d+\.ts/.test(text)){ready=true;break}}catch{}if(proc.exitCode!==undefined)break;await new Promise(r=>setTimeout(r,250))}
+  let ready=false;for(let i=0;i<80;i++){try{const text=await readFile(path.join(dir,'index.m3u8'),'utf8');if(/segment_\d+\.ts/.test(text)){ready=true;break}}catch{}if(proc.exitCode!==null||proc.signalCode!==null)break;await new Promise(r=>setTimeout(r,250))}
   if(!ready){const message=session.stderr||'The source did not produce a playable audio or video stream.';killSession(id);throw new Error(message.slice(-500))}
   log('play-session-ready',{id,title:session.title,sourceHost:new URL(resolved.url).hostname});
   res.json({sessionId:id,title:session.title,kind:'video',playlist:'/api/session/'+id+'/index.m3u8'});
