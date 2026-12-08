@@ -26,7 +26,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check backend syntax
         run: node --check server/index.js
-      - name: Test audio HLS API and fixed byte ranges
+      - name: Test complete audio HLS API and byte ranges
         run: npm test
       - name: Build StreamVG
         run: npm run build
