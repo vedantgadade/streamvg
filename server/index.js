@@ -105,6 +105,8 @@ const startAudioHls=async(input,streamIndex,meta={})=>{
  ff.stderr.on('data',chunk=>{item.stderr=(item.stderr+chunk.toString()).slice(-6000)});
  ff.once('close',code=>{item.closed=true;item.exitCode=code;if(code!==0)item.failed=true;console.log(JSON.stringify({event:'audio-hls-finished',token,code,meta,stderr:item.stderr.slice(-1200)}))});
  ff.once('error',err=>{item.closed=true;item.failed=true;item.stderr=String(err?.message||err)});
+ let ready=false;for(let attempt=0;attempt<80;attempt++){try{await access(playlist);ready=true;break}catch{}if(item.failed||item.closed)break;await new Promise(resolve=>setTimeout(resolve,250))}
+ if(!ready){await stopAudioHls(token);throw new Error('FFmpeg could not prepare the first audio HLS segment. '+item.stderr.slice(-500))}
  return {token,playlist:'/api/audio-hls/'+token+'/index.m3u8',expiresIn:AUDIO_HLS_TTL/1000};
 };
 app.get('/api/local-audio-hls/:token',async(req,res)=>{
