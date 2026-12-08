@@ -1,6 +1,7 @@
 name: StreamVG build check
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
