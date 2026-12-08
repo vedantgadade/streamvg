@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -10,6 +10,7 @@ test('FFmpeg creates audio-only AAC fragmented-MP4 HLS from AC-3 input', { timeo
   try {
     const input = path.join(dir, 'sample.mkv');
     const output = path.join(dir, 'hls');
+    mkdirSync(output);
     const playlist = path.join(output, 'index.m3u8');
     const segmentPattern = path.join(output, 'segment%05d.m4s');
     execFileSync('ffmpeg', [
