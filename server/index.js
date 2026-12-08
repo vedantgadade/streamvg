@@ -6,7 +6,7 @@ import { lookup } from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, rm, access } from 'node:fs/promises';
+import { mkdir, unlink, rm, access, appendFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
@@ -117,6 +117,54 @@ const localMediaCleanup=async token=>{
  try{await unlink(item.path)}catch{}
 };
 
+const localUploadSessions=new Map();
+app.post('/api/local-session/start',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ const size=Number(req.body?.size||0);
+ if(!Number.isSafeInteger(size)||size<=0||size>LOCAL_MEDIA_MAX)return res.status(413).json({error:'Local file size is not supported (maximum 8 GB).'});
+ const token=randomUUID(),filePath=path.join(LOCAL_MEDIA_DIR,token+'.media');
+ await mkdir(LOCAL_MEDIA_DIR,{recursive:true});
+ await unlink(filePath).catch(()=>{});
+ localUploadSessions.set(token,{path:filePath,size,received:0,nextPart:0,expires:Date.now()+30*60*1000});
+ res.json({token,chunkSize:8*1024*1024});
+});
+app.post('/api/local-session/chunk/:token/:part',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ const item=localUploadSessions.get(req.params.token),part=Number(req.params.part);
+ if(!item||item.expires<Date.now())return res.status(410).json({error:'Local upload session expired. Start again.'});
+ if(!Number.isSafeInteger(part)||part!==item.nextPart)return res.status(409).json({error:'Upload chunk order mismatch.'});
+ try{
+  const chunks=[];let bytes=0;
+  for await(const chunk of req){bytes+=chunk.length;if(bytes>8*1024*1024)throw new Error('Upload chunk is too large.');chunks.push(chunk)}
+  if(!bytes)return res.status(400).json({error:'Empty upload chunk.'});
+  if(item.received+bytes>item.size)return res.status(413).json({error:'Uploaded data is larger than the selected file.'});
+  await appendFile(item.path,Buffer.concat(chunks));
+  item.received+=bytes;item.nextPart++;item.expires=Date.now()+30*60*1000;
+  res.json({ok:true,received:item.received});
+ }catch(err){res.status(500).json({error:String(err?.message||'Could not save upload chunk')})}
+});
+app.post('/api/local-session/finish/:token',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ const item=localUploadSessions.get(req.params.token);
+ if(!item||item.expires<Date.now())return res.status(410).json({error:'Local upload session expired. Start again.'});
+ if(item.received!==item.size)return res.status(409).json({error:'Upload is incomplete. Please retry the local file.'});
+ localUploadSessions.delete(req.params.token);
+ try{
+  const{stdout}=await execFileAsync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',item.path],{timeout:120000,maxBuffer:20*1024*1024});
+  const probe=JSON.parse(stdout||'{}'),streams=Array.isArray(probe.streams)?probe.streams:[];
+  const audio=streams.filter(x=>x.codec_type==='audio');
+  if(!audio.length){await unlink(item.path).catch(()=>{});return res.status(422).json({error:'No audio stream found in local media.',streams})}
+  localMediaStore.set(req.params.token,{path:item.path,streams,expires:Date.now()+LOCAL_MEDIA_TTL});
+  console.log(JSON.stringify({event:'local-media-chunk-upload-complete',token:req.params.token,size:item.size,audio:audio.map(x=>x.codec_name)}));
+  res.json({token:req.params.token,size:item.size,streams});
+ }catch(err){await unlink(item.path).catch(()=>{});console.error(JSON.stringify({event:'local-media-finish-error',error:String(err?.stack||err)}));res.status(422).json({error:'FFmpeg could not read this local file: '+String(err?.message||'unknown error').slice(0,300)})}
+});
 app.post('/api/local-session',async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
  res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
