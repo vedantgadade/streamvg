@@ -67,7 +67,7 @@ export default function App(){
    setCaptionTrack(-1);
    setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');
    // Normalize remote audio (including AAC/ADTS) through the AAC compatibility relay.
-   if(audios.length)await changeAudio(0);
+   if(audios.length&&!hls.current)await changeAudio(0);
   }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
  };
 
