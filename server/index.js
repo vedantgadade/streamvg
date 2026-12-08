@@ -258,6 +258,10 @@ app.post('/api/local-session',async(req,res)=>{
 });
 
 app.get('/api/local-media/:token',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Methods','GET,HEAD,OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Range');
+ res.setHeader('Access-Control-Expose-Headers','Accept-Ranges,Content-Length,Content-Range');
  const item=localMediaStore.get(req.params.token);
  if(!item||item.expires<Date.now())return res.status(410).send('Local media session expired.');
  item.expires=Date.now()+LOCAL_MEDIA_TTL;
