@@ -87,6 +87,63 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  ff.stdout.pipe(res);
  res.on('close',()=>{if(!res.writableEnded&&!ff.killed)ff.kill('SIGTERM')});
 });
+/* Audio-only HLS relay: keeps the original video stream untouched. */
+const audioHlsSessions=new Map();
+const AUDIO_HLS_DIR='/tmp/streamvg-audio-hls';
+const AUDIO_HLS_TTL=30*60*1000;
+const audioHlsGet=token=>{const item=audioHlsSessions.get(token);if(!item||item.expires<Date.now())return null;item.expires=Date.now()+AUDIO_HLS_TTL;return item};
+const stopAudioHls=async token=>{const item=audioHlsSessions.get(token);if(!item)return;audioHlsSessions.delete(token);if(item.process&&!item.process.killed)item.process.kill('SIGTERM');await rm(item.dir,{recursive:true,force:true}).catch(()=>{})};
+const startAudioHls=async(input,streamIndex,meta={})=>{
+ if([...audioHlsSessions.values()].filter(x=>x.process&&!x.closed).length>=4)throw new Error('The audio conversion service is busy. Try again shortly.');
+ const token=randomUUID(),dir=path.join(AUDIO_HLS_DIR,token);
+ await mkdir(dir,{recursive:true});
+ const playlist=path.join(dir,'index.m3u8'),segment=path.join(dir,'segment%05d.m4s');
+ const args=['-hide_banner','-loglevel','warning','-y','-rw_timeout','20000000','-i',input,'-map','0:'+String(streamIndex),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-b:a','192k','-ar','48000','-ac','2','-f','hls','-hls_time','4','-hls_playlist_type','event','-hls_segment_type','fmp4','-hls_fmp4_init_filename','init.mp4','-hls_segment_filename',segment,playlist];
+ const ff=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});
+ const item={dir,process:ff,expires:Date.now()+AUDIO_HLS_TTL,closed:false,failed:false,stderr:'',meta};
+ audioHlsSessions.set(token,item);
+ ff.stderr.on('data',chunk=>{item.stderr=(item.stderr+chunk.toString()).slice(-6000)});
+ ff.once('close',code=>{item.closed=true;item.exitCode=code;if(code!==0)item.failed=true;console.log(JSON.stringify({event:'audio-hls-finished',token,code,meta,stderr:item.stderr.slice(-1200)}))});
+ ff.once('error',err=>{item.closed=true;item.failed=true;item.stderr=String(err?.message||err)});
+ return {token,playlist:'/api/audio-hls/'+token+'/index.m3u8',expiresIn:AUDIO_HLS_TTL/1000};
+};
+app.get('/api/local-audio-hls/:token',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ const item=localMediaStore.get(req.params.token);
+ if(!item||item.expires<Date.now())return res.status(410).json({error:'Local media session expired.'});
+ item.expires=Date.now()+LOCAL_MEDIA_TTL;
+ const track=Number(req.query.track??0),audio=item.streams.filter(x=>x.codec_type==='audio');
+ if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
+ try{const out=await startAudioHls(item.path,audio[track].index,{kind:'local',track,codec:audio[track].codec_name||''});res.json(out)}
+ catch(err){res.status(429).json({error:String(err?.message||'Could not start audio conversion')})}
+});
+app.get('/api/remote-audio-hls/:token',async(req,res)=>{
+ remoteCors(req,res);
+ const item=remoteMediaGet(req.params.token);
+ if(!item)return res.status(410).json({error:'Remote media session expired. Load the video again.'});
+ const track=Number(req.query.track??0),audio=item.streams.filter(x=>x.codec_type==='audio');
+ if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
+ try{const out=await startAudioHls(item.url,audio[track].index,{kind:'remote',track,codec:audio[track].codec_name||''});res.json(out)}
+ catch(err){res.status(429).json({error:String(err?.message||'Could not start audio conversion')})}
+});
+app.get('/api/audio-hls/:token/:file',async(req,res)=>{
+ remoteCors(req,res);
+ const item=audioHlsGet(req.params.token);
+ if(!item)return res.status(410).send('Audio conversion session expired. Select the audio track again.');
+ const name=String(req.params.file||'');
+ if(!/^(index\.m3u8|init\.mp4|segment\d{5}\.m4s)$/.test(name))return res.sendStatus(404);
+ try{
+  await access(path.join(item.dir,name));
+  res.setHeader('Content-Type',name.endsWith('.m3u8')?'application/vnd.apple.mpegurl':name.endsWith('.mp4')?'video/mp4':'video/iso.segment');
+  res.setHeader('Cache-Control','no-store');
+  return res.sendFile(path.join(item.dir,name));
+ }catch{
+  if(item.failed)return res.status(502).send('FFmpeg could not convert this audio: '+item.stderr.slice(-1000));
+  return res.status(425).send('Audio segments are still being prepared. Retry shortly.');
+ }
+});
+setInterval(()=>{const now=Date.now();for(const[token,item]of audioHlsSessions)if(item.expires<now)stopAudioHls(token)},60000).unref();
+
 app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
  remoteCors(req,res);
  const item=remoteMediaGet(req.params.token);
