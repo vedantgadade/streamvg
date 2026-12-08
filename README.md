@@ -2,7 +2,7 @@
 
 Free web video player and streaming diagnostics tool.
 
-Features: direct MP4/WebM, HLS, DASH, local playback, quality selection, diagnostics, subtitles, A-B loop, sleep timer, resume, history, sharing and optional public-stream proxy. Unsupported audio tracks can be converted to audio-only AAC HLS while the original video remains untouched when the browser can decode it. Local MKV files can also try Shaka's experimental Matroska engine.
+Features: direct MP4/WebM, HLS, DASH, local playback, quality selection, diagnostics, subtitles, A-B loop, sleep timer, resume, history, sharing and optional public-stream proxy. Unsupported audio tracks can be converted to audio-only AAC HLS while the original video remains untouched when the browser can decode it. Local and remote MKV files can also try Shaka's experimental Matroska engine.
 
 Run:
 npm install
