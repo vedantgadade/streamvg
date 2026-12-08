@@ -111,7 +111,7 @@ const startAudioHls=async(input,streamIndex,meta={})=>{
  try{await access(playlist)}catch{await stopAudioHls(token);throw new Error('FFmpeg finished without creating an audio playlist.')}
  return {token,playlist:'/api/audio-hls/'+token+'/index.m3u8',expiresIn:AUDIO_HLS_TTL/1000};
 };
-app.get('/api/local-audio-hls/:token',async(req,res)=>{
+app.get('/api/local-audio-hls/:token',allowApi,async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
  const item=localMediaStore.get(req.params.token);
  if(!item||item.expires<Date.now())return res.status(410).json({error:'Local media session expired.'});
@@ -121,7 +121,7 @@ app.get('/api/local-audio-hls/:token',async(req,res)=>{
  try{const out=await startAudioHls(item.path,audio[track].index,{kind:'local',track,codec:audio[track].codec_name||''});res.json(out)}
  catch(err){res.status(429).json({error:String(err?.message||'Could not start audio conversion')})}
 });
-app.get('/api/remote-audio-hls/:token',async(req,res)=>{
+app.get('/api/remote-audio-hls/:token',allowApi,async(req,res)=>{
  remoteCors(req,res);
  const item=remoteMediaGet(req.params.token);
  if(!item)return res.status(410).json({error:'Remote media session expired. Load the video again.'});
