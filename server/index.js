@@ -6,7 +6,7 @@ import { lookup } from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, rm, access, appendFile } from 'node:fs/promises';
+import { mkdir, unlink, rm, access, appendFile, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
@@ -257,6 +257,26 @@ app.post('/api/local-session',async(req,res)=>{
  }
 });
 
+app.get('/api/local-media/:token',async(req,res)=>{
+ const item=localMediaStore.get(req.params.token);
+ if(!item||item.expires<Date.now())return res.status(410).send('Local media session expired.');
+ item.expires=Date.now()+LOCAL_MEDIA_TTL;
+ try{
+  const info=await stat(item.path),size=info.size,range=req.headers.range;
+  res.setHeader('Accept-Ranges','bytes');
+  res.setHeader('Content-Type','video/x-matroska');
+  res.setHeader('Cache-Control','private, no-store');
+  if(!range){res.setHeader('Content-Length',size);return createReadStream(item.path).pipe(res)}
+  const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
+  if(!match)return res.status(416).setHeader('Content-Range','bytes */'+size).end();
+  let start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+  let end=match[2]&&match[1]?Number(match[2]):size-1;
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)return res.status(416).setHeader('Content-Range','bytes */'+size).end();
+  end=Math.min(end,size-1);
+  res.status(206);res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);res.setHeader('Content-Length',end-start+1);
+  createReadStream(item.path,{start,end}).pipe(res);
+ }catch(err){res.status(500).send('Could not read local media.')}
+});
 app.get('/api/local-audio/:token',async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
  res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');
