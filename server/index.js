@@ -273,7 +273,7 @@ app.get('/api/local-media/:token',async(req,res)=>{
   res.setHeader('Content-Type','video/x-matroska');
   res.setHeader('Cache-Control','private, no-store');
   if(!range){res.setHeader('Content-Length',size);return createReadStream(item.path).pipe(res)}
-  const match=/^bytes=(\\d*)-(\\d*)$/.exec(range);
+  const match=/^bytes=(\d*)-(\d*)$/.exec(range);
   if(!match)return res.status(416).setHeader('Content-Range','bytes */'+size).end();
   let start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
   let end=match[2]&&match[1]?Number(match[2]):size-1;
