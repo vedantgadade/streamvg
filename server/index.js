@@ -6,7 +6,7 @@ import { lookup } from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, unlink, rm, access } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
@@ -174,6 +174,64 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  ff.stdout.pipe(res);
  req.on('close',()=>{if(!res.writableEnded&&!ff.killed)ff.kill('SIGTERM')});
 });
+
+
+/* StreamVG compatibility HLS engine: converts unsupported source codecs to browser-safe H.264/AAC. */
+const transcodeSessions=new Map();
+const TRANSCODE_DIR='/tmp/streamvg-hls';
+const TRANSCODE_TTL=30*60*1000;
+const transcodeGet=token=>{const item=transcodeSessions.get(token);if(!item||item.expires<Date.now())return null;item.expires=Date.now()+TRANSCODE_TTL;return item};
+const stopTranscode=async token=>{const item=transcodeSessions.get(token);if(!item)return;transcodeSessions.delete(token);if(item.process&&!item.process.killed)item.process.kill('SIGTERM');await rm(item.dir,{recursive:true,force:true}).catch(()=>{})};
+app.post('/api/transcode-session',async(req,res)=>{
+ remoteCors(req,res);
+ if([...transcodeSessions.values()].filter(x=>x.process&&!x.closed).length>=2)return res.status(429).json({error:'The video engine is busy. Please try again in a minute.'});
+ try{
+  const target=String(req.body?.url||'').trim();
+  if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
+  const streams=await inspectRemoteMedia(target);
+  const videoStream=streams.find(x=>x.codec_type==='video');
+  if(!videoStream)return res.status(422).json({error:'No video track was found in this source.'});
+  const audioStream=streams.find(x=>x.codec_type==='audio');
+  const token=randomUUID(),dir=path.join(TRANSCODE_DIR,token);
+  await mkdir(dir,{recursive:true});
+  const playlist=path.join(dir,'index.m3u8'),segment=path.join(dir,'segment%05d.ts');
+  const args=['-hide_banner','-loglevel','warning','-y','-rw_timeout','20000000','-i',target,'-map','0:'+String(videoStream.index)];
+  if(audioStream)args.push('-map','0:'+String(audioStream.index));
+  args.push('-sn','-dn','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-vf',"scale='min(1920,iw)':-2:force_original_aspect_ratio=decrease",'-maxrate','8M','-bufsize','16M');
+  if(audioStream)args.push('-c:a','aac','-profile:a','aac_low','-b:a','192k','-ar','48000','-ac','2');
+  else args.push('-an');
+  args.push('-sc_threshold','0','-force_key_frames','expr:gte(t,n_forced*4)','-f','hls','-hls_time','4','-hls_playlist_type','event','-hls_flags','independent_segments','-hls_segment_filename',segment,playlist);
+  const ff=spawn('ffmpeg',args,{stdio:['ignore','ignore','pipe']});
+  const item={dir,process:ff,expires:Date.now()+TRANSCODE_TTL,closed:false,stderr:''};
+  transcodeSessions.set(token,item);
+  ff.stderr.on('data',chunk=>{item.stderr=(item.stderr+chunk.toString()).slice(-5000)});
+  ff.once('close',code=>{item.closed=true;item.exitCode=code;if(code!==0)item.failed=true;console.log(JSON.stringify({event:'compat-hls-finished',token,code,stderr:item.stderr.slice(-1200)}))});
+  ff.once('error',err=>{item.closed=true;item.failed=true;item.stderr=String(err?.message||err)});
+  res.json({token,playlist:'/api/transcode/'+token+'/index.m3u8',expiresIn:TRANSCODE_TTL/1000,videoCodec:'H.264',audioCodec:audioStream?'AAC':'none',sourceVideoCodec:videoStream.codec_name||'unknown',sourceAudioCodec:audioStream?.codec_name||'none'});
+ }catch(err){
+  const message=String(err?.message||'Could not start compatibility playback');
+  console.error(JSON.stringify({event:'compat-hls-start-error',message:message.slice(0,500)}));
+  res.status(422).json({error:message.includes('not allowed')?message:'The server could not prepare this video. The source may block FFmpeg or its link may have expired.'});
+ }
+});
+app.get('/api/transcode/:token/:file',async(req,res)=>{
+ remoteCors(req,res);
+ const item=transcodeGet(req.params.token);
+ if(!item)return res.status(410).send('This compatibility stream expired. Load the video again.');
+ const name=String(req.params.file||'');
+ if(!/^(index\.m3u8|segment\d{5}\.ts)$/.test(name))return res.sendStatus(404);
+ const filePath=path.join(item.dir,name);
+ try{
+  await access(filePath);
+  res.setHeader('Content-Type',name.endsWith('.m3u8')?'application/vnd.apple.mpegurl':'video/mp2t');
+  res.setHeader('Cache-Control','no-store');
+  res.sendFile(filePath);
+ }catch{
+  if(item.failed)return res.status(502).send('FFmpeg could not convert this source: '+item.stderr.slice(-1200));
+  return res.status(425).send('The video is still being prepared. Retry shortly.');
+ }
+});
+setInterval(()=>{const now=Date.now();for(const[token,item]of transcodeSessions)if(item.expires<now)stopTranscode(token)},60000).unref();
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','dist');
 
