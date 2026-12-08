@@ -67,7 +67,7 @@ export default function App(){
    setCaptionTrack(-1);
    setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');
    // Normalize remote audio (including AAC/ADTS) through the AAC compatibility relay.
-   if(audios.length&&!hls.current)await changeAudio(0);
+   if(audios.length)await changeAudio(0);
   }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
  };
 
@@ -106,32 +106,38 @@ export default function App(){
    d.on(dashjs.MediaPlayer.events.ERROR,e=>{console.error('DASH error',e);setEngine('DASH.js • Error')});
    try{d.initialize(v,actual,false)}catch(err){console.error(err);setEngine('DASH.js • Error');alert('DASH could not be loaded. The stream may be unsupported or unavailable.')}
   }else if(!input.startsWith('blob:')){
-   // Direct remote files use the server compatibility engine so HEVC/AV1 and
-   // non-browser audio codecs are converted to H.264/AAC HLS.
-   setEngine('Preparing compatibility stream…');setMkvStatus('Converting video and audio for browser playback…');
-   try{
-    const tr=await fetch(API_BASE+'/api/transcode-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:playable})});
-    const td=await tr.json().catch(()=>({}));
-    if(!tr.ok||!td.playlist)throw new Error(td.error||'Compatibility conversion is unavailable');
-    if(sourceRef.current!==original)return;
-    const hlsUrl=API_BASE+td.playlist;
-    setEngine('Server HLS • H.264 / AAC');
-    setMkvStatus('Browser-safe stream ready. Source: '+(td.sourceVideoCodec||'video')+' / '+(td.sourceAudioCodec||'audio'));
-    if(Hls.isSupported()){
-     const x=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30});hls.current=x;
-     x.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{setLevels(d.levels.map((l,i)=>({i,height:l.height,width:l.width,bitrate:l.bitrate,codec:l.videoCodec||l.codecs||'H.264'})));setLevel(0);v.play().catch(()=>{})});
-     x.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){console.error('[StreamVG][HLS compatibility]',d);setMkvStatus('Compatibility stream error: '+(d.details||d.type||'playback failed'))}});
-     x.loadSource(hlsUrl);x.attachMedia(v);
-    }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=hlsUrl;v.play().catch(()=>{})}
-    else throw new Error('This browser cannot play HLS streams');
-    sourceRef.current=playable;
-    prepareRemoteMedia(playable);
-   }catch(err){
-    console.warn('[StreamVG][compatibility] Server conversion unavailable; trying original source',err?.message||err);
-    setEngine('HTML5 Native • Compatibility unavailable');setMkvStatus('Server conversion unavailable. Trying original source.');
-    v.src=actual;v.play().catch(()=>{});
-    sourceRef.current=playable;prepareRemoteMedia(playable);
-   }
+   // Preserve the original remote video whenever the browser can decode it.
+   // Unsupported audio is supplied separately as AAC HLS; video is not re-encoded.
+   setEngine('HTML5 Native • Original Video');
+   setMkvStatus('Trying original video. Audio compatibility will run separately.');
+   let fallbackStarted=false,scanStarted=false;
+   const startCompatibility=async()=>{
+    if(fallbackStarted||sourceRef.current!==original)return;
+    fallbackStarted=true;v.removeEventListener('error',startCompatibility);
+    setEngine('Preparing H.264 fallback…');setMkvStatus('This browser could not decode the original video. Preparing compatibility video.');
+    try{
+     const tr=await fetch(API_BASE+'/api/transcode-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:playable})});
+     const td=await tr.json().catch(()=>({}));
+     if(!tr.ok||!td.playlist)throw new Error(td.error||'Compatibility conversion is unavailable');
+     if(sourceRef.current!==original)return;
+     const hlsUrl=API_BASE+td.playlist;
+     setEngine('Server HLS • H.264 / AAC fallback');
+     setMkvStatus('Video fallback ready. Source: '+(td.sourceVideoCodec||'video')+' / '+(td.sourceAudioCodec||'audio'));
+     if(Hls.isSupported()){
+      const x=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30});hls.current=x;
+      x.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{setLevels(d.levels.map((l,i)=>({i,height:l.height,width:l.width,bitrate:l.bitrate,codec:l.videoCodec||l.codecs||'H.264'})));setLevel(0);v.play().catch(()=>{})});
+      x.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){console.error('[StreamVG][HLS compatibility]',d);setMkvStatus('Compatibility video error: '+(d.details||d.type||'playback failed'))}});
+      x.loadSource(hlsUrl);x.attachMedia(v);
+     }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=hlsUrl;v.play().catch(()=>{})}
+     else throw new Error('This browser cannot play HLS streams');
+    }catch(err){console.warn('[StreamVG][compatibility] Video fallback failed',err?.message||err);setEngine('HTML5 Native • Unsupported codec');setMkvStatus('The browser cannot decode this video and server conversion failed: '+(err?.message||''))}
+   };
+   const scanRemoteTracks=()=>{if(scanStarted||sourceRef.current!==original)return;scanStarted=true;prepareRemoteMedia(playable)};
+   v.addEventListener('error',startCompatibility,{once:true});
+   v.addEventListener('loadedmetadata',scanRemoteTracks,{once:true});
+   v.src=actual;v.load();v.play().catch(()=>{});
+   setTimeout(()=>{if(!scanStarted&&!fallbackStarted&&v.readyState>=1)scanRemoteTracks()},1200);
+   setTimeout(()=>{if(!fallbackStarted&&v.error)startCompatibility()},500);
   }else{setEngine('HTML5 Local');v.src=actual;v.play().catch(()=>{})}
   if(!original.startsWith('blob:'))addHistory(original);
   if(!fromHistory){const p=Number(localStorage.getItem('streamvg-pos-'+input)||0);if(p>5)setResume(p)}
