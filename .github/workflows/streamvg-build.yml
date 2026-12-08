@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Install packages
         run: npm install --no-audit --no-fund
+      - name: Verify Shaka experimental bundle
+        run: curl -fsSI https://cdn.jsdelivr.net/npm/shaka-player@5.3.7/dist/shaka-player.experimental.min.js >/dev/null
       - name: Check backend syntax
         run: node --check server/index.js
       - name: Test audio HLS, Shaka and cleanup
