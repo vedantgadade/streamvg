@@ -30,6 +30,7 @@ test('FFmpeg creates audio-only AAC fragmented-MP4 HLS from AC-3 input', { timeo
     const text = readFileSync(playlist, 'utf8');
     assert.match(text, /#EXT-X-MAP:URI="init\.mp4"/);
     assert.match(text, /segment\d{5}\.m4s/);
+    assert.match(text, /#EXT-X-ENDLIST/, 'the full audio playlist must be ready for seeking');
     const files = readdirSync(output);
     assert.ok(files.includes('init.mp4'));
     assert.ok(files.some(name => /^segment\d{5}\.m4s$/.test(name)));
