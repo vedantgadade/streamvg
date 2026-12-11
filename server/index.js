@@ -54,7 +54,7 @@ const inspectRemoteMedia=async(target,headers={})=>{
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
  const headerText=ffmpegHeaderArg(headers);const args=['-v','error','-rw_timeout','30000000','-probesize','100M','-analyzeduration','100M'];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout:90000,maxBuffer:20*1024*1024});
  const data=JSON.parse(stdout||'{}');
- return Array.isArray(data.streams)?data.streams:[];
+ return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{}};
 };
 app.post('/api/remote-media-session',async(req,res)=>{
  logAudioRouteRequest(req);
@@ -62,12 +62,12 @@ app.post('/api/remote-media-session',async(req,res)=>{
  try{
   const target=String(req.body?.url||'').trim();
   if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
-  const headers=safeMediaHeaders(req.body?.headers);const streams=await inspectRemoteMedia(target,headers);
-  if(!streams.some(x=>x.codec_type==='audio')&&!streams.some(x=>x.codec_type==='subtitle'))return res.status(422).json({error:'No audio or subtitle tracks were found.'});
+  const headers=safeMediaHeaders(req.body?.headers);const probe=await inspectRemoteMedia(target,headers);const streams=probe.streams;
+  if(!streams.length)return res.status(422).json({error:'No media streams were found.'});
   const token=randomUUID();
   remoteMediaStore.set(token,{url:target,headers,streams,expires:Date.now()+REMOTE_MEDIA_TTL});
-  const publicStreams=streams.filter(x=>x.codec_type==='audio'||x.codec_type==='subtitle').map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||'',bitrate:x.bit_rate||'',codec_long_name:x.codec_long_name||''}));
-  res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams});
+  const publicStreams=streams.filter(x=>['video','audio','subtitle'].includes(x.codec_type)).map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',width:x.width||0,height:x.height||0,bit_rate:x.bit_rate||'',profile:x.profile||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||'',bitrate:x.bit_rate||'',codec_long_name:x.codec_long_name||''}));
+  res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams,format:{duration:probe.format.duration||'',bit_rate:probe.format.bit_rate||'',format_name:probe.format.format_name||''}});
  }catch(err){
   const message=String(err?.message||'Could not inspect this media URL');
   console.error('[REMOTE MEDIA SESSION ERROR]',err?.stack||String(err));
