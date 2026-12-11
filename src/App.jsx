@@ -63,6 +63,8 @@ export default function App(){
    const subs=(d.streams||[]).filter(x=>x.codec_type==='subtitle');
    setAudioTracks(audios.map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||'',channels:x.channels||0})));
    setAudioTrack(-1);
+   const needsServerRelay=audios.some(x=>{const c=String(x.codec_name||'').toLowerCase();return ['eac3','ac3','dts','dca','truehd','mlp','flac','alac','pcm_s16le','pcm_s24le','pcm_s32le','pcm_bluray','wmav1','wmav2','wmapro','amr_nb','amr_wb','vorbis'].includes(c)||c.startsWith('pcm_')});
+   if(needsServerRelay&&audios.length){setMkvStatus('Unsupported browser audio codec detected — starting AAC-LC relay…');setTimeout(()=>changeAudio(0),0)}
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
    setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');
@@ -82,7 +84,7 @@ export default function App(){
   if(low.includes('.m3u8')){
    setEngine('HLS.js');sourceRef.current=playable;prepareRemoteMedia(playable);
    if(Hls.isSupported()){const x=new Hls({enableWorker:true});hls.current=x;
-    const syncHlsTracks=()=>{if(remoteMediaRef.current)return;const ats=x.audioTracks||[];setAudioTracks(ats.map((t,i)=>({i,label:t.name||t.lang||t.language||t.groupId||('Audio '+(i+1)),lang:t.lang||t.language||'',codec:t.audioCodec||t.codecSet||''})));if(Number.isInteger(x.audioTrack))setAudioTrack(x.audioTrack);const sts=x.subtitleTracks||[];setCaptionTracks(sts.map((t,i)=>({i,label:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''})))};
+    const syncHlsTracks=()=>{const ats=x.audioTracks||[];setAudioTracks(ats.map((t,i)=>({i,label:t.name||t.lang||t.language||t.groupId||('Audio '+(i+1)),lang:t.lang||t.language||'',codec:t.audioCodec||t.codecSet||''})));if(Number.isInteger(x.audioTrack))setAudioTrack(x.audioTrack);const sts=x.subtitleTracks||[];setCaptionTracks(sts.map((t,i)=>({i,label:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''})))};
     x.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{setLevels(d.levels.map((l,i)=>({i,height:l.height,width:l.width,bitrate:l.bitrate,codec:l.videoCodec||l.codecs||'—'})));syncHlsTracks()});
     x.on(Hls.Events.AUDIO_TRACKS_UPDATED,syncHlsTracks);x.on(Hls.Events.AUDIO_TRACK_SWITCHED,(_,d)=>setAudioTrack(d.id));x.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,syncHlsTracks);
     x.on(Hls.Events.LEVEL_SWITCHED,(_,d)=>{const l=x.levels[d.level];setLevel(d.level);setStats(s=>({...s,resolution:l?.width?(l.width+'×'+l.height):s.resolution,bitrate:l?.bitrate?((l.bitrate/1000000).toFixed(2)+' Mbps'):s.bitrate,bandwidth:x.bandwidthEstimate?((x.bandwidthEstimate/1000000).toFixed(2)+' Mbps'):s.bandwidth,codec:l?.videoCodec||l?.codecs||s.codec}))});
@@ -97,7 +99,7 @@ export default function App(){
     const cur=d.getCurrentRepresentationForType('video');
     if(cur){const i=reps.findIndex(r=>r.id===cur.id);setLevel(i>=0?i:-1);setStats(s=>({...s,resolution:cur.width&&cur.height?(cur.width+'×'+cur.height):s.resolution,bitrate:cur.bitrateInKbit?((cur.bitrateInKbit/1000).toFixed(2)+' Mbps'):cur.bandwidth?((cur.bandwidth/1000000).toFixed(2)+' Mbps'):s.bitrate,codec:cur.codecs||cur.codec||s.codec}))}
    }catch(err){console.error('DASH representation read error',err)}};
-   const syncDashTracks=()=>{if(remoteMediaRef.current)return;try{const ats=d.getTracksFor?.('audio')||[];const cur=d.getCurrentTrackFor?.('audio');setAudioTracks(ats.map((t,i)=>({i,label:t.labels?.map(x=>x.text).filter(Boolean).join(' / ')||t.lang||t.roles?.join(', ')||t.id||('Audio '+(i+1)),lang:t.lang||'',codec:t.codec||t.codecString||''})));const active=ats.findIndex(t=>t.id===cur?.id);if(active>=0)setAudioTrack(active)}catch(err){console.warn('DASH audio track list update failed',err)}try{const sts=d.getTracksFor?.('text')||[];setCaptionTracks(sts.map((t,i)=>({i,label:t.lang||t.id||('Subtitle '+(i+1)),lang:t.lang||''})))}catch{}};
+   const syncDashTracks=()=>{try{const ats=d.getTracksFor?.('audio')||[];const cur=d.getCurrentTrackFor?.('audio');setAudioTracks(ats.map((t,i)=>({i,label:t.labels?.map(x=>x.text).filter(Boolean).join(' / ')||t.lang||t.roles?.join(', ')||t.id||('Audio '+(i+1)),lang:t.lang||'',codec:t.codec||t.codecString||''})));const active=ats.findIndex(t=>t.id===cur?.id);if(active>=0)setAudioTrack(active)}catch(err){console.warn('DASH audio track list update failed',err)}try{const sts=d.getTracksFor?.('text')||[];setCaptionTracks(sts.map((t,i)=>({i,label:t.lang||t.id||('Subtitle '+(i+1)),lang:t.lang||''})))}catch{}};
    const onDashReady=()=>{readDash();syncDashTracks();setTimeout(()=>{readDash();syncDashTracks()},500);setTimeout(()=>v.play().catch(()=>{}),0)};
    d.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,onDashReady);d.on(dashjs.MediaPlayer.events.TRACKS_ADDED,syncDashTracks);d.on(dashjs.MediaPlayer.events.CURRENT_TRACK_CHANGED,syncDashTracks);
    d.on(dashjs.MediaPlayer.events.QUALITY_CHANGE_RENDERED,()=>{readDash()});
