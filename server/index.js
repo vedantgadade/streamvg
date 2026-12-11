@@ -6,7 +6,7 @@ import { lookup } from 'node:dns/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, unlink, readdir, rm } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
@@ -46,10 +46,12 @@ app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=rem
 const remoteMediaStore=new Map();
 const REMOTE_MEDIA_TTL=30*60*1000;
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
-const inspectRemoteMedia=async target=>{
+const safeMediaHeaders=input=>{const allowed=new Set(['authorization','cookie','referer','origin','user-agent']);const out={};if(input&&typeof input==='object'&&!Array.isArray(input))for(const[k,v]of Object.entries(input)){if(allowed.has(k.toLowerCase())&&typeof v==='string'&&v.length<=4096&&!/[\r\n]/.test(v))out[k]=v}return out};
+const ffmpegHeaderArg=headers=>{const safe=safeMediaHeaders(headers);return Object.entries(safe).map(([k,v])=>k+': '+v+'\r\n').join('')};
+const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
- const{stdout}=await execFileAsync('ffprobe',['-v','error','-rw_timeout','30000000','-probesize','100M','-analyzeduration','100M','-show_streams','-show_format','-of','json',target],{timeout:90000,maxBuffer:20*1024*1024});
+ const headerText=ffmpegHeaderArg(headers);const args=['-v','error','-rw_timeout','30000000','-probesize','100M','-analyzeduration','100M'];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout:90000,maxBuffer:20*1024*1024});
  const data=JSON.parse(stdout||'{}');
  return Array.isArray(data.streams)?data.streams:[];
 };
@@ -58,10 +60,10 @@ app.post('/api/remote-media-session',async(req,res)=>{
  try{
   const target=String(req.body?.url||'').trim();
   if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
-  const streams=await inspectRemoteMedia(target);
+  const headers=safeMediaHeaders(req.body?.headers);const streams=await inspectRemoteMedia(target,headers);
   if(!streams.some(x=>x.codec_type==='audio')&&!streams.some(x=>x.codec_type==='subtitle'))return res.status(422).json({error:'No audio or subtitle tracks were found.'});
   const token=randomUUID();
-  remoteMediaStore.set(token,{url:target,streams,expires:Date.now()+REMOTE_MEDIA_TTL});
+  remoteMediaStore.set(token,{url:target,headers,streams,expires:Date.now()+REMOTE_MEDIA_TTL});
   const publicStreams=streams.filter(x=>x.codec_type==='audio'||x.codec_type==='subtitle').map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||'',bitrate:x.bit_rate||'',codec_long_name:x.codec_long_name||''}));
   res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams});
  }catch(err){
@@ -81,7 +83,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5'];
  if(start>0)ffArgs.push('-ss',String(start));
- ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1');
+ const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  let stderr='';
  ff.stderr.on('data',chunk=>{stderr+=chunk.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
@@ -89,7 +91,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  ff.once('close',code=>{if(code!==0){console.error(JSON.stringify({event:'remote-audio-exit',track,code,stderr:stderr.slice(-1500)}));if(!res.destroyed&&!res.writableEnded)res.destroy(new Error('FFmpeg remote audio relay failed with code '+code))}});
  res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));
  res.flushHeaders();ff.stdout.pipe(res);
- res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
+ const stopFfmpeg=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stopFfmpeg);res.once('close',()=>{if(!res.writableEnded)stopFfmpeg()});
 });
 app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
  remoteCors(req,res);
@@ -141,7 +143,7 @@ app.post('/api/local-session',async(req,res)=>{
   if(stderr)console.log(JSON.stringify({event:'local-media-probe-stderr',token,stderr:String(stderr).slice(-4000)}));
   const probe=JSON.parse(stdout||'{}');
   const streams=Array.isArray(probe.streams)?probe.streams:[];
-  const audio=streams.filter(x=>x.codec_type==='audio').map((x,i)=>({i,index:x.index,codec:x.codec_name||'',codecLong:x.codec_long_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||('Audio '+(i+1)),channels:x.channels||0,sampleRate:x.sample_rate||'',bitrate:x.bit_rate||''}));
+  const audio=streams.filter(x=>x.codec_type==='audio').map((x,i)=>({i,index:x.index,codec:x.codec_name||'',codecLong:x.codec_long_name||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||('Audio '+(i+1)),channels:x.channels||0,channelLayout:x.channel_layout||'',sampleRate:x.sample_rate||'',bitrate:x.bit_rate||''}));
   console.log(JSON.stringify({event:'local-media-audio-codecs',token,size:bytes,audio}));
   if(!audio.length){await unlink(filePath).catch(()=>{});return res.status(422).json({error:'No audio stream found in local media.',streams})}
   localMediaStore.set(token,{path:filePath,streams,expires:Date.now()+LOCAL_MEDIA_TTL});
@@ -180,7 +182,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  res.setHeader('X-StreamVG-Audio-Codec',codec);
  res.setHeader('X-StreamVG-Audio-Track',String(track));
  res.flushHeaders();ff.stdout.pipe(res);
- res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
+ const stopFfmpeg=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stopFfmpeg);res.once('close',()=>{if(!res.writableEnded)stopFfmpeg()});
 });
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','dist');
