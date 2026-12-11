@@ -63,7 +63,7 @@ export default function App(){
    const subs=(d.streams||[]).filter(x=>x.codec_type==='subtitle');
    setAudioTracks(audios.map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||'',channels:x.channels||0})));
    setAudioTrack(-1);
-   const needsServerRelay=audios.some(x=>{const c=String(x.codec_name||'').toLowerCase();return ['eac3','ac3','dts','dca','truehd','mlp','flac','alac','pcm_s16le','pcm_s24le','pcm_s32le','pcm_bluray','wmav1','wmav2','wmapro','amr_nb','amr_wb','vorbis'].includes(c)||c.startsWith('pcm_')});
+   const audioProbe=document.createElement('audio');const needsServerRelay=audios.some(x=>{const c=String(x.codec_name||'').toLowerCase(),profile=String(x.profile||'').toLowerCase();if(['eac3','ac3','dts','dca','truehd','mlp','flac','alac','pcm_s16le','pcm_s24le','pcm_s32le','pcm_bluray','wmav1','wmav2','wmapro','amr_nb','amr_wb','vorbis'].includes(c)||c.startsWith('pcm_'))return true;if(c==='opus')return !audioProbe.canPlayType('audio/webm; codecs="opus"')&&!audioProbe.canPlayType('audio/ogg; codecs="opus"');if(c==='mp3')return !audioProbe.canPlayType('audio/mpeg');if(c==='aac')return /he-aac|high efficiency/.test(profile)&&!audioProbe.canPlayType('audio/mp4; codecs="mp4a.40.5"');return false});
    if(needsServerRelay&&audios.length){setMkvStatus('Unsupported browser audio codec detected — starting AAC-LC relay…');setTimeout(()=>changeAudio(0),0)}
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
