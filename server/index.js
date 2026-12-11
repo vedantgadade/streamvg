@@ -85,8 +85,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const stream=audio[track];
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5'];
- if(start>0)ffArgs.push('-ss',String(start));
- const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
+ const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>3)ffArgs.push('-ss',String((start-3).toFixed(3)));ffArgs.push('-i',item.url);if(start>3)ffArgs.push('-ss','3');else if(start>0)ffArgs.push('-ss',String(start.toFixed(3)));ffArgs.push('-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
@@ -189,8 +188,8 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec,start}));
  const ffArgs=['-hide_banner','-loglevel','warning'];
- if(start>0)ffArgs.push('-ss',String(start));
- ffArgs.push('-i',item.path,'-map','0:a:'+track,'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
+ if(start>3)ffArgs.push('-ss',String((start-3).toFixed(3)));
+ ffArgs.push('-i',item.path);if(start>3)ffArgs.push('-ss','3');else if(start>0)ffArgs.push('-ss',String(start.toFixed(3)));ffArgs.push('-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
