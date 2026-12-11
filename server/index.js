@@ -156,6 +156,21 @@ app.post('/api/local-session',async(req,res)=>{
  }
 });
 
+app.get('/api/local-subtitle/:token/:track',async(req,res)=>{
+ res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');res.setHeader('Cache-Control','no-store');
+ const item=localMediaStore.get(req.params.token);
+ if(!item||item.expires<Date.now()){if(item)await localMediaCleanup(req.params.token);return res.status(410).send('Local media session expired.')}
+ item.expires=Date.now()+LOCAL_MEDIA_TTL;
+ const track=Number(req.params.track),subs=item.streams.filter(x=>x.codec_type==='subtitle');
+ if(!Number.isInteger(track)||track<0||track>=subs.length)return res.status(400).send('Invalid subtitle track.');
+ const stream=subs[track],codec=String(stream.codec_name||'').toLowerCase();
+ const textCodecs=new Set(['subrip','ass','ssa','mov_text','webvtt','text','ttml','srt']);
+ if(!textCodecs.has(codec))return res.status(415).send('This subtitle is image-based (PGS/VobSub) or unsupported; text conversion is not available.');
+ try{
+  const{stdout}=await execFileAsync('ffmpeg',['-hide_banner','-loglevel','warning','-i',item.path,'-map','0:'+String(stream.index),'-c:s','webvtt','-f','webvtt','pipe:1'],{timeout:120000,maxBuffer:12*1024*1024,encoding:'buffer'});
+  res.status(200);res.setHeader('Content-Type','text/vtt; charset=utf-8');res.send(stdout);
+ }catch(err){console.error(JSON.stringify({event:'local-subtitle-error',token:req.params.token,track,codec,error:String(err?.message||err).slice(0,1200)}));res.status(422).send('Could not convert this subtitle track.')}
+});
 app.get('/api/local-audio/:token',async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
  res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');
