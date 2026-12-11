@@ -86,9 +86,9 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  let stderr='';
  ff.stderr.on('data',chunk=>{stderr+=chunk.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
  ff.once('error',err=>{console.error(JSON.stringify({event:'remote-audio-error',track,error:String(err?.message||err)}));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- ff.once('close',code=>{if(code!==0)console.error(JSON.stringify({event:'remote-audio-exit',track,code,stderr:stderr.slice(-1500)}))});
+ ff.once('close',code=>{if(code!==0){console.error(JSON.stringify({event:'remote-audio-exit',track,code,stderr:stderr.slice(-1500)}));if(!res.destroyed&&!res.writableEnded)res.destroy(new Error('FFmpeg remote audio relay failed with code '+code))}});
  res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));
- ff.stdout.pipe(res);
+ res.flushHeaders();ff.stdout.pipe(res);
  res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
 });
 app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
@@ -179,7 +179,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-StreamVG-Audio-Codec',codec);
  res.setHeader('X-StreamVG-Audio-Track',String(track));
- ff.stdout.pipe(res);
+ res.flushHeaders();ff.stdout.pipe(res);
  res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
 });
 
