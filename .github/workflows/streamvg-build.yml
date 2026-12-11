@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - streamvg-complete-player-controls
+      - feature/audio-relay-stereo-aac
   pull_request:
     branches:
       - main
