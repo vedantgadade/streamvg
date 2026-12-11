@@ -181,8 +181,8 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  const audio=item.streams.filter(x=>x.codec_type==='audio');
  if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
  const stream=audio[track],codec=String(stream.codec_name||'');
- console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec,start}));
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
+ console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec,start}));
  const ffArgs=['-hide_banner','-loglevel','warning'];
  if(start>0)ffArgs.push('-ss',String(start));
  ffArgs.push('-i',item.path,'-map','0:a:'+track,'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1');
