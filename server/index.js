@@ -360,4 +360,15 @@ setInterval(()=>{const now=Date.now();for(const[token,item]of remoteMediaStore)i
 setInterval(()=>{const now=Date.now();for(const[k,v]of rate)if(now-v.at>RATE_WINDOW*2)rate.delete(k)},RATE_WINDOW*2).unref();
 const API_PUBLIC=(process.env.PUBLIC_API_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 setInterval(()=>{const now=Date.now();for(const[k,v]of relayStore)if(v.expires<now)relayStore.delete(k)},60000).unref();
-const port=process.env.PORT||3000;createServer(app).listen(port,()=>console.log('StreamVG listening on '+port));
+const verifyAudioCodecs=async()=>{
+ try{
+  const[{stdout:decoders},{stdout:encoders}]=await Promise.all([
+   execFileAsync('ffmpeg',['-hide_banner','-decoders'],{timeout:15000,maxBuffer:4*1024*1024}),
+   execFileAsync('ffmpeg',['-hide_banner','-encoders'],{timeout:15000,maxBuffer:4*1024*1024})
+  ]);
+  const eac3=/\beac3\b/i.test(decoders),aac=/\baac\b/i.test(encoders);
+  console.log(JSON.stringify({event:'ffmpeg-audio-capabilities',eac3Decoder:eac3,aacEncoder:aac,ready:eac3&&aac}));
+  if(!eac3||!aac)console.error('[StreamVG] Required E-AC-3 decoder or AAC encoder is missing from this FFmpeg build.');
+ }catch(err){console.error(JSON.stringify({event:'ffmpeg-capability-check-failed',error:String(err?.message||err)}))}
+};
+const port=process.env.PORT||3000;createServer(app).listen(port,()=>{console.log('StreamVG listening on '+port);verifyAudioCodecs()});
