@@ -80,7 +80,7 @@ export default function App(){
   destroy();localFileRef.current=null;localStreamsRef.current=[];localAudioCache.current.clear();localSubtitleCache.current.clear();setMkvStatus('');setSource(original);setLevels([]);setLevel(-1);setResume(null);
   const v=video.current;const actual=proxy?escUrl(playable):playable;const low=playable.toLowerCase();
   if(low.includes('.m3u8')){
-   setEngine('HLS.js');
+   setEngine('HLS.js');sourceRef.current=playable;prepareRemoteMedia(playable);
    if(Hls.isSupported()){const x=new Hls({enableWorker:true});hls.current=x;
     const syncHlsTracks=()=>{const ats=x.audioTracks||[];setAudioTracks(ats.map((t,i)=>({i,label:t.name||t.lang||t.language||t.groupId||('Audio '+(i+1)),lang:t.lang||t.language||'',codec:t.audioCodec||t.codecSet||''})));if(Number.isInteger(x.audioTrack))setAudioTrack(x.audioTrack);const sts=x.subtitleTracks||[];setCaptionTracks(sts.map((t,i)=>({i,label:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''})))};
     x.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{setLevels(d.levels.map((l,i)=>({i,height:l.height,width:l.width,bitrate:l.bitrate,codec:l.videoCodec||l.codecs||'—'})));syncHlsTracks()});
@@ -89,7 +89,7 @@ export default function App(){
     x.loadSource(actual);x.attachMedia(v);
    }else if(v.canPlayType('application/vnd.apple.mpegurl'))v.src=actual;else{alert('HLS is not supported by this browser.');return}
   }else if(low.includes('.mpd')){
-   setEngine('DASH.js');
+   setEngine('DASH.js');sourceRef.current=playable;prepareRemoteMedia(playable);
    const d=dashjs.MediaPlayer().create();dash.current=d;
    const readDash=()=>{try{
     const reps=d.getRepresentationsByTypeUnfiltered?.('video')||d.getRepresentationsByType('video')||[];
