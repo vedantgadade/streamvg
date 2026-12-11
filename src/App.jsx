@@ -21,7 +21,7 @@ export default function App(){
  const [volume,setVolume]=useState(1),[muted,setMuted]=useState(false),[brightness,setBrightness]=useState(1.1),[soundMode,setSoundMode]=useState('normal'),[bassLevel,setBassLevel]=useState(0);
  const [audioDelay,setAudioDelay]=useState(0);
  const [history,setHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem(HIST)||'[]')}catch{return[]}});
- const [stats,setStats]=useState({resolution:'—',bitrate:'—',bandwidth:'—',buffer:'0.0s',dropped:0,codec:'—'});
+ const [stats,setStats]=useState({resolution:'—',bitrate:'—',bandwidth:'—',buffer:'0.0s',dropped:0,codec:'—'});const [sourceQuality,setSourceQuality]=useState({resolution:'—',codec:'—',bitrate:'—'});
  const [resume,setResume]=useState(null);
  const ffmpegRef=useRef(null),ffmpegLoadRef=useRef(null),localFileRef=useRef(null),localInputNameRef=useRef('input.bin'),localStreamsRef=useRef([]),localAudioCache=useRef(new Map()),localSubtitleCache=useRef(new Map()),audioContextRef=useRef(null),audioMediaNodeRef=useRef(null),soundBassRef=useRef(null),soundVoiceRef=useRef(null),soundCompressorRef=useRef(null),soundGraphsRef=useRef(new WeakMap()),localServerSessionRef=useRef(null),remoteMediaRef=useRef(null),remoteSeekRef=useRef(null),remoteSeekKeyRef=useRef(''),audioOffsetRef=useRef(0),audioSeekBusyRef=useRef(false),internalSeekRef=useRef(false),audioDelayRef=useRef(0);
  const [mkvBusy,setMkvBusy]=useState(false),[mkvStatus,setMkvStatus]=useState(''),[localAudioSource,setLocalAudioSource]=useState('');
@@ -211,6 +211,8 @@ export default function App(){
    if(!r.ok)throw new Error(d.error||'Remote track scan unavailable');
    if(current!==sourceRef.current)return;
    remoteMediaRef.current={token:d.token,streams:d.streams||[]};
+   const sourceVideo=(d.streams||[]).find(x=>x.codec_type==='video');
+   setSourceQuality(sourceVideo?{resolution:sourceVideo.width&&sourceVideo.height?sourceVideo.width+'×'+sourceVideo.height:'Unknown',codec:sourceVideo.codec_name||'Unknown',bitrate:sourceVideo.bit_rate?((Number(sourceVideo.bit_rate)/1000000).toFixed(2)+' Mbps'):'Unknown'}:{resolution:'Not detected',codec:'—',bitrate:'—'});
    const audios=(d.streams||[]).filter(x=>x.codec_type==='audio');
    const subs=(d.streams||[]).filter(x=>x.codec_type==='subtitle');
    setAudioTracks(audios.map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||'',channels:x.channels||0})));
@@ -220,7 +222,7 @@ export default function App(){
    setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));
    setCaptionTrack(-1);
    setMkvStatus(audios.length+' audio track(s), '+subs.length+' subtitle track(s) found');
-  }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setMkvStatus('Original playback is active. Remote track scan was not available.')}
+  }catch(e){console.warn('[StreamVG][remote-media] Track scan failed:',e?.message||e);setSourceQuality({resolution:'Not detected',codec:'—',bitrate:'—'});setMkvStatus('Original playback is active. Source details could not be read.')}
  };
 
  const addHistory=u=>{let h=[{url:u,host:new URL(u).host,title:u.split('/').pop()||u,at:Date.now()},...history.filter(x=>x.url!==u)].slice(0,15);setHistory(h);localStorage.setItem(HIST,JSON.stringify(h))};
@@ -232,7 +234,7 @@ export default function App(){
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
   if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', '?url='+encodeURIComponent(original));return}}
   if(isTeraBox(input)){try{playable=await resolveUrl(input)}catch{setEngine('TeraBox • No playable media found');alert('StreamVG could not resolve this TeraBox video.');return}}else{try{playable=await resolveUrl(input)}catch{setEngine('Resolver • No playable media found');alert('StreamVG could not find a playable video from this URL.');return}}
-  destroy();localFileRef.current=null;localStreamsRef.current=[];localAudioCache.current.clear();localSubtitleCache.current.clear();setMkvStatus('');setSource(original);setLevels([]);setLevel(-1);setResume(null);
+  destroy();setSourceQuality({resolution:'—',codec:'—',bitrate:'—'});localFileRef.current=null;localStreamsRef.current=[];localAudioCache.current.clear();localSubtitleCache.current.clear();setMkvStatus('');setSource(original);setLevels([]);setLevel(-1);setResume(null);
   const v=video.current;const actual=proxy?escUrl(playable):playable;const low=playable.toLowerCase();
   if(low.includes('.m3u8')){
    setEngine('HLS.js');sourceRef.current=playable;prepareRemoteMedia(playable);
@@ -318,7 +320,7 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
      <div className="tools"><label className="playerSetting">Brightness <input type="range" min=".7" max="2" step=".05" value={brightness} onChange={e=>setBrightness(Number(e.target.value))}/></label><label className="playerSetting">Sync <input type="range" min="-2" max="2" step="0.05" value={audioDelay} onChange={e=>setAudioDelay(Number(e.target.value))}/><span>{audioDelay>0?"+":""}{audioDelay.toFixed(2)}s</span></label><label className="playerSetting">Sound <select value={soundMode} onChange={e=>{unlockAudio();setSoundMode(e.target.value)}} disabled={!soundSupported}><option value="normal">Normal</option><option value="overall">Overall</option><option value="vocal">Vocal clarity</option><option value="bass">Bass boost</option></select></label><label className="playerSetting">Bass <input type="range" min="-12" max="12" value={bassLevel} onChange={e=>{unlockAudio();setBassLevel(Number(e.target.value))}} disabled={!soundSupported}/></label></div>
      <div className="tools">{mkvBusy&&<span className="mkvStatus">{mkvStatus||"Processing MKV…"}</span>}<select value={audioTrack} onChange={e=>changeAudio(e.target.value)} disabled={!audioTracks.length}><option value="-1">{audioTracks.length?"Audio: Auto":"Audio: Original"}</option>{audioTracks.map(t=><option key={t.i} value={t.i}>{t.label}{t.lang?' · '+t.lang:''}</option>)}</select><select value={captionTrack} onChange={e=>changeCaption(e.target.value)} disabled={!captionTracks.length}><option value="-1">Subtitles: Off</option>{captionTracks.map(t=><option key={t.i} value={t.i}>{t.label}{t.lang?' · '+t.lang:''}</option>)}</select><select value={sleep} onChange={e=>sleepChange(e.target.value)}><option>Off</option><option value="15">Sleep 15m</option><option value="30">Sleep 30m</option><option value="60">Sleep 60m</option><option value="Custom">Custom…</option></select><button onClick={()=>subFile.current?.click()}><Subtitles/> Add subtitles</button><input ref={subFile} hidden type="file" accept=".srt,.vtt" onChange={e=>addSubtitle(e.target.files[0])}/></div>
     </div>
-    <div className="panel"><div className="panelHead"><h2><Activity/> Live Diagnostics</h2></div><div className="stats">{[['resolution','Resolution'],['bitrate','Bitrate'],['bandwidth','Bandwidth'],['buffer','Buffer'],['dropped','Dropped frames'],['codec','Codec']].map(a=><div key={a[0]}><b>{stats[a[0]]}</b><small>{a[1]}</small></div>)}</div></div>
+    <div className="panel"><div className="panelHead"><h2><Activity/> Live Diagnostics</h2></div><div className="stats"><div><b>{sourceQuality.resolution}</b><small>Original source resolution</small></div><div><b>{sourceQuality.codec}</b><small>Original video codec</small></div><div><b>{sourceQuality.bitrate}</b><small>Original video bitrate</small></div>{[['resolution','Playback resolution'],['bitrate','Playback bitrate'],['bandwidth','Bandwidth'],['buffer','Buffer'],['dropped','Dropped frames'],['codec','Playback codec']].map(a=><div key={a[0]}><b>{stats[a[0]]}</b><small>{a[1]}</small></div>)}</div></div>
    </section>
    <section className="panel wide"><div className="tabs"><button className={tab==='share'?'active':''} onClick={()=>setTab('share')}><Link2/> Share</button><button className={tab==='code'?'active':''} onClick={()=>setTab('code')}><Code2/> Embed</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}><History/> History</button></div>
     {tab==='share'&&<div className="shareBox"><input readOnly value={source?share:''}/><button onClick={()=>source&&navigator.clipboard?.writeText(share)}>Copy</button></div>}
