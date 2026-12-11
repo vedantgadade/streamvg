@@ -51,6 +51,7 @@ export default function App(){
   if (!v || !a || !localAudioSource) return;
 
   let disposed = false;
+  let lastSnapAt = 0;
   let seekVersion = 0;
   let seekTimer = null;
   let cleanupListeners = null;
@@ -114,6 +115,7 @@ export default function App(){
         // Align video to the exact audio start without pausing
         const alignedTime = audioOffsetRef.current + (a.currentTime || 0);
         if (Math.abs(v.currentTime - alignedTime) > 0.25) {
+          lastSnapAt = Date.now();
           internalSeekRef.current = true;
           v.currentTime = alignedTime;
         }
@@ -151,11 +153,13 @@ export default function App(){
     if (disposed || v.paused || a.paused || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
     const targetVideoTime = audioOffsetRef.current + a.currentTime - audioDelayRef.current;
     const drift = targetVideoTime - v.currentTime;
-    if (Math.abs(drift) > 0.35) {
+    if (Math.abs(drift) > 1.5 && Date.now() - lastSnapAt > 2500) {
+      lastSnapAt = Date.now();
       internalSeekRef.current = true;
       v.currentTime = targetVideoTime;
-    } else if (Math.abs(drift) > 0.06) {
-      a.playbackRate = v.playbackRate * (drift > 0 ? 0.97 : 1.03);
+    } else if (Math.abs(drift) > 0.08) {
+      const factor = Math.abs(drift) > 0.4 ? (drift > 0 ? 0.90 : 1.10) : (drift > 0 ? 0.97 : 1.03);
+      a.playbackRate = v.playbackRate * factor;
     } else {
       a.playbackRate = v.playbackRate;
     }
