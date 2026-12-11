@@ -87,9 +87,9 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  ff.stderr.on('data',chunk=>{stderr+=chunk.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
  ff.once('error',err=>{console.error(JSON.stringify({event:'remote-audio-error',track,error:String(err?.message||err)}));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
  ff.once('close',code=>{if(code!==0)console.error(JSON.stringify({event:'remote-audio-exit',track,code,stderr:stderr.slice(-1500)}))});
- res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));
+ res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));
  ff.stdout.pipe(res);
- req.on('close',()=>{if(!res.writableEnded&&!ff.killed)ff.kill('SIGTERM')});
+ res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
 });
 app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
  remoteCors(req,res);
@@ -180,7 +180,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  res.setHeader('X-StreamVG-Audio-Codec',codec);
  res.setHeader('X-StreamVG-Audio-Track',String(track));
  ff.stdout.pipe(res);
- req.on('close',()=>{if(!res.writableEnded&&!ff.killed)ff.kill('SIGTERM')});
+ res.on('close',()=>{if(!res.writableEnded&&ff.exitCode===null&&!ff.killed){ff.kill('SIGTERM');const killTimer=setTimeout(()=>{if(ff.exitCode===null)ff.kill('SIGKILL')},2000);killTimer.unref?.();ff.once('close',()=>clearTimeout(killTimer))}});
 });
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','dist');
