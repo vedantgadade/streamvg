@@ -46,7 +46,153 @@ export default function App(){
  },[source,loop,subtitle,localAudioSource]);
  useEffect(()=>{const id=setInterval(()=>{const v=video.current;if(!v)return;let b=0;if(v.buffered.length)b=Math.max(0,v.buffered.end(v.buffered.length-1)-v.currentTime);const q=v.getVideoPlaybackQuality?.();setStats(s=>({...s,buffer:b.toFixed(1)+'s',dropped:q?.droppedVideoFrames??s.dropped,resolution:v.videoWidth?(v.videoWidth+'×'+v.videoHeight):s.resolution}))},1000);return()=>clearInterval(id)},[]);
 
- useEffect(()=>{const v=video.current,a=audio.current;if(!v||!a||!localAudioSource)return;let disposed=false,wasPlayingBeforeSeek=false,seekingActive=false,seekVersion=0,seekTimer=null,cleanupSeekListeners=null;const startAudio=()=>{if(disposed||v.paused||audioSeekBusyRef.current)return;a.playbackRate=v.playbackRate;a.play().catch(e=>console.warn('[StreamVG][audio] Relay playback did not start',e))};const onPlay=()=>{if(audioSeekBusyRef.current){wasPlayingBeforeSeek=true;v.pause();return}startAudio()};const onPause=()=>a.pause();const onSeeking=()=>{if(disposed||internalSeekRef.current)return;if(!seekingActive)wasPlayingBeforeSeek=!v.paused;seekingActive=true;v.pause();a.pause()};const onSeek=()=>{if(disposed)return;if(internalSeekRef.current){internalSeekRef.current=false;return}clearTimeout(seekTimer);cleanupSeekListeners?.();cleanupSeekListeners=null;const version=++seekVersion,target=Math.max(0,v.currentTime);audioSeekBusyRef.current=true;audioOffsetRef.current=target;const next=new URL(localAudioSource,location.href);next.searchParams.set('start',target.toFixed(3));v.pause();a.pause();seekTimer=setTimeout(()=>{if(disposed||version!==seekVersion)return;let safetyTimer=null;const done=()=>{if(version!==seekVersion||disposed)return;cleanup();seekingActive=false;const alignedTime=audioOffsetRef.current+(a.currentTime||0);if(Math.abs(v.currentTime-alignedTime)>0.2){internalSeekRef.current=true;v.currentTime=alignedTime}a.playbackRate=v.playbackRate;audioSeekBusyRef.current=false;if(wasPlayingBeforeSeek){Promise.allSettled([a.play(),v.play()]).then(results=>{if(results.some(x=>x.status==='rejected'))console.warn('[StreamVG][audio] Audio/video did not both resume after seeking',results)})}};const failed=()=>{if(version!==seekVersion)return;cleanup();console.error('[StreamVG][audio] Seek relay failed at',target);seekingActive=false;audioSeekBusyRef.current=false};const cleanup=()=>{clearTimeout(safetyTimer);a.removeEventListener('canplay',done);a.removeEventListener('error',failed);if(cleanupSeekListeners===cleanup)cleanupSeekListeners=null};cleanupSeekListeners=cleanup;a.addEventListener('canplay',done,{once:true});a.addEventListener('error',failed,{once:true});safetyTimer=setTimeout(()=>{if(version!==seekVersion||disposed)return;cleanup();seekingActive=false;audioSeekBusyRef.current=false},10000);a.src=next.href;a.load()},250)};const onRate=()=>{a.playbackRate=v.playbackRate};const onWaiting=()=>a.pause();const onPlaying=()=>{if(!audioSeekBusyRef.current&&!v.paused)a.play().catch(()=>{})};const onAudioPlaying=()=>{audioSeekBusyRef.current=false;seekingActive=false};const sync=()=>{if(disposed||v.paused||a.paused||!Number.isFinite(a.currentTime)||!Number.isFinite(v.currentTime))return;const targetVideoTime=audioOffsetRef.current+a.currentTime-audioDelayRef.current;const drift=targetVideoTime-v.currentTime;if(Math.abs(drift)>0.35){internalSeekRef.current=true;v.currentTime=targetVideoTime}else if(Math.abs(drift)>0.06){a.playbackRate=v.playbackRate*(drift>0?0.97:1.03)}else{a.playbackRate=v.playbackRate}};v.addEventListener('play',onPlay);v.addEventListener('pause',onPause);v.addEventListener('seeking',onSeeking);v.addEventListener('seeked',onSeek);v.addEventListener('ratechange',onRate);v.addEventListener('waiting',onWaiting);v.addEventListener('playing',onPlaying);v.addEventListener('timeupdate',sync);a.addEventListener('playing',onAudioPlaying);a.addEventListener('canplay',startAudio);a.addEventListener('loadeddata',startAudio);v.muted=true;a.volume=muted?0:volume;a.muted=muted;a.playbackRate=v.playbackRate;if(!v.paused)startAudio();return()=>{disposed=true;seekVersion++;clearTimeout(seekTimer);cleanupSeekListeners?.();v.removeEventListener('play',onPlay);v.removeEventListener('pause',onPause);v.removeEventListener('seeking',onSeeking);v.removeEventListener('seeked',onSeek);v.removeEventListener('ratechange',onRate);v.removeEventListener('waiting',onWaiting);v.removeEventListener('playing',onPlaying);v.removeEventListener('timeupdate',sync);a.removeEventListener('playing',onAudioPlaying);a.removeEventListener('canplay',startAudio);a.removeEventListener('loadeddata',startAudio);a.pause()}},[localAudioSource]);
+ useEffect(() => {
+  const v = video.current, a = audio.current;
+  if (!v || !a || !localAudioSource) return;
+
+  let disposed = false;
+  let seekVersion = 0;
+  let seekTimer = null;
+  let cleanupListeners = null;
+
+  const abortAudioStream = () => {
+    clearTimeout(seekTimer);
+    cleanupListeners?.();
+    cleanupListeners = null;
+    a.pause();
+    a.removeAttribute('src');
+    a.load(); // Forces Chrome to immediately close the old HTTP stream to Railway
+  };
+
+  const startAudio = () => {
+    if (disposed || v.paused || audioSeekBusyRef.current) return;
+    if (!a.getAttribute('src')) return;
+    a.playbackRate = v.playbackRate;
+    a.play().catch(e => console.warn('[StreamVG][audio] Relay play skipped', e));
+  };
+
+  const onPlay = () => startAudio();
+  const onPause = () => a.pause();
+  const onWaiting = () => a.pause();
+  const onPlaying = () => startAudio();
+  const onRate = () => { a.playbackRate = v.playbackRate; };
+
+  const onSeeking = () => {
+    if (disposed || internalSeekRef.current) return;
+    // Never pause video here — just stop the old audio stream cleanly
+    clearTimeout(seekTimer);
+    a.pause();
+  };
+
+  const onSeek = () => {
+    if (disposed) return;
+    if (internalSeekRef.current) {
+      internalSeekRef.current = false;
+      return;
+    }
+
+    const version = ++seekVersion;
+    audioSeekBusyRef.current = true;
+    abortAudioStream();
+
+    // Wait 350ms after the user finishes tapping forward/backward
+    seekTimer = setTimeout(() => {
+      if (disposed || version !== seekVersion) return;
+
+      const target = Math.max(0, v.currentTime);
+      audioOffsetRef.current = target;
+
+      const next = new URL(localAudioSource, location.href);
+      next.searchParams.set('start', target.toFixed(3));
+      next.searchParams.set('_s', String(version));
+
+      const done = () => {
+        if (disposed || version !== seekVersion) return;
+        cleanup();
+        audioSeekBusyRef.current = false;
+
+        // Align video to the exact audio start without pausing
+        const alignedTime = audioOffsetRef.current + (a.currentTime || 0);
+        if (Math.abs(v.currentTime - alignedTime) > 0.25) {
+          internalSeekRef.current = true;
+          v.currentTime = alignedTime;
+        }
+
+        a.playbackRate = v.playbackRate;
+        v.muted = true;
+        if (!v.paused) {
+          a.play().catch(e => console.warn('[StreamVG][audio] Resume after seek failed', e));
+        }
+      };
+
+      const failed = () => {
+        if (disposed || version !== seekVersion) return;
+        cleanup();
+        audioSeekBusyRef.current = false;
+        console.error('[StreamVG][audio] Seek relay failed at', target);
+      };
+
+      const cleanup = () => {
+        a.removeEventListener('canplay', done);
+        a.removeEventListener('error', failed);
+        if (cleanupListeners === cleanup) cleanupListeners = null;
+      };
+
+      cleanupListeners = cleanup;
+      a.addEventListener('canplay', done, { once: true });
+      a.addEventListener('error', failed, { once: true });
+
+      a.src = next.href;
+      a.load();
+    }, 350);
+  };
+
+  const sync = () => {
+    if (disposed || v.paused || a.paused || audioSeekBusyRef.current || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
+    const targetVideoTime = audioOffsetRef.current + a.currentTime - audioDelayRef.current;
+    const drift = targetVideoTime - v.currentTime;
+    if (Math.abs(drift) > 0.35) {
+      internalSeekRef.current = true;
+      v.currentTime = targetVideoTime;
+    } else if (Math.abs(drift) > 0.06) {
+      a.playbackRate = v.playbackRate * (drift > 0 ? 0.97 : 1.03);
+    } else {
+      a.playbackRate = v.playbackRate;
+    }
+  };
+
+  v.addEventListener('play', onPlay);
+  v.addEventListener('pause', onPause);
+  v.addEventListener('seeking', onSeeking);
+  v.addEventListener('seeked', onSeek);
+  v.addEventListener('ratechange', onRate);
+  v.addEventListener('waiting', onWaiting);
+  v.addEventListener('playing', onPlaying);
+  v.addEventListener('timeupdate', sync);
+  a.addEventListener('canplay', startAudio);
+
+  v.muted = true;
+  a.volume = muted ? 0 : volume;
+  a.muted = muted;
+  a.playbackRate = v.playbackRate;
+  if (!v.paused) startAudio();
+
+  return () => {
+    disposed = true;
+    seekVersion++;
+    audioSeekBusyRef.current = false;
+    abortAudioStream();
+    v.removeEventListener('play', onPlay);
+    v.removeEventListener('pause', onPause);
+    v.removeEventListener('seeking', onSeeking);
+    v.removeEventListener('seeked', onSeek);
+    v.removeEventListener('ratechange', onRate);
+    v.removeEventListener('waiting', onWaiting);
+    v.removeEventListener('playing', onPlaying);
+    v.removeEventListener('timeupdate', sync);
+    a.removeEventListener('canplay', startAudio);
+  };
+}, [localAudioSource]);
  useEffect(()=>{audioDelayRef.current=audioDelay},[audioDelay]);
  useEffect(()=>{const a=audio.current,v=video.current;if(!a||!v||!localAudioSource)return;a.volume=muted?0:volume;a.muted=muted;a.playbackRate=speed;if(!v.paused)a.play().then(()=>{v.muted=true}).catch(e=>{if(e?.name==='NotAllowedError'){v.muted=true;setMkvStatus('Click the Volume / Unmute button to start audio');console.warn('[StreamVG][audio] Browser blocked automatic relay playback; waiting for user gesture',e)}else{v.muted=false;console.warn('[StreamVG][audio] extracted audio could not start; keeping native audio active',e)}})},[volume,muted,speed,localAudioSource]);
 
