@@ -148,7 +148,7 @@ export default function App(){
   };
 
   const sync = () => {
-    if (disposed || v.paused || a.paused || audioSeekBusyRef.current || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
+    if (disposed || v.paused || a.paused || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
     const targetVideoTime = audioOffsetRef.current + a.currentTime - audioDelayRef.current;
     const drift = targetVideoTime - v.currentTime;
     if (Math.abs(drift) > 0.35) {
