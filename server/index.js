@@ -87,8 +87,8 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  let stderr='';
  ff.stderr.on('data',chunk=>{stderr+=chunk.toString();if(stderr.length>8000)stderr=stderr.slice(-8000)});
- ff.once('error',err=>{console.error(JSON.stringify({event:'remote-audio-error',track,error:String(err?.message||err)}));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- ff.once('close',code=>{if(code!==0){console.error(JSON.stringify({event:'remote-audio-exit',track,code,stderr:stderr.slice(-1500)}));if(!res.destroyed&&!res.writableEnded)res.destroy(new Error('FFmpeg remote audio relay failed with code '+code))}});
+ ff.once('error',err=>{console.error(JSON.stringify({event:'remote-audio-error',token:req.params.token,track,start,error:String(err?.message||err)}));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
+ ff.once('close',code=>{if(code!==0){console.error(JSON.stringify({event:'remote-audio-exit',token:req.params.token,track,start,code,stderr:stderr.slice(-1500)}));if(!res.destroyed&&!res.writableEnded)res.destroy(new Error('FFmpeg remote audio relay failed with code '+code))}});
  res.status(200);res.setHeader('Content-Type','audio/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));
  res.flushHeaders();ff.stdout.pipe(res);
  const stopFfmpeg=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stopFfmpeg);res.once('close',()=>{if(!res.writableEnded)stopFfmpeg()});
@@ -103,10 +103,10 @@ app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
  const textCodecs=new Set(['subrip','ass','ssa','mov_text','webvtt','text','ttml','srt']);
  if(!textCodecs.has(codec))return res.status(415).send('This subtitle is image-based and cannot be shown as text.');
  try{
-  const{stdout}=await execFileAsync('ffmpeg',['-hide_banner','-loglevel','error','-rw_timeout','20000000','-i',item.url,'-map','0:'+String(stream.index),'-c:s','webvtt','-f','webvtt','pipe:1'],{timeout:120000,maxBuffer:12*1024*1024,encoding:'buffer'});
+  const headerText=ffmpegHeaderArg(item.headers);const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000'];if(headerText)args.push('-headers',headerText);args.push('-i',item.url,'-map','0:'+String(stream.index),'-c:s','webvtt','-f','webvtt','pipe:1');const{stdout}=await execFileAsync('ffmpeg',args,{timeout:120000,maxBuffer:12*1024*1024,encoding:'buffer'});
   res.status(200);res.setHeader('Content-Type','text/vtt; charset=utf-8');res.setHeader('Cache-Control','no-store');res.send(stdout);
  }catch(err){
-  console.error(JSON.stringify({event:'remote-subtitle-error',track,codec,error:String(err?.message||err).slice(0,1200)}));
+  console.error(JSON.stringify({event:'remote-subtitle-error',token:req.params.token,track,codec,error:String(err?.message||err).slice(0,1200)}));
   res.status(422).send('Could not convert this subtitle track.');
  }
 });
@@ -181,7 +181,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  const audio=item.streams.filter(x=>x.codec_type==='audio');
  if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
  const stream=audio[track],codec=String(stream.codec_name||'');
- console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec}));
+ console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec,start}));
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const ffArgs=['-hide_banner','-loglevel','warning'];
  if(start>0)ffArgs.push('-ss',String(start));
@@ -190,7 +190,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  let stderr='';
  ff.stderr.on('data',chunk=>{stderr+=chunk.toString();if(stderr.length>12000)stderr=stderr.slice(-12000)});
  ff.once('error',err=>{console.error(JSON.stringify({event:'local-audio-extraction-error',token:req.params.token,track,codec,error:String(err?.stack||err)}));if(!res.headersSent)res.status(500).json({error:String(err?.message||'FFmpeg could not start')});else res.destroy(err)});
- ff.once('close',code=>{console.log(JSON.stringify({event:'local-audio-extraction-finished',token:req.params.token,track,codec,code,stderr:stderr.slice(-4000)}));if(code!==0&&!res.destroyed)res.destroy(new Error('FFmpeg audio extraction failed with code '+code))});
+ ff.once('close',code=>{console.log(JSON.stringify({event:'local-audio-extraction-finished',token:req.params.token,track,codec,start,code,stderr:stderr.slice(-4000)}));if(code!==0&&!res.destroyed)res.destroy(new Error('FFmpeg audio extraction failed with code '+code))});
  res.statusCode=200;
  res.setHeader('Content-Type','audio/mp4');
  res.setHeader('Cache-Control','no-store');
