@@ -214,26 +214,3 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
   .playerCard:fullscreen .svTvPopover .svTvAction{align-self:flex-start;background:#20263a;border:1px solid #38415a;padding:9px 12px;font-size:12px}
   .playerCard:fullscreen.controlsHidden .svTvControls{opacity:0;visibility:hidden;pointer-events:none}
 }
-
-
-/* MoviPlayer-inspired floating controls: replace the old horizontal control strip. */
-.playerCard{position:relative}
-.svPlayerControls{position:absolute;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 2.2% 12px;pointer-events:none;opacity:1;transition:opacity .2s,visibility .2s}
-.svPlayerDock{width:100%;min-height:54px;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(7,9,15,.78);backdrop-filter:blur(18px);box-shadow:0 12px 38px rgba(0,0,0,.42);pointer-events:auto;color:#f4f6ff}
-.svPlayerDock button{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:50%;background:rgba(255,255,255,.055);color:#f4f6ff;cursor:pointer}
-.svPlayerDock button:hover,.svPlayerDock button:focus,.svPlayerDock button.active{background:rgba(111,91,255,.28);border-color:rgba(139,119,255,.55);outline:none}
-.svPlayerDock button svg{width:19px;height:19px}
-.svPlayerTime{font-size:11px;color:#d9deea;white-space:nowrap;font-variant-numeric:tabular-nums}
-.svPlayerSeek{flex:1;min-width:55px;width:100%;accent-color:#8b72ff;cursor:pointer}
-.svPlayerPopover{position:absolute;bottom:76px;right:9%;width:min(340px,84vw);max-height:min(54vh,460px);overflow:auto;padding:22px 19px 17px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(8,10,16,.94);backdrop-filter:blur(22px);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#f4f6ff;pointer-events:auto;display:flex;flex-direction:column;gap:14px}
-.svPlayerPopover>b{font-size:10px;letter-spacing:1.7px;color:#929bb0}
-.svPlayerPopover label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#c5ccdc}
-.svPlayerPopover select{width:58%;min-width:120px;max-width:190px;padding:9px 10px;border:1px solid #353d51;border-radius:9px;background:#151a27;color:#f6f7ff;font-size:12px}
-.svPlayerPopover input[type=range]{width:55%;accent-color:#8b72ff}
-.svPlayerClose{position:absolute;right:9px;top:9px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#202535;color:#fff}
-.svPlayerClose svg{width:14px;height:14px}
-.svPlayerAction{align-self:flex-start;padding:9px 12px;border:1px solid #38415a;border-radius:9px;background:#20263a;color:#fff;font-size:12px}
-.playerCard.controlsHidden .svPlayerControls{opacity:0;visibility:hidden;pointer-events:none}
-@media(max-width:760px){.svPlayerControls{padding:0 8px 8px}.svPlayerDock{gap:3px;padding:6px 7px;min-height:46px}.svPlayerDock button{width:32px;height:32px;flex-basis:32px}.svPlayerDock button svg{width:16px;height:16px}.svPlayerTime{font-size:9px}.svPlayerPopover{right:8px;bottom:62px;width:min(310px,calc(100vw - 32px))}.svPlayerSeek{min-width:35px}}
-@media(max-width:460px){.svPlayerDock{gap:2px;padding:5px}.svPlayerDock button{width:29px;height:29px;flex-basis:29px}.svPlayerTime{display:none}.svPlayerDock button:nth-last-child(3),.svPlayerDock button:nth-last-child(4){display:none}}
-@media(min-width:1000px) and (hover:none){.svPlayerDock{width:min(900px,92vw);gap:9px;padding:9px 14px}.svPlayerDock button{width:44px;height:44px;flex-basis:44px}.svPlayerDock button svg{width:20px;height:20px}.svPlayerPopover{right:12%;bottom:82px}}
