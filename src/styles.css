@@ -190,3 +190,27 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerCard:fullscreen .svFullscreenTools{display:flex!important;position:fixed!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:9999!important;max-width:calc(100vw - 24px)!important;max-height:42vh!important;overflow:auto!important;}
 .playerCard:fullscreen.controlsHidden .svFullscreenTools{display:flex!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .playerCard:fullscreen:not(.controlsHidden) .svFullscreenTools{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+
+
+/* TV fullscreen: floating player dock with compact pop-up menus */
+.svTvControls{display:none}
+@media (min-width:1000px) and (hover:none){
+  .playerCard:fullscreen .svFullscreenTools{display:none!important}
+  .playerCard:fullscreen .controls{display:none!important}
+  .playerCard:fullscreen .svTvControls{display:block;position:fixed;z-index:10000;left:50%;bottom:22px;transform:translateX(-50%);width:min(760px,84vw);pointer-events:none}
+  .playerCard:fullscreen .svTvDock{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 13px;border:1px solid rgba(255,255,255,.13);border-radius:18px;background:rgba(8,10,16,.76);backdrop-filter:blur(18px);box-shadow:0 12px 42px rgba(0,0,0,.42);pointer-events:auto}
+  .playerCard:fullscreen .svTvDock button{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;padding:0;border-radius:50%;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.09);color:#f4f6ff;font-size:21px}
+  .playerCard:fullscreen .svTvDock button:hover,.playerCard:fullscreen .svTvDock button:focus{background:rgba(113,91,255,.36);border-color:#8977ff;outline:none}
+  .playerCard:fullscreen .svTvDock svg{width:19px;height:19px}
+  .playerCard:fullscreen .svTvSeek{flex:1;min-width:90px;max-width:300px;accent-color:#8b72ff}
+  .playerCard:fullscreen .svTvTime{font-size:11px;color:#d5d9e7;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .playerCard:fullscreen .svTvPopover{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);width:min(340px,70vw);max-height:45vh;overflow:auto;padding:20px 18px 16px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(8,10,16,.94);backdrop-filter:blur(22px);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#f4f6ff;pointer-events:auto;display:flex;flex-direction:column;gap:13px}
+  .playerCard:fullscreen .svTvPopover>b{font-size:10px;letter-spacing:1.8px;color:#929bb0;margin-bottom:2px}
+  .playerCard:fullscreen .svTvPopover label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#c5ccdc}
+  .playerCard:fullscreen .svTvPopover select{width:56%;min-width:120px;max-width:190px;padding:9px 10px;border:1px solid #353d51;border-radius:9px;background:#151a27;color:#f6f7ff;font-size:12px}
+  .playerCard:fullscreen .svTvPopover input[type=range]{width:52%;accent-color:#8b72ff}
+  .playerCard:fullscreen .svTvPopover .svTvClose{position:absolute;right:9px;top:9px;width:28px;height:28px;display:grid;place-items:center;padding:0;border-radius:50%;background:#202535;color:#fff}
+  .playerCard:fullscreen .svTvPopover .svTvClose svg{width:14px;height:14px}
+  .playerCard:fullscreen .svTvPopover .svTvAction{align-self:flex-start;background:#20263a;border:1px solid #38415a;padding:9px 12px;font-size:12px}
+  .playerCard:fullscreen.controlsHidden .svTvControls{opacity:0;visibility:hidden;pointer-events:none}
+}
