@@ -350,6 +350,7 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
         <button onClick={enableAudio} title="Volume / unmute"><Volume2/></button>
         <span className="svPlayerTime">{clock(time)} / {clock(duration)}</span>
         <input className="svPlayerSeek" aria-label="Seek" type="range" min="0" max={duration||0} step=".1" value={time} onChange={e=>{if(video.current)video.current.currentTime=Number(e.target.value)}}/>
+        <button className={tvPanel==='quality'?'active':''} onClick={()=>setTvPanel(tvPanel==='quality'?'':'quality')} title="Quality and playback speed"><Activity/></button>
         <button className={tvPanel==='audio'?'active':''} onClick={()=>setTvPanel(tvPanel==='audio'?'':'audio')} title="Audio track"><Volume2/></button>
         <button className={tvPanel==='subtitles'?'active':''} onClick={()=>setTvPanel(tvPanel==='subtitles'?'':'subtitles')} title="Subtitles"><Subtitles/></button>
         <button className={tvPanel==='settings'?'active':''} onClick={()=>setTvPanel(tvPanel==='settings'?'':'settings')} title="Settings"><Settings/></button>
