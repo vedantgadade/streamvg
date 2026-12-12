@@ -54,6 +54,7 @@ export default function App(){
   let lastSnapAt = 0;
   let seekVersion = 0;
   let seekTimer = null;
+  let syncHoldUntil = 0;
   let cleanupListeners = null;
 
   const abortAudioStream = () => {
@@ -80,7 +81,8 @@ export default function App(){
 
   const onSeeking = () => {
     if (disposed || internalSeekRef.current) return;
-    // Never pause video here — just stop the old audio stream cleanly
+    // Keep the user's seek position in control while the matching audio relay restarts.
+    syncHoldUntil = Date.now() + 3000;
     clearTimeout(seekTimer);
     a.pause();
   };
@@ -112,13 +114,10 @@ export default function App(){
         cleanup();
         audioSeekBusyRef.current = false;
 
-        // Align video to the exact audio start without pausing
-        const alignedTime = audioOffsetRef.current + (a.currentTime || 0);
-        if (Math.abs(v.currentTime - alignedTime) > 0.25) {
-          lastSnapAt = Date.now();
-          internalSeekRef.current = true;
-          v.currentTime = alignedTime;
-        }
+        // The video already owns the user's seek position. Never move it to
+        // match a newly opened relay; anchor the audio clock to that position.
+        audioOffsetRef.current = target;
+        syncHoldUntil = Date.now() + 3000;
 
         a.playbackRate = v.playbackRate;
         v.muted = true;
@@ -150,7 +149,7 @@ export default function App(){
   };
 
   const sync = () => {
-    if (disposed || v.paused || a.paused || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
+    if (disposed || v.paused || v.seeking || audioSeekBusyRef.current || Date.now() < syncHoldUntil || a.paused || !Number.isFinite(a.currentTime) || !Number.isFinite(v.currentTime)) return;
     const targetVideoTime = audioOffsetRef.current + a.currentTime - audioDelayRef.current;
     const drift = targetVideoTime - v.currentTime;
     if (Math.abs(drift) > 1.5 && Date.now() - lastSnapAt > 2500) {
