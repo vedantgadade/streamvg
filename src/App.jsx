@@ -57,13 +57,18 @@ export default function App(){
   let syncHoldUntil = 0;
   let cleanupListeners = null;
 
-  const abortAudioStream = () => {
+  const abortAudioStream = (force = false) => {
     clearTimeout(seekTimer);
     cleanupListeners?.();
     cleanupListeners = null;
-    a.pause();
-    a.removeAttribute('src');
-    a.load(); // Forces Chrome to immediately close the old HTTP stream to Railway
+    // A track switch may already have placed the new URL on this element.
+    // Only clear this effect's own source during cleanup; seek restarts force-clear it.
+    const ownSource = localAudioSource && a.src === new URL(localAudioSource, location.href).href;
+    if (force || ownSource) {
+      a.pause();
+      a.removeAttribute('src');
+      a.load(); // Forces Chrome to immediately close the old HTTP stream to Railway
+    }
   };
 
   const startAudio = () => {
@@ -96,7 +101,7 @@ export default function App(){
 
     const version = ++seekVersion;
     audioSeekBusyRef.current = true;
-    abortAudioStream();
+    abortAudioStream(true);
 
     // Wait 350ms after the user finishes tapping forward/backward
     seekTimer = setTimeout(() => {
