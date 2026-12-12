@@ -47,7 +47,7 @@ export default function App(){
   if(k===' '||k==='k'){e.preventDefault();if(v.paused)v.play().catch(()=>{});else v.pause()}
   else if(k==='j'||k==='l'){v.currentTime=Math.max(0,Math.min(v.duration||Infinity,v.currentTime+(k==='j'?-10:10)))}
   else if(k==='arrowleft'||k==='arrowright'){handled=false}
-  else if(k==='arrowup'||k==='arrowdown'){e.preventDefault();setPlayerVolume(Math.max(0,Math.min(1,(muted?0:volume)+(k==='arrowup'?.05:-.05))))}
+  else if(k==='arrowup'||k==='arrowdown'){e.preventDefault();setPlayerVolume(Math.max(0,Math.min(1,(muted?0:volume)+(k==='arrowup' ? 0.05 : -0.05))))}
   else if(k==='m'){setPlayerVolume(muted?(volume>0?volume:1):0)}
   else if(k==='f'){e.preventDefault();fullscreenTheatre()}
   else if(k==='home'||k==='0'){v.currentTime=0}
