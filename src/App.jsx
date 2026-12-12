@@ -38,6 +38,27 @@ export default function App(){
  useEffect(()=>{clearTimeout(hideControlsTimer.current);setShowControls(true);if(theater||cinema||isShellFullscreen)hideControlsTimer.current=setTimeout(()=>setShowControls(false),2800);return()=>clearTimeout(hideControlsTimer.current)},[theater,cinema,isShellFullscreen,embedSrc,playing]);
  useEffect(()=>{const key=e=>{if(e.key==='Escape'&&theater&&!document.fullscreenElement)setTheater(false);if((theater||cinema)&&e.key.toLowerCase()==='f'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();fullscreenTheatre()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[theater,cinema]);
  useEffect(()=>{const down=e=>{const v=video.current;if(!v||!source||embedSrc||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;const k=e.key,code=e.keyCode;const backward=k==='ArrowLeft'||k==='Left'||k==='MediaRewind'||k==='MediaTrackPrevious'||code===37||code===412||code===227;const forward=k==='ArrowRight'||k==='Right'||k==='MediaFastForward'||k==='MediaTrackNext'||code===39||code===417||code===228;if(!backward&&!forward)return;e.preventDefault();e.stopPropagation();const dir=backward?-1:1;const next=Math.max(0,Math.min(Number.isFinite(v.duration)?v.duration:Infinity,v.currentTime+dir*10));v.currentTime=next;const now=Date.now(),prev=seekHudDataRef.current,seconds=prev.dir===dir&&now-prev.at<=900?prev.seconds+10:10;seekHudDataRef.current={dir,seconds,at:now};setSeekHud({dir,seconds});clearTimeout(seekHudTimerRef.current);seekHudTimerRef.current=setTimeout(()=>{setSeekHud(null);seekHudDataRef.current={dir:0,seconds:0,at:0}},900)};window.addEventListener('keydown',down,true);return()=>{window.removeEventListener('keydown',down,true);clearTimeout(seekHudTimerRef.current)}},[source,embedSrc]);
+ useEffect(()=>{const onKeyDown=e=>{
+  const target=e.target,tag=target?.tagName;
+  if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(tag)||target?.isContentEditable)return;
+  if(!video.current||!source||embedSrc)return;
+  const v=video.current,k=e.key.toLowerCase();
+  let handled=true;
+  if(k===' '||k==='k'){e.preventDefault();if(v.paused)v.play().catch(()=>{});else v.pause()}
+  else if(k==='j'||k==='l'){v.currentTime=Math.max(0,Math.min(v.duration||Infinity,v.currentTime+(k==='j'?-10:10)))}
+  else if(k==='arrowleft'||k==='arrowright'){handled=false}
+  else if(k==='arrowup'||k==='arrowdown'){e.preventDefault();setPlayerVolume(Math.max(0,Math.min(1,(muted?0:volume)+(k==='arrowup' ? 0.05 : -0.05))))}
+  else if(k==='m'){setPlayerVolume(muted?(volume>0?volume:1):0)}
+  else if(k==='f'){e.preventDefault();fullscreenTheatre()}
+  else if(k==='home'||k==='0'){v.currentTime=0}
+  else if(k==='end'){if(Number.isFinite(v.duration))v.currentTime=v.duration}
+  else if(/^[1-9]$/.test(k)){if(Number.isFinite(v.duration))v.currentTime=v.duration*(Number(k)/10)}
+  else if(k==='c'){if(captionTrack>=0)changeCaption(-1);else if(captionTracks.length)changeCaption(0);else if(v.textTracks?.length){const tracks=Array.from(v.textTracks);const next=tracks.findIndex(t=>t.mode!=='showing');tracks.forEach((t,i)=>t.mode=i===Math.max(0,next)?'showing':'hidden')}}
+  else if(k==='>'|| (e.shiftKey&&k==='.' )){const next=Math.min(2,Math.round((speed+.25)*100)/100);setSpeed(next);v.playbackRate=next;if(audio.current)audio.current.playbackRate=next}
+  else if(k==='<'|| (e.shiftKey&&k===',' )){const next=Math.max(.25,Math.round((speed-.25)*100)/100);setSpeed(next);v.playbackRate=next;if(audio.current)audio.current.playbackRate=next}
+  else handled=false;
+  if(handled){e.preventDefault();e.stopPropagation()}
+ };window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[source,embedSrc,captionTrack,captionTracks,muted,volume,speed]);
  useEffect(()=>{const v=video.current;if(!v)return;
   const timeUpdate=()=>{setTime(v.currentTime);if(source)localStorage.setItem('streamvg-pos-'+source,String(v.currentTime));if(loop.a!=null&&loop.b!=null&&v.currentTime>=loop.b)v.currentTime=loop.a};
   const volumeChange=()=>{if(localAudioSource&&audio.current){setVolume(audio.current.volume);setMuted(audio.current.muted||audio.current.volume===0)}else{setVolume(v.volume);setMuted(v.muted||v.volume===0)}};
