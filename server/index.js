@@ -96,7 +96,7 @@ app.get('/api/remote-audio-quick',async(req,res)=>{
  if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
  args.push('-i',target,'-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe']});
- ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\\r?\\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
+ ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
  ff.on('error',err=>{console.error('[FFMPEG QUICK] spawn error',err.stack||String(err));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
  res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders();ff.stdout.pipe(res);
  const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
