@@ -14,7 +14,7 @@ header{height:78px;background:rgba(6,7,13,.72);backdrop-filter:blur(18px);border
 .primary{background:linear-gradient(135deg,#765cff,#3e9dff);box-shadow:0 8px 28px rgba(82,91,255,.28)}
 .playerCard,.panel{position:relative;background:rgba(12,14,22,.82);border:1px solid rgba(255,255,255,.09);box-shadow:0 24px 70px rgba(0,0,0,.32);backdrop-filter:blur(14px)}
 .playerCard{border-radius:18px}
-.videoWrap{position:relative;z-index:2;background:#000;border-radius:17px 17px 0 0}
+.videoWrap{position:relative;z-index:2;background:#000;}
 .ambientGlow{position:absolute;z-index:1;inset:3% 5% 24%;filter:blur(55px);opacity:0;transform:scale(1.06);background:radial-gradient(circle at 30% 35%,#725cff,transparent 38%),radial-gradient(circle at 75% 55%,#19d9ff,transparent 40%);transition:opacity .35s ease}
 .ambientOn .ambientGlow{opacity:.58}
 .ambientOn .videoWrap{box-shadow:0 0 80px rgba(94,231,255,.12)}
@@ -29,7 +29,7 @@ header{height:78px;background:rgba(6,7,13,.72);backdrop-filter:blur(18px);border
 .info{background:rgba(13,16,25,.6);border-color:rgba(255,255,255,.07)}
 footer{padding-top:35px}
 .theater{position:fixed!important;z-index:50;inset:0!important;width:100vw!important;max-width:none!important;background:#000!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;justify-content:center}
-.theater .videoWrap{width:100%;max-height:calc(100vh - 60px);aspect-ratio:21/9;border-radius:0}
+.theater .videoWrap{width:100%;max-height:calc(100vh - 60px);aspect-ratio:21/9;}
 .theater .controls{border-radius:0}
 @media(max-width:760px){.hero{padding-top:42px}.hero h1{letter-spacing:-2px}.theater .videoWrap{aspect-ratio:16/9}.featureStrip{gap:6px}.featureStrip span{padding:8px 10px}}
 
@@ -37,7 +37,7 @@ footer{padding-top:35px}
 /* Separate immersive viewing worlds */
 .modeActive{background:linear-gradient(135deg,#6d5cff,#18c8ff)!important;border-color:transparent!important;box-shadow:0 0 22px rgba(91,92,255,.35)}
 .cinemaMode{width:100vw;max-width:none;margin-left:calc(50% - 50vw);border-radius:0;background:#000;border-color:rgba(255,255,255,.06);box-shadow:0 35px 100px rgba(0,0,0,.7)}
-.cinemaMode .videoWrap{aspect-ratio:2.39/1;border-radius:0;box-shadow:0 0 90px rgba(80,90,255,.12)}
+.cinemaMode .videoWrap{aspect-ratio:2.39/1;box-shadow:0 0 90px rgba(80,90,255,.12)}
 .cinemaMode .controls{background:linear-gradient(180deg,#10121a,#050509)}
 .cinemaMode .ambientGlow{inset:4% 8% 18%;filter:blur(75px);opacity:.72}
 .theater{background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important;overflow:hidden}
@@ -58,8 +58,8 @@ footer{padding-top:35px}
 .seatRow i{display:block;width:clamp(30px,4vw,58px);height:clamp(20px,2.8vw,38px);border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#421326,#1c0811 70%);border:1px solid rgba(255,155,170,.12);box-shadow:inset 0 5px 8px rgba(255,255,255,.04),0 8px 12px rgba(0,0,0,.65);position:relative}
 .seatRow i:before{content:"";position:absolute;left:10%;right:10%;top:-35%;height:55%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#5b1931,#270b18);border:1px solid rgba(255,155,170,.08)}
 .aisle{position:absolute;bottom:-8%;left:50%;width:13%;height:40%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(95,62,45,.15),rgba(8,5,7,.85));clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);z-index:2}
-.theater .videoWrap{position:relative;z-index:5;width:min(86vw,1320px);height:auto;max-height:65vh;aspect-ratio:16/9;border-radius:5px;box-shadow:0 0 0 8px rgba(255,255,255,.025),0 0 70px rgba(255,180,100,.12),0 30px 80px rgba(0,0,0,.8)}
-.theater .videoWrap iframe,.theater .videoWrap video{border-radius:0}
+.theater .videoWrap{position:relative;z-index:5;width:min(86vw,1320px);height:auto;max-height:65vh;aspect-ratio:16/9;box-shadow:0 0 0 8px rgba(255,255,255,.025),0 0 70px rgba(255,180,100,.12),0 30px 80px rgba(0,0,0,.8)}
+.theater .videoWrap iframe,.theater .videoWrap video{}
 .theater .controls{position:relative;z-index:8;width:min(86vw,1320px);margin:0 auto;border:1px solid rgba(255,255,255,.08);border-radius:0 0 12px 12px;background:rgba(9,8,12,.9);backdrop-filter:blur(14px)}
 .theater .ambientGlow{z-index:4;inset:15% 15% 20%;filter:blur(70px);opacity:.3}
 @media(max-width:760px){
@@ -83,7 +83,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .hero h1{position:relative;z-index:2;font-size:clamp(46px,7vw,86px)!important;max-width:900px;line-height:.92!important;margin:18px 0 18px!important;letter-spacing:-5px!important}.hero h1 em{font-style:normal;background:linear-gradient(90deg,#8d73ff,#32d9ff 55%,#ff72df);-webkit-background-clip:text;color:transparent;text-shadow:none}
 .hero p{position:relative;z-index:2;max-width:690px!important;font-size:15px!important;line-height:1.7}.heroMeta{position:relative;z-index:3;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}.heroMeta>span{font-size:11px;color:#6f7c94}.heroMeta .toggle{margin:0}.quickLaunch{position:relative;z-index:3;display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.quickLaunch button{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:11px;transition:.2s}.quickLaunch button:hover{transform:translateY(-2px);border-color:rgba(124,92,255,.6);box-shadow:0 10px 28px rgba(75,60,200,.18)}.quickLaunch span{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#24283a;color:#aeb9ff}
 .playerCard{border-radius:22px!important}.playerTopbar{position:relative;z-index:10;display:flex;align-items:center;gap:9px;min-height:43px;padding:8px 13px;background:linear-gradient(180deg,rgba(18,21,32,.96),rgba(11,13,20,.9));border-bottom:1px solid rgba(255,255,255,.06);font-size:9px;letter-spacing:1.1px;color:#728098}.playerTopbar b{color:#cfd8ea;font-size:10px}.playerTopbar .nowDot{margin-left:2px}.playerTopActions{margin-left:auto;display:flex;gap:6px}.playerTopActions button{padding:6px 9px;background:#171c2a;border:1px solid #2a3346;color:#9faac0;font-size:9px;border-radius:7px}.playerTopActions button:hover{border-color:#695dff;color:#fff}
-.cinemaMode .playerTopbar{background:#050507}.cinemaMode .videoWrap{border-radius:0}.theater .playerTopbar{background:rgba(7,6,10,.9);border-color:rgba(255,255,255,.05)}
+.cinemaMode .playerTopbar{background:#050507}.cinemaMode .videoWrap{}.theater .playerTopbar{background:rgba(7,6,10,.9);border-color:rgba(255,255,255,.05)}
 .featureBento{display:grid;grid-template-columns:1.45fr repeat(4,1fr);gap:10px;margin-top:18px}.bentoIntro,.bentoCard{min-height:148px;border:1px solid rgba(255,255,255,.075);border-radius:18px;background:linear-gradient(145deg,rgba(18,21,32,.9),rgba(10,12,19,.9));box-shadow:0 15px 45px rgba(0,0,0,.18)}.bentoIntro{padding:20px}.bentoIntro h2{margin:12px 0 5px;font-size:23px;letter-spacing:-1px}.bentoIntro p{margin:0;color:#77839b;font-size:12px;line-height:1.5}.bentoCard{position:relative;text-align:left;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:17px;transition:.25s;overflow:hidden}.bentoCard:before{content:"";position:absolute;width:90px;height:90px;right:-35px;top:-35px;border-radius:50%;background:rgba(124,92,255,.13);filter:blur(4px)}.bentoCard:hover{transform:translateY(-4px);border-color:rgba(124,92,255,.42);box-shadow:0 18px 55px rgba(70,55,180,.18)}.bentoCard>svg{position:absolute;left:16px;top:16px;width:21px;height:21px;color:#8c7aff}.bentoCard b{font-size:12px;margin-top:35px}.bentoCard small{font-size:10px;line-height:1.45;color:#748098;margin-top:5px;max-width:150px}.cardArrow{position:absolute;right:14px;bottom:13px;color:#65718b;font-size:16px}.glowCard{background:radial-gradient(circle at 90% 10%,rgba(34,211,238,.12),transparent 38%),linear-gradient(145deg,rgba(18,21,32,.9),rgba(10,12,19,.9))}
 .featureStrip{margin-top:10px}.featureStrip span{transition:.2s}.featureStrip span:hover{transform:translateY(-2px);border-color:rgba(124,92,255,.35)}
 /* Theatre is an auditorium, not a stretched page */
@@ -118,8 +118,8 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .theater .curtain{width:8%!important;top:0!important;bottom:-3%!important;background:repeating-linear-gradient(90deg,#100308 0%,#420a1c 12%,#6d1328 21%,#21040e 33%,#500a1d 46%,#140308 55%)!important;filter:drop-shadow(8px 0 24px #000);opacity:.85}
 .theater .curtainLeft{left:-2%!important}.theater .curtainRight{right:-2%!important}
 .theater .stageGlow{width:72%!important;height:65%!important;top:11%!important;opacity:.6;filter:blur(42px)!important}
-.theater .videoWrap{width:min(74vw,1180px)!important;max-width:calc(100vw - 15vw)!important;max-height:65dvh!important;height:auto!important;aspect-ratio:var(--theatre-ratio,16/9)!important;margin:clamp(56px,11dvh,105px) auto 0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;background:#000!important;box-shadow:0 0 48px rgba(242,218,183,.09),0 22px 80px rgba(0,0,0,.96)!important;overflow:hidden!important;z-index:6!important;flex:0 0 auto}
-.theater .videoWrap video,.theater .videoWrap iframe{width:100%!important;height:100%!important;display:block!important;object-fit:contain!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#000!important}
+.theater .videoWrap{width:min(74vw,1180px)!important;max-width:calc(100vw - 15vw)!important;max-height:65dvh!important;height:auto!important;aspect-ratio:var(--theatre-ratio,16/9)!important;margin:clamp(56px,11dvh,105px) auto 0!important;padding:0!important;border:0!important;outline:0!important;background:#000!important;box-shadow:0 0 48px rgba(242,218,183,.09),0 22px 80px rgba(0,0,0,.96)!important;z-index:6!important;flex:0 0 auto}
+.theater .videoWrap video,.theater .videoWrap iframe{width:100%!important;height:100%!important;display:block!important;object-fit:contain!important;border:0!important;box-shadow:none!important;background:#000!important}
 .theater .seatRows{bottom:-9%!important;width:min(85vw,1380px)!important;gap:3px!important;opacity:.92;filter:drop-shadow(0 -5px 15px #000);transform:translateX(-50%) perspective(700px) rotateX(28deg)!important}
 .theater .seatRow{filter:brightness(.53)}
 .theater .aisle{opacity:.26}
@@ -148,7 +148,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .theater.theaterDark .playerTopbar{background:linear-gradient(180deg,rgba(0,0,0,.9),transparent)!important}
 
 /* Theatre Fill + true blackout refinement */
-.theater.theaterFill .videoWrap{overflow:hidden!important}
+.theater.theaterFill .videoWrap{}
 .theater.theaterFill .videoWrap video{object-fit:cover!important}
 .theater.theaterFill .videoWrap iframe{width:100%!important;height:100%!important}
 .theater.theaterDark,.theater.theaterDark:fullscreen{background:#000!important;background-color:#000!important}
@@ -217,14 +217,14 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 
 
 /* VLC-style custom subtitle rendering */
-.videoWrap{position:relative;container-type:inline-size}
+.videoWrap{position:relative;}
 .videoWrap video::cue{background:transparent!important;color:#fff;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
-.vlcSubOverlay{position:absolute;left:4%;right:4%;bottom:3.5%;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
+.vlcSubOverlay{container-type:inline-size;position:absolute;left:4%;right:4%;bottom:3.5%;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
 .vlcSubOverlay.vlcSubLifted{bottom:66px}
 .vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:clamp(18px,3.1cqw,44px);line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 
 /* Keep ambient effects behind the original video frame. */
-.cinemaMode .videoWrap,.theater .videoWrap,.playerCard:fullscreen .videoWrap{border-radius:0!important}
-.cinemaMode .videoWrap video,.theater .videoWrap video,.playerCard:fullscreen .videoWrap video{border-radius:0!important}
+.cinemaMode .videoWrap,.theater .videoWrap,.playerCard:fullscreen .videoWrap{}
+.cinemaMode .videoWrap video,.theater .videoWrap video,.playerCard:fullscreen .videoWrap video{}
 .ambientGlow{z-index:0!important;pointer-events:none}
 .videoWrap{z-index:2}
