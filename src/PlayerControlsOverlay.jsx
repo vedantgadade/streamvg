@@ -11,7 +11,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
 }){
  const wrapRef=useRef(null),scrubBarRef=useRef(null),barRef=useRef(null),currentChapterRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
  const dragRef=useRef(false),scrubRef=useRef(0),clickTimer=useRef(null),hideTimer=useRef(null),lastPointer=useRef(0),visibleRef=useRef(true);
- const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[hovering,setHovering]=useState(false),[volumeOpen,setVolumeOpen]=useState(false),[hoverTime,setHoverTime]=useState(0),[chapterTitle,setChapterTitle]=useState('');
+ const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[hovering,setHovering]=useState(false),[volumeOpen,setVolumeOpen]=useState(false);
  const [localFitHud,setLocalFitHud]=useState('');
  const durationRef=useRef(0);
  const currentChapter=t=>chapters.find(c=>t>=c.start&&t<c.end)||null;
@@ -26,7 +26,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const preview=(e,t)=>{const r=scrubBarRef.current?.getBoundingClientRect();if(!r)return;const p=clamp((e.clientX-r.left)/r.width,0,1);if(tipRef.current){tipRef.current.style.left=(p*100)+'%';tipRef.current.style.display='block'}const ch=currentChapter(t);if(tipTimeRef.current)tipTimeRef.current.textContent=clock(t);if(tipChapterRef.current){tipChapterRef.current.textContent=ch?.title||'';tipChapterRef.current.style.display=ch?'inline':'none'}};
  const beginScrub=e=>{if(e.button!==0)return;e.preventDefault();dragRef.current=true;scrubRef.current=getScrubTime(e);paintPreview(scrubRef.current);preview(e,scrubRef.current);try{scrubBarRef.current?.setPointerCapture(e.pointerId)}catch{}};
  const paintPreview=t=>{const v=videoRef.current,d=Number.isFinite(v?.duration)?v.duration:0,p=d?t/d*100:0;if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%'};
- const moveScrub=e=>{const t=getScrubTime(e);setHoverTime(t);setChapterTitle(currentChapter(t)?.title||'');preview(e,t);if(dragRef.current){scrubRef.current=t;paintPreview(t)}};
+ const moveScrub=e=>{const t=getScrubTime(e);preview(e,t);if(dragRef.current){scrubRef.current=t;paintPreview(t)}};
  const finishScrub=e=>{if(!dragRef.current)return;dragRef.current=false;const t=getScrubTime(e);scrubRef.current=t;if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current,true);if(tipRef.current)tipRef.current.style.display='none'};
  const onSurfaceClick=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svActionDock,.svFitHud'))return;if(e.detail>1)return;clearTimeout(clickTimer.current);clickTimer.current=setTimeout(()=>{const v=videoRef.current;if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}},200)};
  const onDoubleClick=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svActionDock'))return;clearTimeout(clickTimer.current);fullscreenTheatre?.()};
