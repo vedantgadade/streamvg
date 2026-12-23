@@ -1,5 +1,5 @@
 import React,{memo,useCallback,useEffect,useRef,useState}from'react';
-import{Music,Subtitles,SlidersHorizontal,PictureInPicture,Maximize,Minimize,Play,Rewind,FastForward,Volume2,VolumeX,Check,Ban,ChevronRight,ChevronLeft,X,MonitorPlay,Speaker}from'lucide-react';
+import{Music,Subtitles,SlidersHorizontal,PictureInPicture,Maximize,Minimize,Play,RotateCcw,RotateCw,Volume2,VolumeX,Check,Ban,ChevronRight,ChevronLeft,X,MonitorPlay,Speaker}from'lucide-react';
 
 const clock=s=>{if(!Number.isFinite(s)||s<0)return'00:00';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -61,8 +61,8 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
    <div className="svBar" onMouseEnter={()=>{hoverBarRef.current=true;updateVisibility(true)}} onMouseLeave={()=>{hoverBarRef.current=false;scheduleHide()}}>
     <div className="svBarLeft">
      <button type="button" className="svIconButton" title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}><span ref={playIconRef}><Play fill="currentColor" strokeWidth={0}/></span></button>
-     <button type="button" className="svIconButton" title="Rewind 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}><Rewind/><small>10</small></button>
-     <button type="button" className="svIconButton" title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}><FastForward/><small>10</small></button>
+     <button type="button" className="svIconButton" title="Rewind 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}><RotateCcw/><small>10</small></button>
+     <button type="button" className="svIconButton" title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}><RotateCw/><small>10</small></button>
      <div className="svVolumeGroup"><button type="button" className="svIconButton" title="Mute" onClick={()=>setPlayerVolume?.(muted?(volume||1):0)}>{muted||volume===0?<VolumeX/>:<Volume2/>}</button><input className="svVolume" aria-label="Volume" type="range" min="0" max="1" step=".01" value={muted?0:volume} onChange={e=>setPlayerVolume?.(Number(e.target.value))}/></div>
      <span className="svClock" ref={clockRef}><b>00:00</b><span> / 00:00</span></span>
     </div>
