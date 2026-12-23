@@ -18,7 +18,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import com.streamvg.app.databinding.ActivityPlayerBinding
 import kotlinx.coroutines.launch
 import org.videolan.libvlc.IMedia
@@ -43,6 +46,7 @@ class PlayerActivity : AppCompatActivity() {
     private var hudDelta = 0L
     private var hudLastAt = 0L
     private val handler = Handler(Looper.getMainLooper())
+    private val playerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val hideControls = Runnable { if (mediaPlayer.isPlaying) setControlsVisible(false) }
     private val hideHud = Runnable { binding.seekHud.visibility = View.GONE }
@@ -156,7 +160,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun startPlayback() {
         if (sourceUrl.isBlank()) { Toast.makeText(this, "No video URL was provided", Toast.LENGTH_LONG).show(); finish(); return }
-        lifecycleScope.launch {
+        playerScope.launch {
             try {
                 val resolved = StreamVgApi.resolvePlayableUrl(sourceUrl)
                 if (isFinishing || isDestroyed) return@launch
@@ -334,6 +338,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onPause() { saveCurrentProgress(); super.onPause() }
 
     override fun onDestroy() {
+        playerScope.cancel()
         handler.removeCallbacksAndMessages(null)
         if (::mediaPlayer.isInitialized) {
             saveCurrentProgress(); mediaPlayer.stop(); mediaPlayer.detachViews(); mediaPlayer.release()
