@@ -24,7 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import com.streamvg.app.databinding.ActivityPlayerBinding
 import kotlinx.coroutines.launch
-import org.videolan.libvlc.IMedia
+import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -203,6 +203,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun seekBy(deltaMs: Long) {
         if (!::mediaPlayer.isInitialized) return
+        val overlayWasVisible = controlsVisible
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - hudLastAt > 1500L) hudDelta = 0L
         hudDelta += deltaMs; hudLastAt = now
@@ -213,7 +214,7 @@ class PlayerActivity : AppCompatActivity() {
             "s" + if (hudDelta > 0) " »" else ""
         binding.seekHud.visibility = View.VISIBLE
         handler.removeCallbacks(hideHud); handler.postDelayed(hideHud, 850L)
-        showControlsAndResetTimer()
+        if (overlayWasVisible) showControlsAndResetTimer()
     }
 
     private fun setControlsVisible(visible: Boolean) {
@@ -231,11 +232,14 @@ class PlayerActivity : AppCompatActivity() {
     private fun showAudioTracks() {
         val tracks = mediaPlayer.audioTracks?.toList().orEmpty()
         if (tracks.isEmpty()) { Toast.makeText(this, "No audio tracks found", Toast.LENGTH_SHORT).show(); return }
-        val active = mediaPlayer.audioTrack
-        val labels = tracks.map { (if (it.id == active) "● " else "○ ") + it.name }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Audio Track").setItems(labels) { _, which ->
-            mediaPlayer.setAudioTrack(tracks[which].id); showControlsAndResetTimer()
-        }.setNegativeButton("Close", null).show()
+        val activeIndex = tracks.indexOfFirst { it.id == mediaPlayer.audioTrack }
+        val labels = tracks.map { it.name }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Audio Track")
+            .setSingleChoiceItems(labels, activeIndex) { dialog, which ->
+                mediaPlayer.setAudioTrack(tracks[which].id)
+                dialog.dismiss()
+                showControlsAndResetTimer()
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun showSubtitleTracks() {
@@ -243,14 +247,19 @@ class PlayerActivity : AppCompatActivity() {
         val labels = mutableListOf("Off")
         tracks.forEach { labels.add(it.name) }
         labels.add("+ Load .srt / .vtt file")
-        AlertDialog.Builder(this).setTitle("Subtitles").setItems(labels.toTypedArray()) { _, which ->
-            when {
-                which == 0 -> mediaPlayer.setSpuTrack(-1)
-                which == labels.lastIndex -> subtitlePicker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream"))
-                else -> mediaPlayer.setSpuTrack(tracks[which - 1].id)
-            }
-            showControlsAndResetTimer()
-        }.setNegativeButton("Close", null).show()
+        val selected = tracks.indexOfFirst { it.id == mediaPlayer.spuTrack } + 1
+        AlertDialog.Builder(this).setTitle("Subtitles")
+            .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, which ->
+                when {
+                    which == 0 -> { mediaPlayer.setSpuTrack(-1); dialog.dismiss() }
+                    which == labels.lastIndex -> {
+                        dialog.dismiss()
+                        subtitlePicker.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream"))
+                    }
+                    else -> { mediaPlayer.setSpuTrack(tracks[which - 1].id); dialog.dismiss() }
+                }
+                showControlsAndResetTimer()
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun cycleAspect() {
