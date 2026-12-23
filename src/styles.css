@@ -246,3 +246,8 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 
 .svVolume{width:0;opacity:0;transition:width .16s ease,opacity .16s ease}.svVolume.open{width:76px;opacity:1}
 @media(max-width:760px){.svVolume.open{width:54px}}
+
+.theater .videoWrap video.svFit-fit{object-fit:contain!important;transform:none!important}
+.theater .videoWrap video.svFit-fill{object-fit:cover!important;transform:none!important}
+.theater .videoWrap video.svFit-zoom{object-fit:cover!important;transform:scale(1.12)!important}
+.theater .videoWrap video.svFit-stretch{object-fit:fill!important;transform:none!important}
