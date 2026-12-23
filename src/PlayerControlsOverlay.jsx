@@ -3,19 +3,19 @@ import React,{memo,useCallback,useEffect,useRef,useState}from'react';
 const clock=s=>{if(!Number.isFinite(s)||s<0)return'0:00';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
- videoRef,chapters=[],audioTracks=[],audioTrack=-1,changeAudio,captionTracks=[],captionTrack=-1,changeCaption,subFileRef,onSubtitleMenuOpen,
+ videoRef,duration=0,fitHud='',chapters=[],audioTracks=[],audioTrack=-1,changeAudio,captionTracks=[],captionTrack=-1,changeCaption,subFileRef,onSubtitleMenuOpen,
  subStyle,setSubStyle,audioDelay,setAudioDelay,levels=[],level=-1,setLevel,canChangeQuality=false,qualityOptions=[],hlsRef,dashRef,
  speed=1,setSpeed,soundMode='normal',setSoundMode,bassLevel=0,setBassLevel,soundSupported=false,unlockAudio,
  volume=1,muted=false,setPlayerVolume,cinema,setCinema,theater,setTheater,fullscreenTheatre,screenshot,
  onControlsVisibilityChange,videoFit,setVideoFit
 }){
- const wrapRef=useRef(null),scrubBarRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
+ const wrapRef=useRef(null),scrubBarRef=useRef(null),barRef=useRef(null),currentChapterRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
  const dragRef=useRef(false),scrubRef=useRef(0),clickTimer=useRef(null),hideTimer=useRef(null),lastPointer=useRef(0),visibleRef=useRef(true);
  const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[hovering,setHovering]=useState(false),[volumeOpen,setVolumeOpen]=useState(false),[hoverTime,setHoverTime]=useState(0),[chapterTitle,setChapterTitle]=useState('');
- const [fitHud,setFitHud]=useState('');
+ const [localFitHud,setLocalFitHud]=useState('');
  const durationRef=useRef(0);
  const currentChapter=t=>chapters.find(c=>t>=c.start&&t<c.end)||null;
- const paint=(v,force=false)=>{if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0,t=clamp(v.currentTime||0,0,d||0),p=d?t/d*100:0;durationRef.current=d;if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%';if(clockRef.current)clockRef.current.textContent=clock(t)+' / '+clock(d);if(!dragRef.current||force){let b=0;try{for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=t+.25)b=Math.max(b,v.buffered.end(i))}catch{}if(bufferRef.current)bufferRef.current.style.width=(d?clamp(b/d*100,0,100):0)+'%'}};
+ const paint=(v,force=false)=>{if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0,t=clamp(v.currentTime||0,0,d||0),p=d?t/d*100:0;durationRef.current=d;if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%';if(clockRef.current)clockRef.current.textContent=clock(t)+' / '+clock(d);if(currentChapterRef.current)currentChapterRef.current.textContent=currentChapter(t)?.title||'';if(!dragRef.current||force){let b=0;try{for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=t+.25)b=Math.max(b,v.buffered.end(i))}catch{}if(bufferRef.current)bufferRef.current.style.width=(d?clamp(b/d*100,0,100):0)+'%'}};
  const updateVisibility=useCallback(next=>{if(visibleRef.current===next)return;visibleRef.current=next;setVisible(next);onControlsVisibilityChange?.(next)},[onControlsVisibilityChange]);
  const scheduleHide=useCallback(()=>{clearTimeout(hideTimer.current);const v=videoRef.current;if(!v||v.paused||hovering||popover)return;hideTimer.current=setTimeout(()=>{if(!hovering&&!popover&&!dragRef.current)updateVisibility(false)},2800)},[videoRef,hovering,popover,updateVisibility]);
  const show=useCallback(()=>{updateVisibility(true);lastPointer.current=Date.now();scheduleHide()},[updateVisibility,scheduleHide]);
@@ -32,15 +32,15 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const onDoubleClick=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svActionDock'))return;clearTimeout(clickTimer.current);fullscreenTheatre?.()};
  const togglePopover=name=>{setPopover(old=>{const next=old===name?'':name;if(next==='audio'&&old!==name)onSubtitleMenuOpen?.();return next})};
  const setStyle=(key,value)=>setSubStyle?.(old=>({...old,[key]:value}));
- const changeFit=fit=>{setVideoFit?.(fit);setFitHud(fit.toUpperCase());setTimeout(()=>setFitHud(''),1200)};
+ const changeFit=fit=>{setVideoFit?.(fit);setLocalFitHud(fit.toUpperCase());setTimeout(()=>setLocalFitHud(''),1200)};
  const setQuality=x=>{const n=Number(x);setLevel?.(n);if(hlsRef?.current)hlsRef.current.currentLevel=n;else if(dashRef?.current){try{dashRef.current.updateSettings({streaming:{abr:{autoSwitchBitrate:{video:n<0}}}});if(n>=0)dashRef.current.setRepresentationForTypeByIndex('video',n,true)}catch(err){console.warn(err)}}};
  const current=videoRef.current?.currentTime||0,activeChapter=currentChapter(current);
  const codecLabel=t=>[String(t.codec||'').toUpperCase(),t.channels?(t.channels===6?'5.1':t.channels===8?'7.1':t.channels+'ch'):''].filter(Boolean).join(' ');
  const stop=e=>e.stopPropagation();
  return <div ref={wrapRef} className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={e=>{show();if(e.target.closest('.svScrub'))moveScrub(e)}} onPointerLeave={()=>{setHovering(false);if(tipRef.current)tipRef.current.style.display='none';scheduleHide()}} onClick={onSurfaceClick} onDoubleClick={onDoubleClick}>
-  {fitHud&&<div className="svFitHud">{fitHud}</div>}
+  {(fitHud||localFitHud)&&<div className="svFitHud">{fitHud||localFitHud}</div>}
   <div className="svScrub" ref={scrubBarRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={finishScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
-   <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map(c=><i key={c.id} className="svChapterTick" style={{left:(Number.isFinite(durationRef.current)&&durationRef.current?c.start/durationRef.current*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/>
+   <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map(c=><i key={c.id} className="svChapterTick" style={{left:(duration>0?c.start/duration*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/>
    <div className="svScrubTip" ref={tipRef}><b ref={tipTimeRef}>0:00</b><span ref={tipChapterRef}/></div>
   </div>
   <div className="svBar" ref={scrubBarRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
@@ -48,7 +48,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
     <button title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}>{videoRef.current?.paused?'▶':'Ⅱ'}</button>
     <button title="Back 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}>−10</button><button title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}>+10</button>
     <button title="Mute" onClick={()=>setPlayerVolume?.(muted?(volume||1):0)}>{muted?'🔇':'🔊'}</button><input className="svVolume" aria-label="Volume" type="range" min="0" max="1" step=".01" value={muted?0:volume} onChange={e=>setPlayerVolume?.(e.target.value)}/>
-    <span className="svClock" ref={clockRef}>0:00 / 0:00</span>{activeChapter&&<span className="svCurrentChapter">{activeChapter.title}</span>}
+    <span className="svClock" ref={clockRef}>0:00 / 0:00</span><span className="svCurrentChapter" ref={currentChapterRef}>{activeChapter?.title||''}</span>
    </div>
    <div className="svBarRight">
     <div className="svPopWrap"><button onClick={()=>togglePopover('audio')}>Audio / Subs</button>{popover==='audio'&&<div className="svPopover" onClick={stop}>
