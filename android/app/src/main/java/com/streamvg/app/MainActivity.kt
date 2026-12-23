@@ -97,12 +97,12 @@ class MainActivity : AppCompatActivity() {
   val recent = binding.recentCard.layoutParams as LinearLayout.LayoutParams
   if (wide) {
    binding.sectionsRow.orientation = LinearLayout.HORIZONTAL
-   remote.width = 0; remote.weight = 1f; remote.marginEnd = dp(8); remote.marginTop = 0
-   recent.width = 0; recent.weight = 1f; recent.marginStart = dp(8); recent.marginTop = 0
+   remote.width = 0; remote.weight = 1f; remote.marginEnd = dp(8); remote.topMargin = 0
+   recent.width = 0; recent.weight = 1f; recent.marginStart = dp(8); recent.topMargin = 0
   } else {
    binding.sectionsRow.orientation = LinearLayout.VERTICAL
    remote.width = -1; remote.weight = 0f; remote.marginEnd = 0
-   recent.width = -1; recent.weight = 0f; recent.marginStart = 0; recent.marginTop = dp(14)
+   recent.width = -1; recent.weight = 0f; recent.marginStart = 0; recent.topMargin = dp(14)
   }
   binding.remoteCard.layoutParams = remote; binding.recentCard.layoutParams = recent
  }
