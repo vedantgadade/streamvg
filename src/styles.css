@@ -558,3 +558,5 @@ header{position:relative!important;top:auto!important;backdrop-filter:none!impor
 @media(max-width:360px){.svTopActions .svIconButton:nth-child(n+3){display:none}.svBarLeft{display:none}.svActionPill{padding:5px 4px}.svActionPill span{font-size:9px}}
 
 .svCenterControls.svCenterSuppressed{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
+
+@media(max-width:419px){.svTracksColumns{grid-template-columns:1fr}.svTracksColumn{max-height:34vh}}
