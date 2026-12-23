@@ -150,7 +150,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 /* Theatre Fill + true blackout refinement */
 .theater.theaterFill .videoWrap{overflow:hidden!important}
 .theater.theaterFill .videoWrap video{object-fit:cover!important}
-.theater.theaterFill .videoWrap iframe{transform:scale(1.34)!important;transform-origin:center center!important;width:100%!important;height:100%!important}
+.theater.theaterFill .videoWrap iframe{width:100%!important;height:100%!important}
 .theater.theaterDark,.theater.theaterDark:fullscreen{background:#000!important;background-color:#000!important}
 .theater.theaterDark:before,.theater.theaterDark .theatreAtmosphere,.theater.theaterDark .ambientGlow{display:none!important}
 .theater.theaterDark .curtain,.theater.theaterDark .stageGlow,.theater.theaterDark .seatRows,.theater.theaterDark .aisle,.theater.theaterDark .theatreHeader{display:none!important}
@@ -223,9 +223,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .vlcSubOverlay.vlcSubLifted{bottom:66px}
 .vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:clamp(18px,3.1cqw,44px);line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 
-/* Keep the decoded video frame untouched and isolated from ambient effects. */
-.videoWrap{border-radius:0!important}
-.videoWrap video,.videoWrap iframe{filter:none!important;opacity:1!important;mix-blend-mode:normal!important;transform:none!important;will-change:auto!important;border-radius:0!important}
+/* Keep ambient effects behind the original video frame. */
 .cinemaMode .videoWrap,.theater .videoWrap,.playerCard:fullscreen .videoWrap{border-radius:0!important}
 .cinemaMode .videoWrap video,.theater .videoWrap video,.playerCard:fullscreen .videoWrap video{border-radius:0!important}
 .ambientGlow{z-index:0!important;pointer-events:none}
