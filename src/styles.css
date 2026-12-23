@@ -304,9 +304,9 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerCard.theater .theatreAtmosphere{z-index:1}
 @media(max-width:760px){
  .playerStage{width:100%;padding:0 12px;margin-bottom:20px}
- .playerStageHeader{grid-template-columns:1fr;align-items:start;gap:5px;margin-bottom:12px}
+ .playerStageHeader{grid-template-columns:minmax(0,1fr) minmax(110px,auto);align-items:end;gap:8px;margin-bottom:12px}
  .playerStageHeader h2{font-size:24px}
- .playerStageHeader p{font-size:11px;white-space:normal}
+ .playerStageHeader p{max-width:155px;font-size:11px;line-height:1.35;white-space:normal;text-align:right}
  .playerCard{border-radius:12px}
  .videoWrap{border-radius:11px}
  .svTitle{padding:12px 13px 24px}
