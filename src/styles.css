@@ -216,7 +216,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .videoWrap{position:relative;}
 .videoWrap video::cue{background:transparent!important;color:#fff;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 .vlcSubOverlay{position:absolute;left:4%;right:4%;bottom:var(--vlc-sub-bottom,3.5%);z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
-.vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 62px)}
+.vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 82px)}
 .vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:calc(clamp(18px,3.1vw,44px)*var(--vlc-sub-scale,1));line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 .ambientGlow{z-index:0!important;pointer-events:none}
 .videoWrap{z-index:2}
