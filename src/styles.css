@@ -215,8 +215,31 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 /* VLC-style custom subtitle rendering */
 .videoWrap{position:relative;}
 .videoWrap video::cue{background:transparent!important;color:#fff;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
-.vlcSubOverlay{container-type:inline-size;position:absolute;left:4%;right:4%;bottom:3.5%;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
-.vlcSubOverlay.vlcSubLifted{bottom:66px}
-.vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:clamp(18px,3.1cqw,44px);line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
+.vlcSubOverlay{position:absolute;left:4%;right:4%;bottom:var(--vlc-sub-bottom,3.5%);z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
+.vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 62px)}
+.vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:calc(clamp(18px,3.1vw,44px)*var(--vlc-sub-scale,1));line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 .ambientGlow{z-index:0!important;pointer-events:none}
 .videoWrap{z-index:2}
+
+
+/* Unified custom player overlay */
+.videoWrap{position:relative;isolation:isolate;background:#000}
+.videoWrap video.svVideoFit{width:100%;height:100%;object-fit:contain}
+.videoWrap video.svFit-fit{object-fit:contain;transform:none}
+.videoWrap video.svFit-fill{object-fit:cover;transform:none}
+.videoWrap video.svFit-zoom{object-fit:cover;transform:scale(1.12)}
+.videoWrap video.svFit-stretch{object-fit:fill;transform:none}
+.svOverlay{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;pointer-events:auto;transition:opacity .18s ease;cursor:default}
+.svOverlay.svHidden{opacity:0;cursor:none}
+.svOverlay.svHidden .svBar{opacity:0;pointer-events:none}
+.svScrub{position:absolute;left:14px;right:14px;bottom:72px;height:4px;cursor:pointer;touch-action:none;z-index:2;transition:height .12s ease}
+.svScrub:hover,.svScrub:active{height:6px}
+.svScrubBase,.svScrubBuffer,.svScrubPlayed{position:absolute;inset:0 auto 0 0;height:100%;border-radius:8px}
+.svScrubBase{width:100%;background:rgba(255,255,255,.28)}.svScrubBuffer{background:rgba(255,255,255,.38);width:0}.svScrubPlayed{background:#4d91ff;width:0;z-index:1}
+.svScrubThumb{position:absolute;left:0;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);z-index:3;box-shadow:0 1px 5px #0008}
+.svChapterTick{position:absolute;top:-2px;width:2px;height:calc(100% + 4px);background:rgba(255,255,255,.72);z-index:2;pointer-events:none}
+.svScrubTip{display:none;position:absolute;bottom:16px;transform:translateX(-50%);padding:5px 9px;border-radius:7px;background:rgba(8,10,16,.94);border:1px solid #ffffff20;font-size:11px;white-space:nowrap;pointer-events:none}.svScrubTip span{margin-left:7px;color:#aabbd7}
+.svBar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:28px 14px 12px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.86) 45%,rgba(0,0,0,.94));min-height:66px;box-sizing:border-box}
+.svBarLeft,.svBarRight,.svActionDock,.svInline{display:flex;align-items:center;gap:7px}.svBar button,.svPopover button{border:1px solid #ffffff1c;background:#171c28;color:#f4f7ff;border-radius:7px;padding:7px 9px;font-size:12px;cursor:pointer}.svBar button:hover,.svPopover button:hover,.svBar button.active,.svPopover button.active{background:#285da8;border-color:#5b9cff}.svClock{font-size:12px;color:#e7edf7;white-space:nowrap;font-variant-numeric:tabular-nums}.svCurrentChapter{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8c5d9;font-size:11px}.svVolume{width:76px;accent-color:#5a9cff}.svBarRight{margin-left:auto}.svPopWrap{position:relative}.svPopover{position:absolute;right:0;bottom:calc(100% + 12px);width:min(330px,85vw);max-height:min(68vh,560px);overflow:auto;padding:13px;display:grid;gap:8px;background:rgba(10,14,23,.98);border:1px solid #ffffff24;border-radius:12px;box-shadow:0 12px 38px #0009;color:#eef3ff;z-index:40}.svPopover>b{font-size:11px;letter-spacing:.07em;color:#9db6d9;margin-top:5px}.svPopover select{width:100%;background:#171e2b;color:#fff;border:1px solid #36435a;border-radius:7px;padding:7px}.svChoice{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%}.svChoice small{display:block;color:#8fa0bb;font-size:10px}.svSourceBadge{display:inline-block;padding:6px 8px;border-radius:6px;background:#202b3d;color:#c8d8f3;font-size:11px}.svRange{display:flex;align-items:center;gap:8px;font-size:11px}.svRange input{flex:1;min-width:70px}.svRange small{white-space:nowrap;color:#9eacc2}.svInline{flex-wrap:wrap}.svInline button{padding:6px 8px}.svChapterList{max-height:180px;overflow:auto}.svActionDock{gap:5px}.svActionDock button{font-size:10px;padding:7px}.svFitHud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 15px;background:#05070bd9;border:1px solid #ffffff25;border-radius:8px;font-size:12px;letter-spacing:.08em;pointer-events:none;z-index:35}
+@media(max-width:760px){.svBar{gap:5px;padding:24px 7px 8px;flex-wrap:wrap}.svBarLeft,.svBarRight{gap:4px}.svBar button{padding:6px 7px;font-size:10px}.svClock{font-size:10px}.svCurrentChapter{max-width:90px}.svVolume{width:54px}.svScrub{left:8px;right:8px;bottom:80px}.svActionDock button{padding:6px}.svPopover{right:0;max-width:88vw}}
+.playerCard.controlsHidden .svOverlay.svHidden{cursor:none}
