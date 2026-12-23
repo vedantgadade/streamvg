@@ -58,7 +58,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
    <div className="svScrub" ref={scrubRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={cancelScrub} onClick={clickScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
     <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map((c,i)=><i key={c.id??i} className="svChapterTick" style={{left:(duration>0?c.start/duration*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/><div className="svScrubTip" ref={tipRef}><b ref={tipTimeRef}>00:00</b><span ref={tipChapterRef}/></div>
    </div>
-   <div className="svBar" onPointerDown={e=>e.stopPropagation()} onMouseEnter={()=>{hoverBarRef.current=true;updateVisibility(true)}} onMouseLeave={()=>{hoverBarRef.current=false;scheduleHide()}}>
+   <div className="svBar" onMouseEnter={()=>{hoverBarRef.current=true;updateVisibility(true)}} onMouseLeave={()=>{hoverBarRef.current=false;scheduleHide()}}>
     <div className="svBarLeft">
      <button type="button" className="svIconButton" title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}><span ref={playIconRef}><Play fill="currentColor" strokeWidth={0}/></span></button>
      <button type="button" className="svIconButton" title="Rewind 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}><Rewind/><small>10</small></button>
