@@ -220,3 +220,123 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:clamp(18px,3.1cqw,44px);line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
 .ambientGlow{z-index:0!important;pointer-events:none}
 .videoWrap{z-index:2}
+
+
+/* Unified dark-cinema player stage */
+.playerStage{position:relative;isolation:isolate;width:100%;max-width:1100px;margin:0 auto 26px;padding:0 0 2px}
+.playerStageHeader{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;align-items:end;gap:18px;margin:0 0 16px;padding:0 2px}
+.playerStageHeader>div>span{display:block;margin-bottom:7px;color:rgba(255,255,255,.45);font-size:11px;font-weight:650;letter-spacing:.12em}
+.playerStageHeader h2{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);font-weight:750;letter-spacing:-.035em}
+.playerStageHeader p{margin:0 0 3px;color:rgba(255,255,255,.48);font-size:13px;white-space:nowrap}
+.playerCard{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;min-height:0;padding:0;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:#000;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:visible;backdrop-filter:none;transition:max-width .28s ease,width .28s ease,box-shadow .28s ease}
+.videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:13px;background:#000;aspect-ratio:auto;display:block;overflow:hidden;z-index:2}
+.videoWrap video,.videoWrap iframe{width:100%;height:100%;display:block;outline:none;background:#000}
+.videoWrap video{object-fit:contain;max-width:100%;max-height:100%;border:0;box-shadow:none}
+.videoWrap .svFit-fit{object-fit:contain}
+.videoWrap .svFit-fill{object-fit:cover}
+.videoWrap .svFit-zoom{object-fit:contain;transform:scale(1.12)}
+.videoWrap .svFit-stretch{object-fit:fill}
+.playerCard:focus,.playerCard:focus-visible,.videoWrap:focus,video:focus{outline:none!important}
+.playerStage.cinemaStage{max-width:min(96vw,1600px)}
+.playerCard.cinemaMode{width:100%;max-width:min(96vw,1600px);margin:0 auto;border:1px solid rgba(255,255,255,.08);border-radius:14px;aspect-ratio:16/9;background:#000;box-shadow:0 28px 85px rgba(0,0,0,.72)}
+.playerCard.cinemaMode .videoWrap{border-radius:13px}
+.ambientHalo{position:absolute;z-index:0;inset:-38px;pointer-events:none;filter:blur(68px) saturate(1.4);opacity:.55;transition:opacity 300ms ease;overflow:hidden;border-radius:28px}
+.ambientHalo canvas{display:block;width:100%;height:100%;opacity:.9;object-fit:fill}
+.ambientHalo:before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 28% 35%,rgba(92,91,255,.58),transparent 48%),radial-gradient(ellipse at 76% 60%,rgba(36,174,255,.34),transparent 48%);transition:opacity 300ms ease}
+.ambientHalo canvas.ambientHaloFallback{opacity:0}
+.ambientHalo:has(canvas.ambientHaloFallback):before{opacity:1}
+.svOverlay{position:absolute;inset:0;z-index:30;pointer-events:auto}
+.svTitle{padding:16px 20px 30px;background:linear-gradient(to bottom,rgba(0,0,0,.68),transparent)}
+.svTitle span{font-size:16px;font-weight:600;letter-spacing:0}
+.svCenterPlay{width:64px;height:64px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16)}
+.svBottomScrim{padding:4px 16px 14px;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.42) 58%,transparent)}
+.svScrub{width:calc(100% - 36px);height:3.5px;margin:0 18px 8px}
+.svScrub:hover,.svScrub:active{height:5.5px}
+.svScrubBase{background:rgba(255,255,255,.20)}
+.svScrubBuffer{background:rgba(255,255,255,.36)}
+.svScrubPlayed{background:#6d6af8}
+.svScrubThumb{width:13px;height:13px;background:#fff;box-shadow:0 0 8px rgba(109,106,248,.75)}
+.svBar{min-height:44px;gap:12px}
+.svBarLeft{gap:7px}
+.svBarLeft>.svIconButton{width:44px;height:44px;min-width:44px;border-radius:50%;background:rgba(12,13,17,.76)}
+.svBarLeft>.svIconButton svg{width:21px;height:21px}
+.svBarLeft>.svIconButton:nth-child(2)>small,.svBarLeft>.svIconButton:nth-child(3)>small{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9px;line-height:1;text-shadow:0 1px 4px #000}
+.svVolumeGroup{width:44px;height:44px;flex-basis:44px}
+.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:132px;flex-basis:132px}
+.svVolume{left:47px;width:80px;height:3px;accent-color:#6d6af8}
+.svClock{font-size:13px;font-variant-numeric:tabular-nums}
+.svBarRight{gap:3px;padding:0;margin-left:auto;border:0;border-radius:0;background:transparent;box-shadow:none}
+.svBarRight .svIconButton{width:36px;height:36px;min-width:36px;border-radius:9px;background:transparent;transform:none}
+.svBarRight .svIconButton:hover,.svBarRight .svIconButton:focus-visible{background:rgba(255,255,255,.1);box-shadow:none;transform:none}
+.svBarRight .svIconButton svg{width:19px;height:19px}
+.svBarRight .svPopWrap:nth-child(3){margin:0;padding:0;border:0}
+.svBarRight .svPopWrap:nth-child(3):after{display:none}
+.svPopover{right:0;bottom:calc(100% + 12px);min-width:288px;width:320px;max-height:min(70vh,420px);padding:8px 0;background:rgba(10,12,16,.95);border:1px solid rgba(255,255,255,.10);border-radius:13px;box-shadow:0 18px 50px rgba(0,0,0,.72);backdrop-filter:blur(14px)}
+.svPopoverHeader{min-height:34px;padding:0 16px;border:0;background:transparent}
+.svPopoverBody{padding:2px 10px 8px;gap:2px}
+.svSectionLabel{padding:8px 6px 6px!important;color:rgba(255,255,255,.45);font-size:11px;letter-spacing:.08em}
+.svTrackRow,.svMenuRow,.svActionRow,.svToggleRow{min-height:40px;padding:8px 8px;font-size:12px}
+.svTrackRow.active{background:rgba(255,255,255,.08)}
+.svTrackRow>small svg,.svTrackRow>svg{color:#8d8aff}
+.svPopoverFooter{padding:10px 5px 8px;font-size:10px}
+.svSubView{padding-top:5px}
+.svScrubPreview{position:absolute;left:0;bottom:22px;z-index:10;display:none;flex-direction:column;align-items:center;gap:5px;width:176px;transform:translateX(-50%);pointer-events:none}
+.svScrubPreviewFrame{width:176px;height:99px;overflow:hidden;border-radius:8px;background:#0b0d12;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.75)}
+.svScrubPreviewFrame video{display:block;width:100%;height:100%;object-fit:cover;background:#0b0d12}
+.svScrubPreviewFallback{display:grid;place-items:center;width:100%;height:100%;color:rgba(255,255,255,.48);font-size:10px}
+.svScrubPreviewMeta{display:flex;align-items:center;justify-content:center;gap:7px;max-width:176px;color:#fff;font-size:11px;white-space:nowrap;text-shadow:0 1px 4px #000}
+.svScrubPreviewMeta b{font-variant-numeric:tabular-nums;font-weight:700}
+.svScrubPreviewMeta span{max-width:115px;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.65)}
+.svScrubPreviewMeta span:empty{display:none!important}
+.vlcSubOverlay{bottom:var(--vlc-sub-bottom,3.5%)}
+.vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 82px)}
+.vlcSubCue{font-size:calc(clamp(18px,3.1cqw,44px)*var(--vlc-sub-scale,1))}
+.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:#000!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center}
+.playerCard:fullscreen .videoWrap,.playerCard:-webkit-full-screen .videoWrap,.playerCard.isShellFullscreen .videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000}
+.playerCard:fullscreen video,.playerCard:-webkit-full-screen video,.playerCard.isShellFullscreen video{width:100%;height:100%;display:block;outline:none;background:#000}
+.playerCard:fullscreen .svTitle span,.playerCard:-webkit-full-screen .svTitle span,.playerCard.isShellFullscreen .svTitle span{font-size:18px}
+.playerCard:fullscreen .svBottomScrim,.playerCard:-webkit-full-screen .svBottomScrim,.playerCard.isShellFullscreen .svBottomScrim{padding:4px 18px 16px}
+.playerCard:fullscreen .playerTopbar,.playerCard:-webkit-full-screen .playerTopbar,.playerCard.isShellFullscreen .playerTopbar{display:none!important}
+.playerCard:fullscreen:focus,.playerCard:fullscreen:focus-visible,.playerCard:-webkit-full-screen:focus,.playerCard:-webkit-full-screen:focus-visible,.playerCard.isShellFullscreen:focus,.playerCard.isShellFullscreen:focus-visible{outline:none!important}
+.playerCard.theater{position:fixed!important;z-index:50;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important}
+.playerCard.theater .videoWrap{position:relative;inset:auto;width:min(86vw,1320px);height:auto;max-height:65vh;aspect-ratio:16/9;margin:0;border:0;border-radius:10px;background:#000;z-index:5;box-shadow:0 0 0 8px rgba(255,255,255,.025),0 0 70px rgba(255,180,100,.12),0 30px 80px rgba(0,0,0,.8)}
+.playerCard.theater .svOverlay{z-index:8}
+.playerCard.theater .theatreAtmosphere{z-index:1}
+@media(max-width:760px){
+ .playerStage{width:100%;padding:0 12px;margin-bottom:20px}
+ .playerStageHeader{grid-template-columns:1fr;align-items:start;gap:5px;margin-bottom:12px}
+ .playerStageHeader h2{font-size:24px}
+ .playerStageHeader p{font-size:11px;white-space:normal}
+ .playerCard{border-radius:12px}
+ .videoWrap{border-radius:11px}
+ .svTitle{padding:12px 13px 24px}
+ .svTitle span{font-size:16px}
+ .svBottomScrim{padding:4px 7px 8px}
+ .svScrub{width:calc(100% - 20px);margin:0 10px 6px}
+ .svBar{gap:4px;min-height:36px}
+ .svBarLeft{gap:1px}
+ .svBarLeft>.svIconButton{width:34px;height:34px;min-width:34px}
+ .svBarLeft>.svIconButton svg{width:17px;height:17px}
+ .svBarRight{gap:0}
+ .svBarRight .svIconButton{width:30px;height:32px;min-width:30px}
+ .svBarRight .svIconButton svg{width:16px;height:16px}
+ .svVolumeGroup{width:32px;height:34px;flex-basis:32px}
+ .svVolumeGroup:hover,.svVolumeGroup:focus-within{width:86px;flex-basis:86px}
+ .svVolume{left:34px;width:48px}
+ .svClock{font-size:10px;margin-left:1px}
+ .svPopover{width:288px;max-width:calc(100vw - 22px)}
+ .svScrubPreview{width:150px}
+ .svScrubPreviewFrame{width:150px;height:84px}
+ .svScrubPreviewMeta{font-size:10px}
+ .playerCard.theater .videoWrap{width:94vw;max-height:55vh}
+}
+@media(max-width:430px){
+ .svBarLeft>.svIconButton{width:29px;height:31px;min-width:29px}
+ .svBarLeft>.svIconButton svg{width:15px;height:15px}
+ .svBarRight .svIconButton{width:27px;min-width:27px}
+ .svClock{font-size:9px}
+ .svVolumeGroup{width:28px;flex-basis:28px}
+ .svVolumeGroup:hover,.svVolumeGroup:focus-within{width:76px;flex-basis:76px}
+ .svVolume{left:30px;width:42px}
+ .svBottomScrim{padding-left:4px;padding-right:4px}
+}
