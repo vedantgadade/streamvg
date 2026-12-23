@@ -1,0 +1,45 @@
+name: Build StreamVG Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android-apk.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+          cache-provider: basic
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Copy APK to android folder
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/StreamVG.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: StreamVG-apk
+          path: android/StreamVG.apk
+          archive: false
