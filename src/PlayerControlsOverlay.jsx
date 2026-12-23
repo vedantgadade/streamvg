@@ -6,7 +6,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const languageCode=value=>{const v=String(value||'').trim().toLowerCase().split(/[-_]/)[0];const map={english:'ENG',eng:'ENG',en:'ENG',hindi:'HIN',hin:'HIN',hi:'HIN',tamil:'TAM',tam:'TAM',ta:'TAM',telugu:'TEL',tel:'TEL',te:'TEL',malayalam:'MAL',mal:'MAL',ml:'MAL',marathi:'MAR',mar:'MAR',mr:'MAR',japanese:'JPN',jpn:'JPN',ja:'JPN',korean:'KOR',kor:'KOR',ko:'KOR',french:'FRE',fre:'FRE',fr:'FRE',spanish:'SPA',spa:'SPA',es:'SPA',und:'UND'};return map[v]||((v.match(/[a-z]/g)||[]).join('').slice(0,3).toUpperCase()||'UND')};
 const cleanTitle=value=>{try{let s=String(value||'').trim();if(!s)return'Now Playing';if(/^https?:/i.test(s)){const u=new URL(s);s=decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname)}else s=s.split(/[\\/]/).pop();s=s.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ').replace(/\b(2160p|1080p|720p|480p|4k|8k|uhd|bluray|blu ray|web dl|webdl|webrip|hdr10?|x264|x265|h264|h265|hevc|aac|eac3|ddp|dts|proper|repack)\b/ig,' ').replace(/\s+/g,' ').trim();return s||'Now Playing'}catch{return String(value||'Now Playing')}};
 const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
- videoRef,duration=0,chapters=[],audioTracks=[],audioTrack=-1,changeAudio,captionTracks=[],captionTrack=-1,changeCaption,subFileRef,onSubtitleMenuOpen,
+ videoRef,duration=0,fitHud='',chapters=[],audioTracks=[],audioTrack=-1,changeAudio,captionTracks=[],captionTrack=-1,changeCaption,subFileRef,onSubtitleMenuOpen,
  subStyle,setSubStyle,audioDelay,setAudioDelay,levels=[],level=-1,setLevel,canChangeQuality=false,qualityOptions=[],hlsRef,dashRef,
  speed=1,setSpeed,soundMode='normal',setSoundMode,soundSupported=false,unlockAudio,
  volume=1,muted=false,setPlayerVolume,cinema=false,setCinema,theater=false,setTheater,fullscreenTheatre,
@@ -52,7 +52,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const toggle=(label,on,action,disabled=false)=><button type="button" className={'svToggleRow'+(disabled?' disabled':'')} disabled={disabled} onClick={action}><span>{label}</span><i className={'svSwitch'+(on?' on':'')}/></button>;
  const popoverHeader=(label,back)=> <div className="svPopoverHeader">{back?<button type="button" className="svBack" onClick={()=>setSubview('')}><ChevronLeft/> Back</button>:<span>{label}</span>}<button type="button" className="svClose" onClick={closeMenus} aria-label="Close"><X/></button></div>;
  return <div ref={rootRef} className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={reveal} onPointerLeave={()=>{if(!hoverBarRef.current)scheduleHide()}} onClick={surfaceClick} onDoubleClick={surfaceDouble}>
-  <div className="svTitle"><span>{title}</span></div>
+  <div className="svTitle"><span>{title}</span></div>{fitHud&&<div className="svFitHud">{fitHud}</div>}
   {paused&&!popover?<button type="button" className="svCenterPlay" aria-label="Play" onClick={e=>{e.stopPropagation();videoRef.current?.play?.().catch(()=>{})}}><Play fill="white" strokeWidth={0}/></button>:null}
   <div className="svBottomScrim">
    <div className="svScrub" ref={scrubRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={cancelScrub} onClick={clickScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
