@@ -27,10 +27,10 @@ object StreamVgApi {
   if(value.startsWith("content://",true)||value.startsWith("file://",true))return true
   val decoded=decodeUrl(value).lowercase(Locale.ROOT);val uri=runCatching{Uri.parse(value)}.getOrNull()
   val ext=Regex("""\.([a-z0-9]+)$""",RegexOption.IGNORE_CASE).find(uri?.path.orEmpty())?.groupValues?.get(1)
-  if(ext in extensions)return true
+  if(ext?.let { it in extensions } == true)return true
   if(listOf("x-amz-signature","x-amz-credential","googleaccessid","response-content-disposition").any(decoded::contains))return true
   val named=Regex("""(?:[?&;]|^)(?:filename|file|name)=["']?[^&;"'#]*\.([a-z0-9]+)""",RegexOption.IGNORE_CASE).find(decoded)?.groupValues?.getOrNull(1)
-  if(named in extensions)return true
+  if(named?.let { it in extensions } == true)return true
   val host=uri?.host.orEmpty().lowercase(Locale.ROOT);val tera=host.contains("terabox")||host.contains("1024tera")||decoded.contains("terabox.com")
   val html=tera||Regex("""/(?:s|share|web/share|sharing)/""").containsMatchIn(uri?.encodedPath.orEmpty().lowercase(Locale.ROOT))
   return !html&&storageHosts.any{host==it||host.endsWith(".$it")}
