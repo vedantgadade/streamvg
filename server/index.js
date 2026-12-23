@@ -50,6 +50,7 @@ const isIndexedContainer=name=>/matroska|webm|mp4|mov|m4a|3gp/.test(String(name|
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
 const safeMediaHeaders=input=>{const allowed=new Set(['authorization','cookie','referer','origin','user-agent']);const out={};if(input&&typeof input==='object'&&!Array.isArray(input))for(const[k,v]of Object.entries(input)){if(allowed.has(k.toLowerCase())&&typeof v==='string'&&v.length<=4096&&!/[\r\n]/.test(v))out[k]=v}return out};
 const ffmpegHeaderArg=headers=>{const safe=safeMediaHeaders(headers);return Object.entries(safe).map(([k,v])=>k+': '+v+'\r\n').join('')};
+const audioFilterFor=channels=>Number(channels)>2?'aresample=async=1:first_pts=0,volume=1.35,alimiter=limit=0.95':'aresample=async=1:first_pts=0';
 const logAudioRouteRequest=(req)=>console.log('[AUDIO ROUTE REQUEST]',{method:req.method,path:req.path,query:{track:req.query.track??null,start:req.query.start??null},token:req.params?.token??null});
 const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
@@ -94,7 +95,7 @@ app.get('/api/remote-audio-quick',async(req,res)=>{
  const track=trackRaw,start=startRaw;
  const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
  if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
- args.push('-i',target,'-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
+ args.push('-i',target,'-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0,volume=1.25,alimiter=limit=0.95','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
  ff.on('error',err=>{console.error('[FFMPEG QUICK] spawn error',err.stack||String(err));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
@@ -119,7 +120,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
    const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0'];
    if(isIndexedContainer(item.formatName))args.push('-probesize','512k','-analyzeduration','500000');else args.push('-probesize','5M','-analyzeduration','5000000');
    if(headerText)args.push('-headers',headerText);if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
-   args.push('-i',item.url,'-map','0:'+String(audio[t0].index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1','-map','0:'+String(audio[t1].index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:3');
+   args.push('-i',item.url,'-map','0:'+String(audio[t0].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t0].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1','-map','0:'+String(audio[t1].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t1].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:3');
    const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe','pipe']});
    group={ff,slots:new Map(),activeClients:0,attachTimer:null,timerElapsed:false,visited:new Set(),closed:false};
    const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
@@ -144,7 +145,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  }
  const stream=audio[track],ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
  const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
- ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
+ ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af',audioFilterFor(stream.channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG]',v)}});
  ff.on('error',err=>{console.error('[FFMPEG SPAWN ERROR]',err.stack||err);if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
@@ -271,7 +272,7 @@ app.get('/api/local-audio/:token',async(req,res)=>{
  console.log(JSON.stringify({event:'local-audio-extraction-start',token:req.params.token,track,codec,start}));
  const ffArgs=['-hide_banner','-loglevel','warning'];
  if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
- ffArgs.push('-i',item.path,'-map','0:a:'+track,'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
+ ffArgs.push('-i',item.path,'-map','0:a:'+track,'-vn','-sn','-dn','-af',audioFilterFor(stream.channels),'-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
