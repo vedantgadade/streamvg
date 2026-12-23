@@ -4,7 +4,7 @@ footer nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-to
 body{background:#050509;color:#f4f7ff}
 .app{position:relative;overflow:hidden;background:radial-gradient(circle at 15% 0%,rgba(84,66,255,.22),transparent 28%),radial-gradient(circle at 90% 8%,rgba(0,210,255,.14),transparent 25%),linear-gradient(180deg,#080810 0%,#050509 55%,#090b12 100%)}
 
-header{height:78px;background:rgba(6,7,13,.72);backdrop-filter:none;border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:20}
+header{height:78px;background:rgba(6,7,13,.96);backdrop-filter:none;border-bottom:1px solid rgba(255,255,255,.08);position:relative;top:auto;z-index:20}
 .brand>span{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#7c5cff,#22d3ee);box-shadow:0 0 28px rgba(74,99,255,.38)}
 .brand b{font-size:21px;letter-spacing:-.5px}.brand small{color:#8e99ae}
 .hero{padding:62px 18px 30px}.hero h1{font-size:clamp(38px,6vw,68px);line-height:.98;letter-spacing:-3px;background:linear-gradient(90deg,#fff,#aab8ff 45%,#5ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 35px rgba(94,231,255,.08)}
@@ -71,7 +71,7 @@ footer{padding-top:35px}
 /* StreamVG Neo-Cinema layer */
 :root{--violet:#7c5cff;--cyan:#22d3ee;--pink:#ff4ecd;--ink:#07070d}
 body{background:#05050a;overflow-x:hidden}
-header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5,6,12,.72)!important;backdrop-filter:none;box-shadow:0 1px 0 rgba(255,255,255,.06),0 12px 45px rgba(0,0,0,.2)}
+header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6,7,13,.96)!important;backdrop-filter:none;box-shadow:0 1px 0 rgba(255,255,255,.06),0 12px 45px rgba(0,0,0,.2)}
 .headerActions{display:flex;align-items:center;gap:8px}.headerPulse{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1.5px;color:#79869e;padding:7px 11px;border:1px solid rgba(255,255,255,.07);border-radius:999px;background:rgba(255,255,255,.025)}.headerPulse i,.nowDot{width:7px;height:7px;border-radius:50%;background:#37f59b;box-shadow:0 0 14px #37f59b;animation:livePulse 1.7s infinite}.headerPulse b{color:#dce7ff}.headerChip{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:11px}.headerChip svg{width:14px}
 @keyframes livePulse{0%,100%{transform:scale(.8);opacity:.65}50%{transform:scale(1.25);opacity:1}}
 .hero{position:relative;min-height:420px;padding:74px 18px 34px;overflow:hidden}.hero:after{content:"";position:absolute;inset:auto -10% -35% -10%;height:240px;background:radial-gradient(ellipse,rgba(124,92,255,.18),transparent 65%);pointer-events:none}.heroGrid{position:absolute;inset:-40px -15%;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:55px 55px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent 75%);transform:perspective(700px) rotateX(58deg) translateY(-80px);opacity:.6;pointer-events:none}.heroGrid span{position:absolute;border-radius:50%;filter:blur(2px);animation:floatOrb 8s ease-in-out infinite}.heroGrid span:nth-child(1){width:180px;height:180px;left:4%;top:20%;background:rgba(124,92,255,.18)}.heroGrid span:nth-child(2){width:150px;height:150px;right:12%;top:8%;background:rgba(34,211,238,.12);animation-delay:-3s}.heroGrid span:nth-child(3){width:120px;height:120px;left:48%;top:36%;background:rgba(255,78,205,.1);animation-delay:-5s}@keyframes floatOrb{50%{transform:translate3d(0,24px,0) scale(1.08)}}
