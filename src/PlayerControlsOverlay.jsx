@@ -43,8 +43,8 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const moveScrub=e=>{const t=getScrubTime(e);preview(e,t);if(dragRef.current)paintPreview(t)};
  const finishScrub=e=>{if(!dragRef.current)return;dragRef.current=false;suppressClickRef.current=true;const t=getScrubTime(e);abortPreviewNow();if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current);if(tipRef.current)tipRef.current.style.display='none';setTimeout(()=>{suppressClickRef.current=false},250);scheduleHide()};
  const clickScrub=e=>{if(suppressClickRef.current)return;const t=getScrubTime(e);abortPreviewNow();if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current)};
- const surfaceClick=e=>{reveal();if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svTitle,.svPopoverTrigger'))return;if(e.detail>1)return;clearTimeout(clickTimer.current);clickTimer.current=setTimeout(()=>{const v=videoRef.current;if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}},200)};
- const surfaceDouble=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svPopoverTrigger'))return;clearTimeout(clickTimer.current);fullscreenTheatre?.()};
+ const surfaceClick=e=>{if(e.pointerType==='touch')return;reveal();if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svCenterControls,.svTopBar,.svTitle,.svPopoverTrigger'))return;if(e.detail>1)return;clearTimeout(clickTimer.current);clickTimer.current=setTimeout(()=>{const v=videoRef.current;if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}},200)};
+ const surfaceDouble=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svCenterControls,.svTopBar,.svPopoverTrigger'))return;clearTimeout(clickTimer.current);fullscreenTheatre?.()};
  const title=cleanTitle(mediaTitle);
  const language=t=>languageCode(t.lang||t.language);
  const audioMeta=t=>{const codec=String(t.codec||'').replace(/_/g,' ').toUpperCase();const channels=Number(t.channels)||0;const ch=channels===6?'5.1':channels===8?'7.1':channels===2?'2.0':channels?channels+'CH':'';return[codec,ch].filter(Boolean).join(' ')};
@@ -70,7 +70,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
    <button type="button" className="svIconButton" aria-label="Picture in Picture" title="Picture in Picture" onClick={()=>videoRef.current?.requestPictureInPicture?.()}><PictureInPicture/></button>
   </div></div>
   {fitHud&&<div className="svFitHud">{fitHud}</div>}{statusToast&&!fitHud&&<div className="svStatusToast" aria-live="polite">{statusToast}</div>}
-  <div className="svCenterControls">
+  <div className={'svCenterControls'+(popover?' svCenterSuppressed':'')}>
    <button type="button" className="svTransportButton" aria-label="Rewind 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}><RotateCcw/><small>10</small></button>
    <button type="button" className="svCenterPlay" aria-label={paused?'Play':'Pause'} onClick={()=>{const v=videoRef.current;if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}}}><span ref={playIconRef}><Play fill="white" strokeWidth={0}/></span></button>
    <button type="button" className="svTransportButton" aria-label="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}><RotateCw/><small>10</small></button>
