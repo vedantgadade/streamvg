@@ -17,7 +17,7 @@ const VlcSubtitleOverlay=memo(function VlcSubtitleOverlay({videoRef,trackRef,cap
  const [lines,setLines]=useState([]);
  useEffect(()=>{const v=videoRef.current;if(!v||embedSrc||captionTrack<0){setLines([]);return}
   let track=null;const update=()=>{const next=Array.from(track?.activeCues||[]).map(c=>String(c.text||'').replace(/\{\\[^}]*\}/g,'').trim()).filter(Boolean);setLines(old=>old.join('\n')===next.join('\n')?old:next)};
-  const bind=()=>{if(track)track.removeEventListener('cuechange',update);track=trackRef.current||Array.from(v.textTracks||[])[captionTrack]||Array.from(v.textTracks||[]).find(t=>t.mode!=='disabled')||null;if(track){track.mode=document.fullscreenElement===v?'showing':'hidden';track.addEventListener('cuechange',update);update()}else setLines([])};
+  const bind=()=>{if(track)track.removeEventListener('cuechange',update);track=(trackRef.current&&trackRef.current.mode!=='disabled'?trackRef.current:null)||Array.from(v.textTracks||[])[captionTrack]||Array.from(v.textTracks||[]).find(t=>t.mode!=='disabled')||null;if(track){track.mode=document.fullscreenElement===v?'showing':'hidden';track.addEventListener('cuechange',update);update()}else setLines([])};
   bind();const onSeeked=()=>update(),onFullscreen=()=>{if(track)track.mode=document.fullscreenElement===v?'showing':'hidden'};v.addEventListener('seeked',onSeeked);document.addEventListener('fullscreenchange',onFullscreen);
   return()=>{v.removeEventListener('seeked',onSeeked);document.removeEventListener('fullscreenchange',onFullscreen);if(track)track.removeEventListener('cuechange',update)};
  },[videoRef,trackRef,captionTrack,embedSrc]);
