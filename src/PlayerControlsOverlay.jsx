@@ -9,13 +9,13 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  volume=1,muted=false,setPlayerVolume,cinema,setCinema,theater,setTheater,fullscreenTheatre,screenshot,
  onControlsVisibilityChange,videoFit,setVideoFit
 }){
- const scrubBarRef=useRef(null),barRef=useRef(null),currentChapterRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
+ const scrubBarRef=useRef(null),barRef=useRef(null),currentChapterRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null),playButtonRef=useRef(null);
  const dragRef=useRef(false),scrubRef=useRef(0),clickTimer=useRef(null),hideTimer=useRef(null),visibleRef=useRef(true);
  const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[hovering,setHovering]=useState(false),[volumeOpen,setVolumeOpen]=useState(false);
  const [localFitHud,setLocalFitHud]=useState('');
  const durationRef=useRef(0);
  const currentChapter=t=>chapters.find(c=>t>=c.start&&t<c.end)||null;
- const paint=(v,force=false)=>{if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0,t=clamp(v.currentTime||0,0,d||0),p=d?t/d*100:0;durationRef.current=d;if(!dragRef.current){if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%';if(clockRef.current)clockRef.current.textContent=clock(t)+' / '+clock(d);if(currentChapterRef.current)currentChapterRef.current.textContent=currentChapter(t)?.title||'';} {let b=0;try{for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=t+.25)b=Math.max(b,v.buffered.end(i))}catch{}if(bufferRef.current)bufferRef.current.style.width=(d?clamp(b/d*100,0,100):0)+'%'}};
+ const paint=(v,force=false)=>{if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0,t=clamp(v.currentTime||0,0,d||0),p=d?t/d*100:0;durationRef.current=d;if(playButtonRef.current)playButtonRef.current.textContent=v.paused?'▶':'Ⅱ';if(!dragRef.current){if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%';if(clockRef.current)clockRef.current.textContent=clock(t)+' / '+clock(d);if(currentChapterRef.current)currentChapterRef.current.textContent=currentChapter(t)?.title||'';} {let b=0;try{for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=t+.25)b=Math.max(b,v.buffered.end(i))}catch{}if(bufferRef.current)bufferRef.current.style.width=(d?clamp(b/d*100,0,100):0)+'%'}};
  const updateVisibility=useCallback(next=>{if(visibleRef.current===next)return;visibleRef.current=next;setVisible(next);onControlsVisibilityChange?.(next)},[onControlsVisibilityChange]);
  const scheduleHide=useCallback(()=>{clearTimeout(hideTimer.current);const v=videoRef.current;if(!v||v.paused||hovering||popover)return;hideTimer.current=setTimeout(()=>{if(!hovering&&!popover&&!dragRef.current)updateVisibility(false)},2800)},[videoRef,hovering,popover,updateVisibility]);
  const show=useCallback(()=>{updateVisibility(true);scheduleHide()},[updateVisibility,scheduleHide]);
@@ -45,7 +45,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
   </div>
   <div className="svBar" ref={barRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
    <div className="svBarLeft">
-    <button title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}>{videoRef.current?.paused?'▶':'Ⅱ'}</button>
+    <button ref={playButtonRef} title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}>{videoRef.current?.paused?'▶':'Ⅱ'}</button>
     <button title="Back 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}>−10</button><button title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}>+10</button>
     <button title="Mute" onClick={()=>setPlayerVolume?.(muted?(volume||1):0)}>{muted?'🔇':'🔊'}</button><button title="Show volume slider" onClick={()=>setVolumeOpen(x=>!x)}>⌄</button><input className={'svVolume'+(volumeOpen?' open':'')} aria-label="Volume" type="range" min="0" max="1" step=".01" value={muted?0:volume} onChange={e=>setPlayerVolume?.(e.target.value)}/>
     <span className="svClock" ref={clockRef}>0:00 / 0:00</span><span className="svCurrentChapter" ref={currentChapterRef}>{activeChapter?.title||''}</span>
