@@ -556,3 +556,5 @@ header{position:relative!important;top:auto!important;backdrop-filter:none!impor
  .svTracksColumns{grid-template-columns:1fr 1fr;gap:8px}.svTracksModal{padding:9px}.svTracksColumn .svTrackRow{padding:6px 5px;font-size:10px}.svTracksColumn .svTrackRow small{font-size:9px}
 }
 @media(max-width:360px){.svTopActions .svIconButton:nth-child(n+3){display:none}.svBarLeft{display:none}.svActionPill{padding:5px 4px}.svActionPill span{font-size:9px}}
+
+.svCenterControls.svCenterSuppressed{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
