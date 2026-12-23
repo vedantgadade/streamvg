@@ -1,5 +1,5 @@
 import React,{memo,useCallback,useEffect,useRef,useState}from'react';
-import{Music,Subtitles,SlidersHorizontal,PictureInPicture,Maximize,Minimize,Play,Pause,Rewind,FastForward,Volume2,VolumeX,Check,Ban,ChevronRight,ChevronLeft,X,Film,Speaker,AudioLines,MonitorPlay}from'lucide-react';
+import{Music,Subtitles,SlidersHorizontal,PictureInPicture,Maximize,Minimize,Play,Rewind,FastForward,Volume2,VolumeX,Check,Ban,ChevronRight,ChevronLeft,X,Film,Speaker}from'lucide-react';
 
 const clock=s=>{if(!Number.isFinite(s)||s<0)return'00:00';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -12,14 +12,14 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  volume=1,muted=false,setPlayerVolume,cinema=false,setCinema,theater=false,setTheater,fullscreenTheatre,screenshot,
  ambient=false,setAmbient,mediaTitle='',onControlsVisibilityChange,videoFit='fit',setVideoFit
 }){
- const rootRef=useRef(null),scrubRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),currentChapterRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null),playIconRef=useRef(null),hideTimer=useRef(null),clickTimer=useRef(null),dragRef=useRef(false),suppressClickRef=useRef(false),visibleRef=useRef(true),popoverRef=useRef(''),hoverBarRef=useRef(false),pointerActiveRef=useRef(false);
- const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[subview,setSubview]=useState(''),[volumeOpen,setVolumeOpen]=useState(false),[videoHeight,setVideoHeight]=useState(0),[isFullscreen,setIsFullscreen]=useState(false),[fullLoop,setFullLoop]=useState(false);
+ const rootRef=useRef(null),scrubRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),currentChapterRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null),playIconRef=useRef(null),hideTimer=useRef(null),clickTimer=useRef(null),dragRef=useRef(false),suppressClickRef=useRef(false),visibleRef=useRef(true),popoverRef=useRef(''),hoverBarRef=useRef(false);
+ const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[subview,setSubview]=useState(''),[videoHeight,setVideoHeight]=useState(0),[isFullscreen,setIsFullscreen]=useState(false),[fullLoop,setFullLoop]=useState(false);
  const currentChapter=t=>chapters.find(c=>t>=c.start&&t<c.end)||null;
- const setOpen=name=>{popoverRef.current=name;setPopover(name);setSubview('');if(name==='subtitles')onSubtitleMenuOpen?.()};
- const closeMenus=()=>{popoverRef.current='';setPopover('');setSubview('')};
+ const setOpen=name=>{popoverRef.current=name;setPopover(name);setSubview('');if(name){updateVisibility(true);clearTimeout(hideTimer.current)}if(name==='subtitles')onSubtitleMenuOpen?.()};
+ const closeMenus=()=>{popoverRef.current='';setPopover('');setSubview('');scheduleHide?.()};
  const updateVisibility=useCallback(next=>{if(visibleRef.current===next)return;visibleRef.current=next;setVisible(next);onControlsVisibilityChange?.(next)},[onControlsVisibilityChange]);
  const scheduleHide=useCallback(()=>{clearTimeout(hideTimer.current);const v=videoRef.current;if(!v||v.paused||hoverBarRef.current||popoverRef.current||dragRef.current)return;hideTimer.current=setTimeout(()=>{const current=videoRef.current;if(current&&!current.paused&&!hoverBarRef.current&&!popoverRef.current&&!dragRef.current)updateVisibility(false)},2800)},[videoRef,updateVisibility]);
- const reveal=useCallback(()=>{pointerActiveRef.current=true;updateVisibility(true);scheduleHide()},[updateVisibility,scheduleHide]);
+ const reveal=useCallback(()=>{updateVisibility(true);scheduleHide()},[updateVisibility,scheduleHide]);
  const paint=v=>{if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0,t=clamp(v.currentTime||0,0,d||0),p=d?t/d*100:0;if(playIconRef.current)playIconRef.current.innerHTML=v.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor"/></svg>';if(!dragRef.current){if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%';if(clockRef.current){const left=clock(t),right=clock(d);clockRef.current.innerHTML='<b>'+left+'</b><span> / '+right+'</span>'}if(currentChapterRef.current)currentChapterRef.current.textContent=currentChapter(t)?.title||''}let b=0;try{for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=t+.25)b=Math.max(b,v.buffered.end(i))}catch{}if(bufferRef.current)bufferRef.current.style.width=(d?clamp(b/d*100,0,100):0)+'%'};
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>paint(v),play=()=>{paint(v);scheduleHide()},pause=()=>{clearTimeout(hideTimer.current);paint(v);updateVisibility(true)};const metadata=()=>{setVideoHeight(v.videoHeight||0);paint(v)};['timeupdate','progress','loadedmetadata','durationchange','seeked','play','pause'].forEach(e=>v.addEventListener(e,tick));v.addEventListener('play',play);v.addEventListener('pause',pause);v.addEventListener('loadedmetadata',metadata);paint(v);setVideoHeight(v.videoHeight||0);return()=>{['timeupdate','progress','loadedmetadata','durationchange','seeked','play','pause'].forEach(e=>v.removeEventListener(e,tick));v.removeEventListener('play',play);v.removeEventListener('pause',pause);v.removeEventListener('loadedmetadata',metadata)}},[videoRef,scheduleHide,updateVisibility,chapters]);
  useEffect(()=>{scheduleHide();return()=>clearTimeout(hideTimer.current)},[scheduleHide,visible]);
@@ -30,7 +30,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const paintPreview=t=>{const v=videoRef.current,d=Number.isFinite(v?.duration)?v.duration:0,p=d?t/d*100:0;if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%'};
  const beginScrub=e=>{if(e.button!==0)return;e.preventDefault();dragRef.current=true;reveal();paintPreview(getScrubTime(e));preview(e,getScrubTime(e));try{scrubRef.current?.setPointerCapture(e.pointerId)}catch{}};
  const moveScrub=e=>{const t=getScrubTime(e);preview(e,t);if(dragRef.current)paintPreview(t)};
- const finishScrub=e=>{if(!dragRef.current)return;dragRef.current=false;suppressClickRef.current=true;const t=getScrubTime(e);if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current);if(tipRef.current)tipRef.current.style.display='none';setTimeout(()=>{suppressClickRef.current=false},0);scheduleHide()};
+ const finishScrub=e=>{if(!dragRef.current)return;dragRef.current=false;suppressClickRef.current=true;const t=getScrubTime(e);if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current);if(tipRef.current)tipRef.current.style.display='none';setTimeout(()=>{suppressClickRef.current=false},250);scheduleHide()};
  const clickScrub=e=>{if(suppressClickRef.current)return;const t=getScrubTime(e);if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current)};
  const surfaceClick=e=>{reveal();if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svTitle,.svPopoverTrigger'))return;if(e.detail>1)return;clearTimeout(clickTimer.current);clickTimer.current=setTimeout(()=>{const v=videoRef.current;if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}},200)};
  const surfaceDouble=e=>{if(e.target.closest('.svBar,.svPopover,.svScrub,.svCenterPlay,.svPopoverTrigger'))return;clearTimeout(clickTimer.current);fullscreenTheatre?.()};
@@ -47,16 +47,16 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const adjustSync=ms=>setAudioDelay?.(ms===0?0:x=>clamp(Math.round((x+ms/1000)*1000)/1000,-2,2));
  const toggleLoop=()=>{const v=videoRef.current;if(!v)return;v.loop=!v.loop;setFullLoop(v.loop)};
  const toggleStable=()=>{if(!soundSupported)return;unlockAudio?.();setSoundMode?.(soundMode==='normal'?'overall':'normal')};
- const toggleCinema=()=>{if(theater){setTheater?.(false);return}setCinema?.(!cinema)};
+ const toggleCinema=()=>{if(theater){setTheater?.(false);setCinema?.(false);return}setCinema?.(!cinema)};
  const showSubMenu=()=>{setOpen('subtitles');setSubview('')};
  const row=(label,value,onClick,disabled=false)=><button type="button" className="svMenuRow" disabled={disabled} onClick={onClick}><span>{label}</span><span className="svMenuValue">{value}<ChevronRight/></span></button>;
  const toggle=(label,on,action,disabled=false)=><button type="button" className={'svToggleRow'+(disabled?' disabled':'')} disabled={disabled} onClick={action}><span>{label}</span><i className={'svSwitch'+(on?' on':'')}/></button>;
  const popoverHeader=(label,back)=> <div className="svPopoverHeader">{back?<button type="button" className="svBack" onClick={()=>setSubview('')}><ChevronLeft/> Back</button>:<span>{label}</span>}<button type="button" className="svClose" onClick={closeMenus} aria-label="Close"><X/></button></div>;
- return <div ref={rootRef} className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={()=>{pointerActiveRef.current=true;reveal()}} onPointerLeave={()=>{pointerActiveRef.current=false;if(!hoverBarRef.current)scheduleHide()}} onClick={surfaceClick} onDoubleClick={surfaceDouble}>
+ return <div ref={rootRef} className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={reveal} onPointerLeave={()=>{if(!hoverBarRef.current)scheduleHide()}} onClick={surfaceClick} onDoubleClick={surfaceDouble}>
   <div className="svTitle"><span>{title}</span></div>
   {!videoRef.current?.paused&&!visible?null:videoRef.current?.paused&&!popover?<button type="button" className="svCenterPlay" aria-label="Play" onClick={e=>{e.stopPropagation();videoRef.current?.play?.().catch(()=>{})}}><Play fill="white" strokeWidth={0}/></button>:null}
   <div className="svBottomScrim">
-   <div className="svScrub" ref={scrubRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={finishScrub} onClick={clickScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
+   <div className="svScrub" ref={scrubRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={cancelScrub} onClick={clickScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
     <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map((c,i)=><i key={c.id??i} className="svChapterTick" style={{left:(duration>0?c.start/duration*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/><div className="svScrubTip" ref={tipRef}><b ref={tipTimeRef}>00:00</b><span ref={tipChapterRef}/></div>
    </div>
    <div className="svBar" onPointerDown={e=>e.stopPropagation()} onMouseEnter={()=>{hoverBarRef.current=true;updateVisibility(true)}} onMouseLeave={()=>{hoverBarRef.current=false;scheduleHide()}}>
