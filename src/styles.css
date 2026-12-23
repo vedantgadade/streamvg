@@ -459,7 +459,7 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 
 /* Netflix-style unified StreamVG controls. The hardware video plane stays unfiltered and unclipped. */
 .playerCard,.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen,.playerCard.theater{overflow:visible!important;border-radius:0!important}
-.videoWrap,.playerCard .videoWrap,.playerCard.cinemaMode .videoWrap,.playerCard.theater .videoWrap{overflow:visible!important;border-radius:0!important;filter:none!important}
+.videoWrap,.playerCard .videoWrap,.playerCard.cinemaMode .videoWrap,.playerCard.theater .videoWrap{overflow:visible!important;border-radius:0!important;}
 header{position:relative!important;top:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .svOverlay{color:#fff;overflow:visible;isolation:isolate}
 .svOverlay.svHidden .svTopBar,.svOverlay.svHidden .svCenterControls,.svOverlay.svHidden .svBottomScrim{visibility:hidden;pointer-events:none;opacity:0;transition:opacity .2s ease,visibility 0s linear .2s}
