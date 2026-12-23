@@ -119,8 +119,8 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
   if(!group){
    const [t0,t1]=pair,headerText=ffmpegHeaderArg(item.headers);
    const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0'];
-   if(isIndexedContainer(item.formatName))args.push('-probesize','512k','-analyzeduration','500000');else args.push('-probesize','5M','-analyzeduration','5000000');
-   if(headerText)args.push('-headers',headerText);if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
+   const indexed=isIndexedContainer(item.formatName);if(indexed)args.push('-probesize','128k','-analyzeduration','200000');else args.push('-probesize','5M','-analyzeduration','5000000');
+   if(headerText)args.push('-headers',headerText);if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));if(indexed)args.push('-seekable','1');
    args.push('-i',item.url,'-map','0:'+String(audio[t0].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t0].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1','-map','0:'+String(audio[t1].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t1].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:3');
    const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe','pipe']});
    group={ff,slots:new Map(),activeClients:0,attachTimer:null,timerElapsed:false,visited:new Set(),closed:false};
@@ -170,8 +170,8 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
   let detached=false;const detach=()=>{if(detached)return;detached=true;clearTimeout(slot.drainTimer);slot.drainTimer=null;if(slot.res===res)slot.res=null;slot.discarded=true;group.activeClients=Math.max(0,group.activeClients-1);group.maybeKill()};
   req.once('aborted',detach);res.once('close',detach);return;
  }
- const stream=audio[track],ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
- const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
+ const stream=audio[track],indexed=isIndexedContainer(item.formatName),ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize',indexed?'128k':'512k','-analyzeduration',indexed?'200000':'500000'];
+ const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));if(indexed)ffArgs.push('-seekable','1');
  ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af',audioFilterFor(stream.channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG]',v)}});
