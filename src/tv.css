@@ -1,9 +1,88 @@
-/* TV-specific sizing for the unified custom player. */
-@media (min-width:1000px) and (hover:none){
- .playerCard{width:min(92%,1060px);margin-left:auto;margin-right:auto;border-radius:16px!important}
- .theater .videoWrap{width:min(78vw,1060px)!important;max-width:90vw!important}
- .svBar{padding:24px 14px 10px;min-height:58px}
- .svBar button{padding:7px 9px;font-size:11px}
- .svPopover{width:360px;max-height:70vh}
- .svScrub{bottom:64px}
+/* TV-only compact player skin. Desktop and phone layouts are unchanged. */
+@media (min-width: 1000px) and (hover: none) {
+  .playerCard {
+    width: min(92%, 1060px);
+    margin-left: auto;
+    margin-right: auto;
+    border-radius: 16px !important;
+  }
+
+  .playerTopbar {
+    min-height: 36px;
+    padding: 6px 11px;
+    gap: 7px;
+    font-size: 8px;
+  }
+
+  .playerTopbar b {
+    font-size: 9px;
+  }
+
+  .playerTopActions {
+    gap: 5px;
+  }
+
+  .playerTopActions button {
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  .controls {
+    gap: 7px;
+    padding: 9px 10px;
+  }
+
+  .controls button {
+    padding: 7px;
+  }
+
+  .controls button svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .controls span {
+    font-size: 11px;
+  }
+
+  .controls select {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+
+  .svFullscreenTools {
+    gap: 7px !important;
+    padding: 8px !important;
+    font-size: 10px !important;
+  }
+
+  .svFullscreenTools label {
+    font-size: 10px;
+  }
+
+  .svFullscreenTools select {
+    max-width: 110px;
+    padding: 5px;
+    font-size: 10px;
+  }
+
+  .svFullscreenTools button {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .theater .playerTopbar {
+    min-height: 36px;
+  }
+
+  .theater .controls,
+  .cinemaMode .controls {
+    width: min(78vw, 1060px) !important;
+    padding: 8px 10px !important;
+  }
+
+  .theater .videoWrap {
+    width: min(78vw, 1060px) !important;
+    max-width: 90vw !important;
+  }
 }
