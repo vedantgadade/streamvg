@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
             remote.width = 0; remote.weight = 1f; remote.marginEnd = (resources.displayMetrics.density * 8).toInt()
             binding.remoteCard.layoutParams = remote
             val recent = binding.recentCard.layoutParams as LinearLayout.LayoutParams
-            recent.width = 0; recent.weight = 1f; recent.marginStart = (resources.displayMetrics.density * 8).toInt(); recent.marginTop = 0
+            recent.width = 0; recent.weight = 1f; recent.marginStart = (resources.displayMetrics.density * 8).toInt(); recent.topMargin = 0
             binding.recentCard.layoutParams = recent
         } else {
             binding.sectionsRow.orientation = LinearLayout.VERTICAL
