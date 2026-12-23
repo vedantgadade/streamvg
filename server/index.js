@@ -45,6 +45,7 @@ app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=rem
 
 const remoteMediaStore=new Map();
 const REMOTE_MEDIA_TTL=30*60*1000;
+const isIndexedContainer=name=>/matroska|webm|mp4|mov|m4a|3gp/.test(String(name||''));
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
 const safeMediaHeaders=input=>{const allowed=new Set(['authorization','cookie','referer','origin','user-agent']);const out={};if(input&&typeof input==='object'&&!Array.isArray(input))for(const[k,v]of Object.entries(input)){if(allowed.has(k.toLowerCase())&&typeof v==='string'&&v.length<=4096&&!/[\r\n]/.test(v))out[k]=v}return out};
 const ffmpegHeaderArg=headers=>{const safe=safeMediaHeaders(headers);return Object.entries(safe).map(([k,v])=>k+': '+v+'\r\n').join('')};
@@ -65,7 +66,7 @@ app.post('/api/remote-media-session',async(req,res)=>{
   const headers=safeMediaHeaders(req.body?.headers);const probe=await inspectRemoteMedia(target,headers);const streams=probe.streams;
   if(!streams.length)return res.status(422).json({error:'No media streams were found.'});
   const token=randomUUID();
-  remoteMediaStore.set(token,{url:target,headers,streams,expires:Date.now()+REMOTE_MEDIA_TTL});
+  remoteMediaStore.set(token,{url:target,headers,streams,formatName:String(probe.format?.format_name||'').toLowerCase(),expires:Date.now()+REMOTE_MEDIA_TTL});
   const publicStreams=streams.filter(x=>['video','audio','subtitle'].includes(x.codec_type)).map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',width:x.width||0,height:x.height||0,bit_rate:x.bit_rate||'',profile:x.profile||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||'',bitrate:x.bit_rate||'',codec_long_name:x.codec_long_name||''}));
   res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams,format:{duration:probe.format.duration||'',bit_rate:probe.format.bit_rate||'',format_name:probe.format.format_name||''}});
  }catch(err){
@@ -84,13 +85,11 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
  const stream=audio[track];
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
- const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+discardcorrupt+genpts'];
+ const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts'];
+ if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','1M','-analyzeduration','1000000');else ffArgs.push('-probesize','5M','-analyzeduration','5000000');
  const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);
- const preseek=start>2?start-2:0,fine=start-preseek;
- if(preseek>0)ffArgs.push('-ss',preseek.toFixed(3));
- ffArgs.push('-i',item.url);
- if(fine>0)ffArgs.push('-ss',fine.toFixed(3));
- ffArgs.push('-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
+ if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
+ ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
@@ -112,11 +111,14 @@ app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  const startRaw=Number(req.query.start??0);
  const start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const headerText=ffmpegHeaderArg(item.headers);
- const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','30000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+discardcorrupt+genpts','-err_detect','ignore_err','-probesize','100M','-analyzeduration','100M'];
+ const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','30000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-err_detect','ignore_err'];
+ if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','2M','-analyzeduration','2000000');else ffArgs.push('-probesize','20M','-analyzeduration','20000000');
  if(start>0)ffArgs.push('-copyts');
  if(headerText)ffArgs.push('-headers',headerText);
  if(start>0)ffArgs.push('-ss',start.toFixed(3));
- ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-an','-dn','-c:s','webvtt','-f','webvtt','-flush_packets','1','pipe:1');
+ const durRaw=Number(req.query.duration??0),dur=Number.isFinite(durRaw)&&durRaw>0?Math.min(durRaw,600):0;
+ ffArgs.push('-i',item.url);if(dur>0)ffArgs.push('-t',dur.toFixed(3));
+ ffArgs.push('-map','0:'+String(stream.index),'-vn','-an','-dn','-c:s','webvtt','-f','webvtt','-flush_packets','1','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  let started=false,pending='',stderrBuf='',sentHeader=false;
  const keepalive=setInterval(()=>{if(sentHeader&&pending===''&&!res.writableEnded)res.write('NOTE keepalive\n\n')},15000);
