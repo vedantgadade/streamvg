@@ -440,3 +440,6 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerStage.theaterStage .playerStageHeader{display:none!important}
 .playerCard.theater{z-index:1000!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
 .playerCard.theater .videoWrap{position:relative!important;inset:auto!important;width:min(76vw,1180px)!important;max-width:calc(100vw - 14vw)!important;max-height:68dvh!important;aspect-ratio:var(--theatre-ratio,16/9)!important;margin:0 auto!important;border-radius:8px!important;z-index:6!important}
+
+/* Keep the hardware video plane free from rounded clipping in every player mode. */
+.videoWrap,.playerCard.cinemaMode .videoWrap,.playerCard.theater .videoWrap{border-radius:0!important;overflow:visible!important}
