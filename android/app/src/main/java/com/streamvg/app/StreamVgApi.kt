@@ -37,9 +37,9 @@ object StreamVgApi {
     }
 
     private fun resolveFromApi(input: String, fallbackDepth: Int): ResolvedMedia {
-        val endpoint = "$API_BASE/api/resolve?url=\${URLEncoder.encode(input, "UTF-8")}"
+        val endpoint = "$API_BASE/api/resolve?url=${URLEncoder.encode(input, "UTF-8")}"
         client.newCall(Request.Builder().url(endpoint).get().build()).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException("Could not resolve this link (HTTP \${response.code}).")
+            if (!response.isSuccessful) throw IllegalStateException("Could not resolve this link (HTTP ${response.code}).")
             val json = JSONObject(response.body?.string().orEmpty())
             val mediaUrl = json.optString("url")
             if (json.optString("kind") == "media" && mediaUrl.isNotBlank()) {
@@ -78,7 +78,7 @@ object StreamVgApi {
 
     suspend fun pollRemoteSession(code: String): String? = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder().url("$remoteHost/api/remote/\${Uri.encode(code)}/poll").get().build()
+            val request = Request.Builder().url("$remoteHost/api/remote/${Uri.encode(code)}/poll").get().build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null
                 else JSONObject(response.body?.string().orEmpty()).optString("url").takeIf { it.isNotBlank() }
