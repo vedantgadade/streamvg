@@ -262,7 +262,7 @@ const resolveTeraExternal=async target=>{
   if(page.ok){
    if(page.url&&page.url!==target)candidates.push(page.url);
    const html=(await page.text()).slice(0,1000000);
-   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\\s*=\\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\\s*=\\s*["']([^"']+)["']/gi)){
+   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\s*=\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\\s*=\\s*["']([^"']+)["']/gi)){
     try{candidates.push(new URL(m[1],page.url).href)}catch{}
    }
   }
