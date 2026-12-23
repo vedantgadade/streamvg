@@ -164,7 +164,7 @@ export default function App(){
     const activeIdx=Math.max(0,activeTrackRef.current),standbyIdx=audioTracksRef.current.length>=2?(standbyTrackRef.current>=0?standbyTrackRef.current:(activeIdx===0?1:0)):-1;
     const active=getActiveAudio(),standby=standbyIdx>=0?getStandbyAudio():null,token=remoteMediaRef.current?.token;
     if(!active){audioSeekBusyRef.current=false;return}
-    const pair=Boolean(token&&standby&&standbyIdx!==activeIdx),wasPlaying=!v.paused&&!v.ended;
+    const pair=Boolean(token&&standby&&standbyIdx!==activeIdx),wasPlaying=!v.paused&&!v.ended;if(standby)standbyReadyRef.current=false;
     let target=Math.min(getDurationCap(),Math.max(0,seekTime+(wasPlaying?Math.max(.55,Math.min(2.2,relayLeadRef.current)):0)));
     let singleUrl='';
     let startedAt=performance.now(),lateRetried=false,startedSynced=false,raf=0,attemptListeners=[];
@@ -173,7 +173,7 @@ export default function App(){
     const cleanup=()=>cleanupAttempt();cleanupListeners=cleanup;
     const startSynced=()=>{
      if(disposed||version!==seekVersion||startedSynced)return;
-     startedSynced=true;cleanupAttempt();audioOffsetRef.current=target;
+     startedSynced=true;audioOffsetRef.current=target;
      if(standbyReadyRef.current)standbyOffsetRef.current=target;
      active.playbackRate=v.playbackRate;active.volume=mutedRef.current?0:volumeRef.current;active.muted=mutedRef.current;v.muted=true;
      if(!v.paused)active.play().catch(e=>{if(e?.name!=='AbortError')console.warn('[StreamVG][audio] Relay play skipped',e)});
