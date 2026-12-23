@@ -53,9 +53,12 @@ const logAudioRouteRequest=(req)=>console.log('[AUDIO ROUTE REQUEST]',{method:re
 const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
- const headerText=ffmpegHeaderArg(headers);const args=['-v','error','-rw_timeout','30000000','-probesize','100M','-analyzeduration','100M'];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout:90000,maxBuffer:20*1024*1024});
- const data=JSON.parse(stdout||'{}');
- return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{}};
+ const headerText=ffmpegHeaderArg(headers);
+ const runProbe=async(probesize,analyzeduration,timeout)=>{const args=['-v','error','-rw_timeout','15000000','-probesize',probesize,'-analyzeduration',analyzeduration];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout,maxBuffer:20*1024*1024});const data=JSON.parse(stdout||'{}');return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{}}};
+ let probe=await runProbe('1M','1000000',20000);
+ const hasVideo=probe.streams.some(x=>x.codec_type==='video'),hasAudio=probe.streams.some(x=>x.codec_type==='audio');
+ if(!hasVideo||!hasAudio)probe=await runProbe('20M','20000000',60000);
+ return probe;
 };
 app.post('/api/remote-media-session',async(req,res)=>{
  logAudioRouteRequest(req);
@@ -86,10 +89,10 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const stream=audio[track];
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts'];
- if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','1M','-analyzeduration','1000000');else ffArgs.push('-probesize','5M','-analyzeduration','5000000');
+ if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','512k','-analyzeduration','500000');else ffArgs.push('-probesize','5M','-analyzeduration','5000000');
  const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);
  if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
- ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
+ ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-flags','+low_delay','-max_delay','0','-aac_coder','fast','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
@@ -117,7 +120,7 @@ app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  if(headerText)ffArgs.push('-headers',headerText);
  if(start>0)ffArgs.push('-ss',start.toFixed(3));
  const durRaw=Number(req.query.duration??0),dur=Number.isFinite(durRaw)&&durRaw>0?Math.min(durRaw,600):0;
- ffArgs.push('-i',item.url);if(dur>0)ffArgs.push('-t',dur.toFixed(3));
+ ffArgs.push('-i',item.url);if(dur>0){if(start>0)ffArgs.push('-to',(start+dur).toFixed(3));else ffArgs.push('-t',dur.toFixed(3));}
  ffArgs.push('-map','0:'+String(stream.index),'-vn','-an','-dn','-c:s','webvtt','-f','webvtt','-flush_packets','1','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  let started=false,pending='',stderrBuf='',sentHeader=false;
