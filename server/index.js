@@ -84,18 +84,23 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
  const stream=audio[track];
  const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
- const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5'];
- const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
+ const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+discardcorrupt+genpts'];
+ const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);
+ const preseek=start>2?start-2:0,fine=start-preseek;
+ if(preseek>0)ffArgs.push('-ss',preseek.toFixed(3));
+ ffArgs.push('-i',item.url);
+ if(fine>0)ffArgs.push('-ss',fine.toFixed(3));
+ ffArgs.push('-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-f','adts','pipe:1');
  console.log('[FFMPEG ARGS]',ffArgs);
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
  ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));
  ff.on('error',err=>{console.error('[FFMPEG SPAWN ERROR]',err.stack||err);if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));
+ res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.setHeader('X-Accel-Buffering','no');
  res.flushHeaders();ff.stdout.pipe(res);
  const stopFfmpeg=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stopFfmpeg);res.once('close',()=>{if(!res.writableEnded)stopFfmpeg()});
 });
-app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
+app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  remoteCors(req,res);
  const item=remoteMediaGet(req.params.token);
  if(!item)return res.status(410).send('Remote media session expired.');
@@ -104,13 +109,36 @@ app.get('/api/remote-subtitle/:token/:track',async(req,res)=>{
  const stream=subs[track],codec=String(stream.codec_name||'').toLowerCase();
  const textCodecs=new Set(['subrip','ass','ssa','mov_text','webvtt','text','ttml','srt']);
  if(!textCodecs.has(codec))return res.status(415).send('This subtitle is image-based and cannot be shown as text.');
- try{
-  const headerText=ffmpegHeaderArg(item.headers);const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000'];if(headerText)args.push('-headers',headerText);args.push('-i',item.url,'-map','0:'+String(stream.index),'-c:s','webvtt','-f','webvtt','pipe:1');const{stdout}=await execFileAsync('ffmpeg',args,{timeout:120000,maxBuffer:12*1024*1024,encoding:'buffer'});
-  res.status(200);res.setHeader('Content-Type','text/vtt; charset=utf-8');res.setHeader('Cache-Control','no-store');res.send(stdout);
- }catch(err){
-  console.error(JSON.stringify({event:'remote-subtitle-error',token:req.params.token,track,codec,error:String(err?.message||err).slice(0,1200)}));
-  res.status(422).send('Could not convert this subtitle track.');
- }
+ const startRaw=Number(req.query.start??0);
+ const start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
+ const headerText=ffmpegHeaderArg(item.headers);
+ const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','30000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+discardcorrupt+genpts','-err_detect','ignore_err','-probesize','100M','-analyzeduration','100M'];
+ if(start>0)ffArgs.push('-copyts');
+ if(headerText)ffArgs.push('-headers',headerText);
+ if(start>0)ffArgs.push('-ss',start.toFixed(3));
+ ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-an','-dn','-c:s','webvtt','-f','webvtt','-flush_packets','1','pipe:1');
+ const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
+ let started=false,pending='',stderrBuf='',sentHeader=false;
+ const keepalive=setInterval(()=>{if(sentHeader&&pending===''&&!res.writableEnded)res.write('NOTE keepalive\n\n')},15000);
+ const cleanup=()=>clearInterval(keepalive);
+ const stop=()=>{cleanup();if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};
+ const flushComplete=()=>{const boundary=pending.lastIndexOf('\n\n');if(boundary<0)return;const ready=pending.slice(0,boundary+2);pending=pending.slice(boundary+2);if(ready){if(ready.includes('WEBVTT'))sentHeader=true;res.write(ready)}};
+ ff.stdout.on('data',chunk=>{
+  if(!started){started=true;res.status(200);res.setHeader('Content-Type','text/vtt; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.flushHeaders()}
+  pending+=chunk.toString('utf8').replace(/\r\n/g,'\n');flushComplete();
+ });
+ ff.stderr.on('data',chunk=>{const value=chunk.toString();stderrBuf=(stderrBuf+value).slice(-4000);for(const line of value.split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG SUB]',trimmed)}});
+ ff.on('error',err=>{console.error('[FFMPEG SUB] spawn error',err.stack||err);stop();if(!res.headersSent)res.status(502).send('Could not start subtitle conversion.');else if(!res.writableEnded)res.destroy(err)});
+ ff.on('close',code=>{
+  cleanup();
+  if(!started){
+   console.error(JSON.stringify({event:'remote-subtitle-error',token:req.params.token,track,codec,code,stderr:stderrBuf.slice(-1200)}));
+   if(!res.headersSent){let message='Could not convert this subtitle track.';if(/403|forbidden/i.test(stderrBuf))message='Source link expired or denied subtitle access (403).';else if(/matches no streams/i.test(stderrBuf))message='Subtitle stream index was not found in the file.';else if(/timed out|timeout/i.test(stderrBuf))message='Timed out reading subtitles from the source URL.';res.status(422).send(message)}
+   return;
+  }
+  if(pending){res.write(pending);pending=''}if(!res.writableEnded)res.end();
+ });
+ req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
 });
 
 const localMediaStore=new Map();
@@ -234,7 +262,7 @@ const resolveTeraExternal=async target=>{
   if(page.ok){
    if(page.url&&page.url!==target)candidates.push(page.url);
    const html=(await page.text()).slice(0,1000000);
-   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\\s*=\\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\\s*=\\s*["']([^"']+)["']/gi)){
+   for(const m of html.matchAll(/<(?:link|meta)[^>]+(?:rel|property)\s*=\s*["'](?:canonical|og:url)["'][^>]+(?:href|content)\s*=\s*["']([^"']+)["']/gi)){
     try{candidates.push(new URL(m[1],page.url).href)}catch{}
    }
   }
