@@ -224,7 +224,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 
 
 /* Minimal dark-cinema player overlay */
-.videoWrap{position:relative;isolation:isolate;background:#000}
+.videoWrap{position:relative;background:#000}
 .videoWrap video.svVideoFit{width:100%;height:100%;object-fit:contain}
 .videoWrap video.svFit-fit{object-fit:contain;transform:none}
 .videoWrap video.svFit-fill{object-fit:cover;transform:none}
