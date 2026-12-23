@@ -322,7 +322,7 @@ class PlayerActivity : AppCompatActivity() {
    "SUBTITLES" -> subtitleTracks().size.toString() + " subtitle track(s) available"
    else -> ""
   }
-  binding.popoverBody.post { binding.popoverBody.getChildAt(0)?.requestFocus() }
+  focusFirstPopoverRow()
   updateCenterPlay()
  }
 
@@ -362,8 +362,8 @@ class PlayerActivity : AppCompatActivity() {
   addSection("PLAYBACK")
   addSettingRow("Quality", qualityReadout()) {}
   addSettingRow("Playback speed", currentSpeed.toString() + "x  ›") { subView = "SPEED"; renderPopover() }
-  addSettingRow("Audio track", activeAudioName() + "  ›") { openPopover = "AUDIO TRACK"; subView = ""; renderPopover() }
-  addSettingRow("Subtitles", activeSubtitleName() + "  ›") { openPopover = "SUBTITLES"; subView = ""; renderPopover() }
+  addSettingRow("Audio track", activeAudioName() + "  ›") { returnFocusId = R.id.audioButton; openPopover = "AUDIO TRACK"; subView = ""; renderPopover() }
+  addSettingRow("Subtitles", activeSubtitleName() + "  ›") { returnFocusId = R.id.subtitleButton; openPopover = "SUBTITLES"; subView = ""; renderPopover() }
   addSettingRow("Aspect", aspectLabel() + "  ›") { subView = "ASPECT"; renderPopover() }
   addSettingRow("Lip sync", (mediaPlayer.audioDelay / 1000L).toString() + "ms  ›") { subView = "LIP_SYNC"; renderPopover() }
   addSection("ENHANCEMENTS")
@@ -520,6 +520,16 @@ class PlayerActivity : AppCompatActivity() {
   controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
  }
 
+ private fun focusFirstPopoverRow() {
+  for (index in 0 until binding.popoverBody.childCount) {
+   val child = binding.popoverBody.getChildAt(index)
+   if (child.isFocusable) { child.requestFocus(); return }
+  }
+ }
+ override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+  if (event.actionMasked == MotionEvent.ACTION_DOWN && controlsVisible && openPopover.isEmpty()) scheduleAutoHide()
+  return super.dispatchTouchEvent(event)
+ }
  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
   if (event.action == KeyEvent.ACTION_DOWN) {
    if (event.keyCode == KeyEvent.KEYCODE_BACK) { handleBack(); return true }
