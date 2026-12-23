@@ -1,39 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/mainScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#07090F" android:fillViewport="true">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-   <TextView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_focus_pill" android:gravity="center" android:text="SV" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold"/>
-   <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="StreamVG" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:letterSpacing="0.12" android:text="4K NATIVE CINEMA  •  PHONE &amp; TV" android:textColor="#8E95A9" android:textSize="10sp"/>
-   </LinearLayout>
-  </LinearLayout>
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:background="@drawable/bg_focus_card" android:orientation="vertical" android:padding="16dp">
-   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Play a video" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
-   <EditText android:id="@+id/urlInput" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:background="@drawable/bg_focus_card" android:hint="Paste a video URL or webpage link" android:imeOptions="actionGo" android:inputType="textUri" android:maxLines="1" android:paddingHorizontal="14dp" android:selectAllOnFocus="true" android:textColor="#FFFFFF" android:textColorHint="#81899B" android:textSize="14sp"/>
-   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
-    <Button android:id="@+id/pastePlayButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1.2" android:background="@drawable/bg_focus_pill" android:focusable="true" android:text="Paste &amp; Play" android:textAllCaps="false" android:textColor="#FFFFFF"/>
-    <Button android:id="@+id/playButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="0.8" android:background="@drawable/bg_focus_pill" android:focusable="true" android:text="Play" android:textAllCaps="false" android:textColor="#FFFFFF"/>
-    <Button android:id="@+id/localFileButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/bg_focus_pill" android:focusable="true" android:text="Local File" android:textAllCaps="false" android:textColor="#FFFFFF"/>
-   </LinearLayout>
-   <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#A8AEC0" android:textSize="12sp"/>
-  </LinearLayout>
-  <LinearLayout android:id="@+id/sectionsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
-   <LinearLayout android:id="@+id/remoteCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_focus_card" android:gravity="center_horizontal" android:orientation="vertical" android:padding="16dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="PHONE REMOTE" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Scan to send a video from your phone" android:textColor="#9299AA" android:textSize="12sp"/>
-    <ImageView android:id="@+id/qrImage" android:layout_width="190dp" android:layout_height="190dp" android:layout_marginTop="14dp" android:background="#FFFFFF" android:contentDescription="StreamVG phone remote QR code" android:padding="8dp" android:scaleType="fitCenter"/>
-    <TextView android:id="@+id/remoteCodeText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="Connecting to remote..." android:textColor="#AEB4C5" android:textSize="12sp"/>
-    <Button android:id="@+id/refreshQrButton" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_focus_pill" android:focusable="true" android:text="Refresh QR" android:textAllCaps="false" android:textColor="#FFFFFF"/>
-   </LinearLayout>
-   <LinearLayout android:id="@+id/recentCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_focus_card" android:orientation="vertical" android:padding="16dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Continue watching" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold"/>
-     <Button android:id="@+id/clearHistoryButton" android:layout_width="wrap_content" android:layout_height="38dp" android:background="@drawable/bg_focus_pill" android:focusable="true" android:minWidth="56dp" android:text="Clear" android:textAllCaps="false" android:textColor="#C4C8D4" android:textSize="12sp"/>
-    </LinearLayout>
-    <TextView android:id="@+id/emptyHistoryText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Your recent videos will appear here." android:textColor="#858DA0" android:textSize="13sp"/>
-    <LinearLayout android:id="@+id/historyList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-   </LinearLayout>
-  </LinearLayout>
- </LinearLayout>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/mainScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_streamvg_app" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="22dp" android:paddingTop="22dp" android:paddingEnd="22dp" android:paddingBottom="28dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_sv_badge" android:gravity="center" android:text="SV" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="11dp" android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="StreamVG" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:letterSpacing="0.09" android:text="PLAY  •  ANALYZE  •  EXPERIENCE" android:textColor="#8E99AE" android:textSize="10sp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="wrap_content" android:layout_height="30dp" android:background="@drawable/bg_live_pill" android:gravity="center" android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="10dp">
+<View android:layout_width="6dp" android:layout_height="6dp" android:background="#37F59B"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="LIVE ENGINE READY" android:textColor="#D8E4E6" android:textSize="9sp" android:textStyle="bold"/>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:background="@drawable/bg_panel_card" android:orientation="vertical" android:padding="18dp">
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal"><View android:layout_width="6dp" android:layout_height="6dp" android:background="#22D3EE"/><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:letterSpacing="0.12" android:text="THE WEB'S CINEMA" android:textColor="#22D3EE" android:textSize="10sp" android:textStyle="bold"/></LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Turn any URL into a cinema." android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+<EditText android:id="@+id/urlInput" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="17dp" android:background="@drawable/bg_input_field" android:hint="Paste any video URL — direct MKV, MP4, HLS, DASH or TeraBox" android:imeOptions="actionGo" android:inputType="textUri" android:maxLines="1" android:paddingStart="14dp" android:paddingEnd="14dp" android:selectAllOnFocus="true" android:textColor="#FFFFFF" android:textColorHint="#778196" android:textSize="13sp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
+<Button android:id="@+id/playButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="0.82" android:background="@drawable/bg_primary_btn" android:focusable="true" android:minWidth="0dp" android:text="Play" android:textAllCaps="false" android:textColor="#FFFFFF" android:textStyle="bold"/>
+<Button android:id="@+id/pastePlayButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1.25" android:background="@drawable/bg_secondary_btn" android:focusable="true" android:minWidth="0dp" android:text="Paste &amp; Play" android:textAllCaps="false" android:textColor="#FFFFFF"/>
+<Button android:id="@+id/localFileButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="0.8" android:background="@drawable/bg_secondary_btn" android:focusable="true" android:minWidth="0dp" android:text="Local" android:textAllCaps="false" android:textColor="#FFFFFF"/>
+</LinearLayout>
+<TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#A8AEC0" android:textSize="12sp"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/sectionsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
+<LinearLayout android:id="@+id/remoteCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_panel_card" android:gravity="center_horizontal" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:letterSpacing="0.12" android:text="STREAMVG PHONE REMOTE" android:textColor="#22D3EE" android:textSize="10sp" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Phone Remote" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
+<ImageView android:id="@+id/qrImage" android:layout_width="176dp" android:layout_height="176dp" android:layout_marginTop="14dp" android:background="#FFFFFF" android:contentDescription="StreamVG phone remote QR code" android:padding="8dp" android:scaleType="fitCenter"/>
+<TextView android:id="@+id/remoteCodeText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="Connecting to remote..." android:textColor="#AEB4C5" android:textSize="12sp"/>
+<Button android:id="@+id/refreshQrButton" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginTop="9dp" android:background="@drawable/bg_secondary_btn" android:focusable="true" android:text="Refresh QR" android:textAllCaps="false" android:textColor="#FFFFFF"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/recentCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_panel_card" android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Recent Streams" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold"/>
+<Button android:id="@+id/clearHistoryButton" android:layout_width="wrap_content" android:layout_height="36dp" android:background="@drawable/bg_secondary_btn" android:focusable="true" android:minWidth="54dp" android:text="Clear" android:textAllCaps="false" android:textColor="#C4C8D4" android:textSize="12sp"/>
+</LinearLayout>
+<TextView android:id="@+id/emptyHistoryText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Your recent videos will appear here." android:textColor="#858DA0" android:textSize="13sp"/>
+<LinearLayout android:id="@+id/historyList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
 </ScrollView>
