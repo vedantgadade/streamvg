@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.streamvg.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.streamvg.app"
