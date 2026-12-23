@@ -390,6 +390,16 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
   const u=new URL(target);
   if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).json({error:'URL not allowed'});
   if(isTeraHost(u.hostname)){const tera=await resolveTeraExternal(target);if(tera?.url){const token=relay(tera.url,tera.headers);return res.json({...tera,url:API_PUBLIC+'/api/stream/'+token,originalUrl:tera.url,source:tera.source+'-relay'})}}
+  try{
+   const head=await fetch(u,{method:'HEAD',redirect:'follow',headers:{'user-agent':'Mozilla/5.0 StreamVG Resolver'},signal:AbortSignal.timeout(3000)});
+   const finalUrl=head.url||u.href,final=new URL(finalUrl);
+   if(await blockedHost(final.hostname))return res.status(400).json({error:'Redirect target not allowed'});
+   const type=(head.headers.get('content-type')||'').toLowerCase(),disposition=head.headers.get('content-disposition')||'';
+   const mediaFilename=/filename\\*?=[^;]*\\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:["';]|$)/i.test(disposition);
+   const mediaPath=/\\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:[?#]|$)/i.test(final.pathname);
+   const mediaType=type.startsWith('video/')||type.startsWith('audio/')||type.includes('mpegurl')||type.includes('dash')||type.includes('matroska')||(type.includes('octet-stream')&&(mediaFilename||mediaPath));
+   if((head.status===200||head.status===206)&&mediaType)return res.json({kind:'media',url:finalUrl,contentType:type});
+  }catch{}
   const extracted=await runUniversalExtractor(target);
   if(extracted?.url){const token=relay(extracted.url,extracted.headers);return res.json({...extracted,url:API_PUBLIC+'/api/stream/'+token,originalUrl:extracted.url,source:extracted.source+'-relay'})}
   const r=await fetch(u,{redirect:'follow',headers:{'user-agent':'Mozilla/5.0 StreamVG Resolver','accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}});
