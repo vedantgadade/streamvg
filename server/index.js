@@ -124,11 +124,37 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
    args.push('-i',item.url,'-map','0:'+String(audio[t0].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t0].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1','-map','0:'+String(audio[t1].index),'-vn','-sn','-dn','-af',audioFilterFor(audio[t1].channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:3');
    const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe','pipe']});
    group={ff,slots:new Map(),activeClients:0,attachTimer:null,timerElapsed:false,visited:new Set(),closed:false};
-   const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
+   const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);for(const slot of group.slots.values())clearTimeout(slot.drainTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
    group.maybeKill=()=>{if(group.activeClients===0&&(group.timerElapsed||group.visited.size===2)){if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL');cleanup()}};
    for(const [idx,pipe] of [[t0,ff.stdout],[t1,ff.stdio[3]]]){
-    const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false,draining:false};group.slots.set(idx,slot);
-    pipe.on('data',chunk=>{if(slot.res&&!slot.res.writableEnded){if(slot.draining)return;if(!slot.res.write(chunk)){slot.draining=true;slot.res.once('drain',()=>{slot.draining=false})}}else if(!slot.discarded){slot.buffer.push(chunk);slot.bufferedBytes+=chunk.length;if(slot.bufferedBytes>512*1024){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}}});
+    const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false,draining:false,drainTimer:null};group.slots.set(idx,slot);
+    pipe.on('data',chunk=>{
+     if(slot.res&&!slot.res.writableEnded){
+      const response=slot.res;
+      if(!response.write(chunk)){
+       slot.draining=true;
+       pipe.pause();
+       response.once('drain',()=>{
+        if(slot.res===response){
+         clearTimeout(slot.drainTimer);slot.drainTimer=null;slot.draining=false;pipe.resume();
+        }
+       });
+       if(idx===t1){
+        clearTimeout(slot.drainTimer);
+        slot.drainTimer=setTimeout(()=>{
+         if(slot.res===response&&slot.draining){
+          try{response.end()}catch{}
+          slot.res=null;slot.discarded=true;slot.draining=false;slot.drainTimer=null;
+          pipe.resume();
+         }
+        },2500);
+       }
+      }
+     }else if(!slot.discarded){
+      slot.buffer.push(chunk);slot.bufferedBytes+=chunk.length;
+      if(slot.bufferedBytes>512*1024){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}
+     }
+    });
     pipe.on('end',()=>{slot.ended=true;if(slot.res&&!slot.res.writableEnded)slot.res.end()});
    }
    ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG MUX]',v)}});
@@ -141,7 +167,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
   if(slot.res&&!slot.res.writableEnded)slot.res.end();
   sendHeaders();slot.res=res;slot.draining=false;group.visited.add(track);group.activeClients++;
   for(const chunk of slot.buffer)if(!res.writableEnded)res.write(chunk);slot.buffer=[];slot.bufferedBytes=0;slot.discarded=false;if(slot.ended)res.end();
-  let detached=false;const detach=()=>{if(detached)return;detached=true;if(slot.res===res)slot.res=null;slot.discarded=true;group.activeClients=Math.max(0,group.activeClients-1);group.maybeKill()};
+  let detached=false;const detach=()=>{if(detached)return;detached=true;clearTimeout(slot.drainTimer);slot.drainTimer=null;if(slot.res===res)slot.res=null;slot.discarded=true;group.activeClients=Math.max(0,group.activeClients-1);group.maybeKill()};
   req.once('aborted',detach);res.once('close',detach);return;
  }
  const stream=audio[track],ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
