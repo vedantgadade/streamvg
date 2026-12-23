@@ -9,7 +9,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  volume=1,muted=false,setPlayerVolume,cinema,setCinema,theater,setTheater,fullscreenTheatre,screenshot,
  onControlsVisibilityChange,videoFit,setVideoFit
 }){
- const wrapRef=useRef(null),barRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
+ const wrapRef=useRef(null),scrubBarRef=useRef(null),playedRef=useRef(null),bufferRef=useRef(null),thumbRef=useRef(null),clockRef=useRef(null),tipRef=useRef(null),tipTimeRef=useRef(null),tipChapterRef=useRef(null);
  const dragRef=useRef(false),scrubRef=useRef(0),clickTimer=useRef(null),hideTimer=useRef(null),lastPointer=useRef(0),visibleRef=useRef(true);
  const [visible,setVisible]=useState(true),[popover,setPopover]=useState(''),[hovering,setHovering]=useState(false),[volumeOpen,setVolumeOpen]=useState(false),[hoverTime,setHoverTime]=useState(0),[chapterTitle,setChapterTitle]=useState('');
  const [fitHud,setFitHud]=useState('');
@@ -22,9 +22,9 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>paint(v),play=()=>{paint(v);scheduleHide()},pause=()=>{paint(v,true);updateVisibility(true)},seek=()=>paint(v,true);['timeupdate','progress','loadedmetadata','durationchange','seeked','play','pause'].forEach(e=>v.addEventListener(e,tick));v.addEventListener('play',play);v.addEventListener('pause',pause);paint(v,true);return()=>{['timeupdate','progress','loadedmetadata','durationchange','seeked','play','pause'].forEach(e=>v.removeEventListener(e,tick));v.removeEventListener('play',play);v.removeEventListener('pause',pause)}},[videoRef,scheduleHide,updateVisibility]);
  useEffect(()=>{scheduleHide();return()=>clearTimeout(hideTimer.current)},[scheduleHide,visible]);
  useEffect(()=>()=>{clearTimeout(clickTimer.current);clearTimeout(hideTimer.current)},[]);
- const getScrubTime=e=>{const r=barRef.current?.getBoundingClientRect(),v=videoRef.current;if(!r||!v)return 0;return clamp((e.clientX-r.left)/r.width,0,1)*(Number.isFinite(v.duration)?v.duration:0)};
- const preview=(e,t)=>{const r=barRef.current?.getBoundingClientRect();if(!r)return;const p=clamp((e.clientX-r.left)/r.width,0,1);if(tipRef.current){tipRef.current.style.left=(p*100)+'%';tipRef.current.style.display='block'}const ch=currentChapter(t);if(tipTimeRef.current)tipTimeRef.current.textContent=clock(t);if(tipChapterRef.current){tipChapterRef.current.textContent=ch?.title||'';tipChapterRef.current.style.display=ch?'inline':'none'}};
- const beginScrub=e=>{if(e.button!==0)return;e.preventDefault();dragRef.current=true;scrubRef.current=getScrubTime(e);paintPreview(scrubRef.current);preview(e,scrubRef.current);try{barRef.current?.setPointerCapture(e.pointerId)}catch{}};
+ const getScrubTime=e=>{const r=scrubBarRef.current?.getBoundingClientRect(),v=videoRef.current;if(!r||!v)return 0;return clamp((e.clientX-r.left)/r.width,0,1)*(Number.isFinite(v.duration)?v.duration:0)};
+ const preview=(e,t)=>{const r=scrubBarRef.current?.getBoundingClientRect();if(!r)return;const p=clamp((e.clientX-r.left)/r.width,0,1);if(tipRef.current){tipRef.current.style.left=(p*100)+'%';tipRef.current.style.display='block'}const ch=currentChapter(t);if(tipTimeRef.current)tipTimeRef.current.textContent=clock(t);if(tipChapterRef.current){tipChapterRef.current.textContent=ch?.title||'';tipChapterRef.current.style.display=ch?'inline':'none'}};
+ const beginScrub=e=>{if(e.button!==0)return;e.preventDefault();dragRef.current=true;scrubRef.current=getScrubTime(e);paintPreview(scrubRef.current);preview(e,scrubRef.current);try{scrubBarRef.current?.setPointerCapture(e.pointerId)}catch{}};
  const paintPreview=t=>{const v=videoRef.current,d=Number.isFinite(v?.duration)?v.duration:0,p=d?t/d*100:0;if(playedRef.current)playedRef.current.style.width=p+'%';if(thumbRef.current)thumbRef.current.style.left=p+'%'};
  const moveScrub=e=>{const t=getScrubTime(e);setHoverTime(t);setChapterTitle(currentChapter(t)?.title||'');preview(e,t);if(dragRef.current){scrubRef.current=t;paintPreview(t)}};
  const finishScrub=e=>{if(!dragRef.current)return;dragRef.current=false;const t=getScrubTime(e);scrubRef.current=t;if(videoRef.current)videoRef.current.currentTime=t;paint(videoRef.current,true);if(tipRef.current)tipRef.current.style.display='none'};
@@ -39,11 +39,11 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const stop=e=>e.stopPropagation();
  return <div ref={wrapRef} className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={e=>{show();if(e.target.closest('.svScrub'))moveScrub(e)}} onPointerLeave={()=>{setHovering(false);if(tipRef.current)tipRef.current.style.display='none';scheduleHide()}} onClick={onSurfaceClick} onDoubleClick={onDoubleClick}>
   {fitHud&&<div className="svFitHud">{fitHud}</div>}
-  <div className="svScrub" ref={barRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={finishScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
+  <div className="svScrub" ref={scrubBarRef} onPointerDown={beginScrub} onPointerMove={moveScrub} onPointerUp={finishScrub} onPointerCancel={finishScrub} onPointerLeave={()=>{if(!dragRef.current&&tipRef.current)tipRef.current.style.display='none'}}>
    <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map(c=><i key={c.id} className="svChapterTick" style={{left:(Number.isFinite(durationRef.current)&&durationRef.current?c.start/durationRef.current*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/>
    <div className="svScrubTip" ref={tipRef}><b ref={tipTimeRef}>0:00</b><span ref={tipChapterRef}/></div>
   </div>
-  <div className="svBar" ref={barRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
+  <div className="svBar" ref={scrubBarRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
    <div className="svBarLeft">
     <button title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}>{videoRef.current?.paused?'▶':'Ⅱ'}</button>
     <button title="Back 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}>−10</button><button title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}>+10</button>
