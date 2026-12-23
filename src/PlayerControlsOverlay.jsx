@@ -43,7 +43,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
    <div className="svScrubBase"/><div className="svScrubBuffer" ref={bufferRef}/><div className="svScrubPlayed" ref={playedRef}/>{chapters.map(c=><i key={c.id} className="svChapterTick" style={{left:(duration>0?c.start/duration*100:0)+'%'}}/>)}<i className="svScrubThumb" ref={thumbRef}/>
    <div className="svScrubTip" ref={tipRef}><b ref={tipTimeRef}>0:00</b><span ref={tipChapterRef}/></div>
   </div>
-  <div className="svBar" ref={scrubBarRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
+  <div className="svBar" ref={barRef} onPointerDown={stop} onMouseEnter={()=>{setHovering(true);updateVisibility(true)}} onMouseLeave={()=>{setHovering(false);scheduleHide()}}>
    <div className="svBarLeft">
     <button title="Play / Pause" onClick={()=>{const v=videoRef.current;if(v?.paused)v.play().catch(()=>{});else v?.pause()}}>{videoRef.current?.paused?'▶':'Ⅱ'}</button>
     <button title="Back 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,v.currentTime-10)}}>−10</button><button title="Forward 10 seconds" onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.min(v.duration||Infinity,v.currentTime+10)}}>+10</button>
