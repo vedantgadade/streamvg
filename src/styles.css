@@ -1,4 +1,4 @@
-:root{font-family:Inter,system-ui,Arial,sans-serif;background:#090b10;color:#e8edf5}*{box-sizing:border-box}body{margin:0}.app{min-height:100vh;background:radial-gradient(circle at 50% -20%,#17223a 0,#090b10 42%)}header{height:72px;border-bottom:1px solid #222938;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1180px)/2))}.brand{display:flex;gap:11px;align-items:center}.brand>span{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#2675ff;font-weight:900}.brand b{display:block;font-size:19px}.brand small{color:#8792a7}.icon,.mini{background:#151a24;border:1px solid #2b3241;color:#dce4f2;border-radius:9px;padding:8px;display:grid;place-items:center}.hero,main{max-width:1180px;margin:auto}.hero{padding:52px 18px 25px}.hero h1{font-size:42px;margin:0 0 8px}.hero p{color:#9da8bb;margin:0 0 25px}.inputRow{display:flex;gap:9px}.inputRow input{flex:1;background:#10141c;border:1px solid #303849;color:white;border-radius:10px;padding:14px;font-size:15px}.primary,.secondary,button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer;color:#eaf1ff;display:inline-flex;align-items:center;gap:7px;font-weight:650}.primary{background:#2675ff}.secondary{background:#1b202b;border:1px solid #303849}.toggle{display:flex;align-items:center;gap:8px;color:#9ba7b9;margin-top:12px;font-size:13px}.toggle input{accent-color:#2675ff}.playerCard,.panel{background:#10141c;border:1px solid #252d3b;border-radius:14px;overflow:hidden}.videoWrap{background:#000;aspect-ratio:16/9;display:grid;place-items:center}.videoWrap video{width:100%;height:100%;object-fit:contain}.controls{display:flex;gap:9px;align-items:center;padding:10px;background:#141924}.controls button{background:#202735;padding:8px}.controls span{font-size:12px;color:#9ba7b9;white-space:nowrap}.seek{flex:1;accent-color:#2675ff}.controls select,.panel select{background:#171d28;border:1px solid #303849;color:#e7edf7;padding:8px;border-radius:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.panel{padding:17px}.panelHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.panel h2{font-size:16px;margin:0;display:flex;align-items:center;gap:7px}.panelHead span{font-size:12px;color:#7f8ba0}.panel>select{width:100%}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tools button{background:#1a202b;border:1px solid #2d3544;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{background:#151b26;padding:12px;border-radius:10px}.stats b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stats small{color:#7f8ba0}.wide{margin-top:14px}.tabs{display:flex;gap:4px;border-bottom:1px solid #272e3b;margin:-17px -17px 15px;padding:8px}.tabs button{background:transparent;color:#8f9bb0}.tabs .active{background:#202735;color:#fff}.shareBox{display:flex;gap:8px}.shareBox input{flex:1;background:#0b0e14;color:#aeb9ca;border:1px solid #2a3240;padding:11px;border-radius:8px}.shareBox button{background:#2675ff}.wide pre{background:#0b0e14;padding:15px;border-radius:8px;overflow:auto;color:#a9c7ff}.history{display:grid;gap:8px}.historyItem{display:block;text-align:left;background:#151b26;border:1px solid #252d3b}.historyItem b,.historyItem small{display:block}.historyItem small{color:#8490a5;overflow:hidden;text-overflow:ellipsis}.danger{background:#3a1b21;margin-top:5px}.resume{margin-top:12px;padding:12px;border:1px solid #324b76;background:#111d31;border-radius:10px;color:#b9c8df}.resume button{background:#2675ff;margin-left:7px}.info{display:flex;gap:12px;margin:18px 0;color:#93a0b4;padding:15px;border:1px solid #222b38;border-radius:12px}.info p{margin:5px 0 0;font-size:13px;line-height:1.5}footer{text-align:center;color:#687387;font-size:12px;padding:25px}svg{width:17px;height:17px}@media(max-width:760px){.hero h1{font-size:30px}.inputRow{flex-wrap:wrap}.inputRow input{flex-basis:100%}.grid{grid-template-columns:1fr}.controls{flex-wrap:wrap}.seek{order:3;flex-basis:100%}.stats{grid-template-columns:repeat(2,1fr)}}.theater{max-width:none;border-radius:0}.theater .videoWrap{aspect-ratio:21/9}.codeTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.codeTabs button{background:#151b26;border:1px solid #2b3444;color:#9da9bc}.codeTabs .active{background:#2675ff;color:#fff}.codeActions{display:flex;justify-content:flex-end;margin-bottom:8px}.codeActions button{background:#2675ff}.codeTools pre{margin:0}@media(max-width:760px){.theater .videoWrap{aspect-ratio:16/9}}
+:root{font-family:Inter,system-ui,Arial,sans-serif;background:#090b10;color:#e8edf5}*{box-sizing:border-box}body{margin:0}.app{min-height:100vh;background:radial-gradient(circle at 50% -20%,#17223a 0,#090b10 42%)}header{height:72px;border-bottom:1px solid #222938;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1180px)/2))}.brand{display:flex;gap:11px;align-items:center}.brand>span{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#2675ff;font-weight:900}.brand b{display:block;font-size:19px}.brand small{color:#8792a7}.icon,.mini{background:#151a24;border:1px solid #2b3241;color:#dce4f2;border-radius:9px;padding:8px;display:grid;place-items:center}.hero,main{max-width:1180px;margin:auto}.hero{padding:52px 18px 25px}.hero h1{font-size:42px;margin:0 0 8px}.hero p{color:#9da8bb;margin:0 0 25px}.inputRow{display:flex;gap:9px}.inputRow input{flex:1;background:#10141c;border:1px solid #303849;color:white;border-radius:10px;padding:14px;font-size:15px}.primary,.secondary,button{border:0;border-radius:9px;padding:11px 14px;cursor:pointer;color:#eaf1ff;display:inline-flex;align-items:center;gap:7px;font-weight:650}.primary{background:#2675ff}.secondary{background:#1b202b;border:1px solid #303849}.toggle{display:flex;align-items:center;gap:8px;color:#9ba7b9;margin-top:12px;font-size:13px}.toggle input{accent-color:#2675ff}.playerCard,.panel{background:#10141c;border:1px solid #252d3b;border-radius:14px;overflow:visible}.videoWrap{background:#000;aspect-ratio:16/9;display:grid;place-items:center}.videoWrap video{width:100%;height:100%;object-fit:contain}.controls{display:flex;gap:9px;align-items:center;padding:10px;background:#141924}.controls button{background:#202735;padding:8px}.controls span{font-size:12px;color:#9ba7b9;white-space:nowrap}.seek{flex:1;accent-color:#2675ff}.controls select,.panel select{background:#171d28;border:1px solid #303849;color:#e7edf7;padding:8px;border-radius:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.panel{padding:17px}.panelHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.panel h2{font-size:16px;margin:0;display:flex;align-items:center;gap:7px}.panelHead span{font-size:12px;color:#7f8ba0}.panel>select{width:100%}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tools button{background:#1a202b;border:1px solid #2d3544;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{background:#151b26;padding:12px;border-radius:10px}.stats b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stats small{color:#7f8ba0}.wide{margin-top:14px}.tabs{display:flex;gap:4px;border-bottom:1px solid #272e3b;margin:-17px -17px 15px;padding:8px}.tabs button{background:transparent;color:#8f9bb0}.tabs .active{background:#202735;color:#fff}.shareBox{display:flex;gap:8px}.shareBox input{flex:1;background:#0b0e14;color:#aeb9ca;border:1px solid #2a3240;padding:11px;border-radius:8px}.shareBox button{background:#2675ff}.wide pre{background:#0b0e14;padding:15px;border-radius:8px;overflow:auto;color:#a9c7ff}.history{display:grid;gap:8px}.historyItem{display:block;text-align:left;background:#151b26;border:1px solid #252d3b}.historyItem b,.historyItem small{display:block}.historyItem small{color:#8490a5;overflow:hidden;text-overflow:ellipsis}.danger{background:#3a1b21;margin-top:5px}.resume{margin-top:12px;padding:12px;border:1px solid #324b76;background:#111d31;border-radius:10px;color:#b9c8df}.resume button{background:#2675ff;margin-left:7px}.info{display:flex;gap:12px;margin:18px 0;color:#93a0b4;padding:15px;border:1px solid #222b38;border-radius:12px}.info p{margin:5px 0 0;font-size:13px;line-height:1.5}footer{text-align:center;color:#687387;font-size:12px;padding:25px}svg{width:17px;height:17px}@media(max-width:760px){.hero h1{font-size:30px}.inputRow{flex-wrap:wrap}.inputRow input{flex-basis:100%}.grid{grid-template-columns:1fr}.controls{flex-wrap:wrap}.seek{order:3;flex-basis:100%}.stats{grid-template-columns:repeat(2,1fr)}}.theater{max-width:none;border-radius:0}.theater .videoWrap{aspect-ratio:21/9}.codeTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.codeTabs button{background:#151b26;border:1px solid #2b3444;color:#9da9bc}.codeTabs .active{background:#2675ff;color:#fff}.codeActions{display:flex;justify-content:flex-end;margin-bottom:8px}.codeActions button{background:#2675ff}.codeTools pre{margin:0}@media(max-width:760px){.theater .videoWrap{aspect-ratio:16/9}}
 footer nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}footer a{color:#8ea4ca;text-decoration:none}footer a:hover{text-decoration:underline}.info a{color:#8ea4ca}
 /* StreamVG Gen-Z Cinema UI */
 body{background:#050509;color:#f4f7ff}
@@ -286,14 +286,14 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .vlcSubOverlay{bottom:var(--vlc-sub-bottom,3.5%)}
 .vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 82px)}
 .vlcSubCue{font-size:calc(clamp(18px,3.1cqw,44px)*var(--vlc-sub-scale,1))}
-.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:#000!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center}
+.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:#000!important;overflow:visible!important;display:flex;align-items:center;justify-content:center}
 .playerCard:fullscreen .videoWrap,.playerCard:-webkit-full-screen .videoWrap,.playerCard.isShellFullscreen .videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000}
 .playerCard:fullscreen video,.playerCard:-webkit-full-screen video,.playerCard.isShellFullscreen video{width:100%;height:100%;display:block;outline:none;background:#000}
 .playerCard:fullscreen .svTitle span,.playerCard:-webkit-full-screen .svTitle span,.playerCard.isShellFullscreen .svTitle span{font-size:18px}
 .playerCard:fullscreen .svBottomScrim,.playerCard:-webkit-full-screen .svBottomScrim,.playerCard.isShellFullscreen .svBottomScrim{padding:4px 18px 16px}
 .playerCard:fullscreen .playerTopbar,.playerCard:-webkit-full-screen .playerTopbar,.playerCard.isShellFullscreen .playerTopbar{display:none!important}
 .playerCard:fullscreen:focus,.playerCard:fullscreen:focus-visible,.playerCard:-webkit-full-screen:focus,.playerCard:-webkit-full-screen:focus-visible,.playerCard.isShellFullscreen:focus,.playerCard.isShellFullscreen:focus-visible{outline:none!important}
-.playerCard.theater{position:fixed!important;z-index:50;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important}
+.playerCard.theater{position:fixed!important;z-index:50;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:visible!important;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important}
 .playerCard.theater .videoWrap{position:relative;inset:auto;width:min(86vw,1320px);height:auto;max-height:65vh;aspect-ratio:16/9;margin:0;border:0;border-radius:10px;background:#000;z-index:5;box-shadow:0 0 0 8px rgba(255,255,255,.025),0 0 70px rgba(255,180,100,.12),0 30px 80px rgba(0,0,0,.8)}
 .playerCard.theater .svOverlay{z-index:8}
 .playerCard.theater .theatreAtmosphere{z-index:1}
@@ -455,3 +455,104 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 @keyframes svSpin{to{transform:rotate(360deg)}}
 .svSpin{display:inline-block;width:12px;height:12px;border:2px solid rgba(141,138,255,.3);border-top-color:#8d8aff;border-radius:50%;animation:svSpin .65s linear infinite;flex:0 0 12px}
 .svStatusToast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:24;padding:7px 14px;border-radius:999px;background:rgba(10,12,16,.80);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap}
+
+
+/* Netflix-style unified StreamVG controls. The hardware video plane stays unfiltered and unclipped. */
+.playerCard,.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen,.playerCard.theater{overflow:visible!important;border-radius:0!important}
+.videoWrap,.playerCard .videoWrap,.playerCard.cinemaMode .videoWrap,.playerCard.theater .videoWrap{overflow:visible!important;border-radius:0!important;filter:none!important}
+header{position:relative!important;top:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.svOverlay{color:#fff;overflow:visible;isolation:isolate}
+.svOverlay.svHidden .svTopBar,.svOverlay.svHidden .svCenterControls,.svOverlay.svHidden .svBottomScrim{visibility:hidden;pointer-events:none;opacity:0;transition:opacity .2s ease,visibility 0s linear .2s}
+.svOverlay.svVisible .svTopBar,.svOverlay.svVisible .svBottomScrim{visibility:visible;pointer-events:auto;opacity:1;transition:opacity .2s ease,visibility 0s}
+.svTopBar{position:absolute;z-index:8;top:0;left:0;right:0;min-height:76px;padding:20px 28px 30px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:linear-gradient(180deg,rgba(0,0,0,.82),rgba(0,0,0,0));box-sizing:border-box}
+.svMovieHeading{display:flex;align-items:center;gap:10px;min-width:0}
+.svMovieTitle{font-size:clamp(15px,1.7vw,21px);font-weight:700;letter-spacing:.01em;text-shadow:0 2px 8px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svTopActions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.svTopActions .svIconButton,.svBar .svIconButton{width:36px;height:36px;min-width:36px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.22);color:#fff;display:grid;place-items:center}
+.svTopActions .svIconButton:hover,.svBar .svIconButton:hover{background:rgba(255,255,255,.16)}
+.svQualityBadge{position:static;display:inline-flex;align-items:center;padding:3px 6px;border:1px solid rgba(255,255,255,.24);border-radius:4px;background:rgba(255,255,255,.12);font-size:10px;letter-spacing:.08em}
+.svCenterControls{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:clamp(22px,4vw,56px);opacity:1;visibility:visible;pointer-events:auto}
+.svOverlay.svHidden .svCenterControls{visibility:hidden;pointer-events:none;opacity:0}
+.svTransportButton{position:relative;width:52px;height:52px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff}
+.svTransportButton svg{width:25px;height:25px}
+.svTransportButton small{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);font-size:9px;font-weight:800}
+.svCenterPlay{width:68px;height:68px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;transform:none;transition:transform .12s ease,background .12s ease}
+.svCenterPlay:active{transform:scale(.92)}
+.svCenterPlay>span{display:grid;place-items:center}
+.svCenterPlay svg{width:38px;height:38px}
+.svCenterPlay:hover{background:rgba(255,255,255,.12)}
+.svBottomScrim{padding:0 28px 20px;background:linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.52) 58%,transparent)}
+.svTimelineRow{display:flex;align-items:center;gap:12px;width:100%;min-width:0;margin-bottom:10px}
+.svScrub,.svScrub:hover,.svScrub:active{height:18px!important;min-width:0;flex:1 1 auto;width:auto;margin:0;position:relative;display:flex;align-items:center;touch-action:none}
+.svScrubBase,.svScrubBuffer,.svScrubPlayed{height:3px;transition:none}
+.svScrubBase{background:rgba(255,255,255,.28)}
+.svScrubBuffer{background:rgba(255,255,255,.48)}
+.svScrubPlayed{background:#E50914}
+.svScrubThumb{width:14px;height:14px;background:#E50914;box-shadow:0 0 10px rgba(229,9,20,.65);transform:translate(-50%,-50%) scale(0)}
+.svScrub:hover .svScrubThumb,.svScrub:active .svScrubThumb{transform:translate(-50%,-50%) scale(1)}
+.svClock{flex:0 0 auto;margin:0;color:rgba(255,255,255,.8);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.svClock b{font-weight:650;color:#fff}
+.svBar{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;width:100%}
+.svBarLeft{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+.svBarCenter{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1.2vw,14px);flex:1 1 auto;min-width:0}
+.svActionPill{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:36px;padding:7px 12px;border:1px solid rgba(255,255,255,.15);border-radius:7px;background:rgba(20,20,20,.62);color:#fff;font-size:12px;font-weight:650;white-space:nowrap}
+.svActionPill:hover{background:rgba(255,255,255,.14)}
+.svActionPill svg{width:16px;height:16px;flex:0 0 auto}
+.svActionPill b{font-size:11px;color:rgba(255,255,255,.7)}
+.svFullscreenButton{flex:0 0 36px}
+.svVolumeGroup{width:38px;height:36px;flex:0 0 38px;overflow:visible;transition:width .18s ease,flex-basis .18s ease}
+.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:128px;flex-basis:128px}
+.svVolume{width:82px;flex:0 0 82px;accent-color:#E50914}
+.svVolumeGroup:hover .svVolume,.svVolumeGroup:focus-within .svVolume{opacity:1;pointer-events:auto}
+.svPopover{bottom:calc(100% + 12px);background:rgba(12,13,17,.94);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.svSwitch.on{background:#E50914}
+.svPills button.selected{background:#E50914;border-color:#E50914}
+.svSliderRow input[type=range]{accent-color:#E50914}
+.svIconButton.selected{color:#fff;background:rgba(229,9,20,.2)}
+.svTrackRow.active{background:rgba(229,9,20,.12)}
+.svTrackRow.active>svg,.svTrackRow.active small>svg,.svTrackRow.active small{color:#E50914}
+.svTrackRow.pending{background:rgba(229,9,20,.12);box-shadow:inset 0 0 0 1px rgba(229,9,20,.35)}
+.svSpin{border-color:rgba(229,9,20,.25);border-top-color:#E50914}
+.svTracksBackdrop{position:absolute;z-index:60;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.34)}
+.svTracksModal{width:min(92%,560px);max-height:min(82%,620px);display:flex;flex-direction:column;overflow:auto;padding:14px;background:rgba(12,13,17,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 22px 70px rgba(0,0,0,.55)}
+.svTracksModal .svPopoverHeader{min-height:36px;padding:2px 4px 10px 8px;color:#fff;font-size:12px}
+.svTracksColumns{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0}
+.svTracksColumn{min-width:0;max-height:52vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.svTracksColumn h3{position:sticky;top:0;margin:0;padding:9px 8px;background:rgba(12,13,17,.96);color:rgba(255,255,255,.5);font-size:10px;letter-spacing:.14em}
+.svTracksColumn .svTrackRow,.svTracksColumn .svActionRow{min-height:39px;padding:8px;border-radius:7px}
+.svTracksColumn .svTrackRow small{font-size:10px}
+.svTracksColumn .svTrackRow.active{background:rgba(229,9,20,.12)}
+.svTracksColumn .svTrackRow.active svg{color:#E50914}
+.svTracksColumn .svTrackRow.pending{background:rgba(229,9,20,.13)}
+.svInlineStyle{margin-top:10px;padding:10px 7px 4px;border-top:1px solid rgba(255,255,255,.1);font-size:11px}
+.svInlineStyle .svPills{padding:8px 0 5px;gap:4px}
+.svInlineStyle .svPills button{min-width:0;padding:6px 5px;font-size:10px}
+.svInlineStyle .svSliderRow{padding:5px 0}
+.svInlineStyle .svSliderRow input{min-width:0;accent-color:#E50914}
+.svGestureHud{position:absolute;z-index:30;top:50%;left:18%;transform:translateY(-50%);opacity:0;pointer-events:none;padding:9px 16px;border-radius:999px;background:rgba(12,13,17,.88);border:1px solid rgba(255,255,255,.15);font-size:14px;font-weight:750;transition:opacity .12s ease}
+.svGestureHud.show{opacity:1}
+@media(max-width:760px){
+ .svTopBar{min-height:58px;padding:12px 14px 24px}
+ .svTopActions{gap:2px}.svTopActions .svIconButton{width:32px;height:32px;min-width:32px}
+ .svCenterControls{gap:20px}.svTransportButton{width:48px;height:48px}.svCenterPlay{width:60px;height:60px}.svCenterPlay svg{width:34px;height:34px}
+ .svBottomScrim{padding:0 10px 10px}
+ .svTimelineRow{gap:7px;margin-bottom:6px}.svClock{font-size:10px}
+ .svBar{gap:5px}.svBarLeft{gap:2px}.svBarCenter{gap:4px}
+ .svActionPill{min-height:33px;padding:6px 8px;gap:5px;font-size:11px}
+ .svActionPill svg{width:14px;height:14px}.svCompactPlay{display:none}
+ .svVolumeGroup{width:32px;flex-basis:32px}
+ .svVolumeGroup:hover,.svVolumeGroup:focus-within{width:90px;flex-basis:90px}
+ .svVolume{width:54px;flex-basis:54px}
+ .svTracksModal{width:min(94%,560px)}
+}
+@media(max-width:560px){.svAudioLabel{font-size:0}.svAudioLabel:after{content:"Audio & Subs";font-size:10px}}
+@media(max-width:430px){
+ .svTopBar{padding:9px 9px 22px}.svTopActions .svIconButton{width:30px;height:30px;min-width:30px}
+ .svCenterControls{gap:14px}.svTransportButton{width:48px;height:48px}.svCenterPlay{width:60px;height:60px}
+ .svBottomScrim{padding:0 6px 8px}.svTimelineRow{gap:5px}.svClock{font-size:9px}
+ .svBar{gap:2px}.svBarCenter{gap:2px}.svActionPill{padding:5px 5px;gap:3px;font-size:10px;min-height:31px}
+ .svActionPill svg{width:13px;height:13px}.svBarLeft{gap:0}.svVolumeGroup{width:28px;flex-basis:28px}
+ .svVolumeGroup:hover,.svVolumeGroup:focus-within{width:72px;flex-basis:72px}.svVolume{width:42px;flex-basis:42px}
+ .svTracksColumns{grid-template-columns:1fr 1fr;gap:8px}.svTracksModal{padding:9px}.svTracksColumn .svTrackRow{padding:6px 5px;font-size:10px}.svTracksColumn .svTrackRow small{font-size:9px}
+}
+@media(max-width:360px){.svTopActions .svIconButton:nth-child(n+3){display:none}.svBarLeft{display:none}.svActionPill{padding:5px 4px}.svActionPill span{font-size:9px}}
