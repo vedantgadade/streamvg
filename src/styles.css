@@ -214,3 +214,11 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
   .playerCard:fullscreen .svTvPopover .svTvAction{align-self:flex-start;background:#20263a;border:1px solid #38415a;padding:9px 12px;font-size:12px}
   .playerCard:fullscreen.controlsHidden .svTvControls{opacity:0;visibility:hidden;pointer-events:none}
 }
+
+
+/* VLC-style custom subtitle rendering */
+.videoWrap{position:relative;container-type:inline-size}
+.videoWrap video::cue{background:transparent!important;color:#fff;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}
+.vlcSubOverlay{position:absolute;left:4%;right:4%;bottom:3.5%;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.15em;text-align:center;transition:bottom 180ms ease}
+.vlcSubOverlay.vlcSubLifted{bottom:66px}
+.vlcSubCue{max-width:84%;background:transparent;color:#fff;font-family:Arial,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-weight:500;font-size:clamp(18px,3.1cqw,44px);line-height:1.28;letter-spacing:.01em;white-space:pre-wrap;text-wrap:balance;-webkit-text-stroke:.085em #000;paint-order:stroke fill;text-shadow:0 0 2px #000,1px 1px 2px rgba(0,0,0,.95),-1px -1px 2px rgba(0,0,0,.95),1px -1px 2px rgba(0,0,0,.95),-1px 1px 2px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85)}

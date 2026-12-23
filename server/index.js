@@ -44,6 +44,7 @@ app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=rem
 
 
 const remoteMediaStore=new Map();
+const audioMuxGroups=new Map();
 const REMOTE_MEDIA_TTL=30*60*1000;
 const isIndexedContainer=name=>/matroska|webm|mp4|mov|m4a|3gp/.test(String(name||''));
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
@@ -78,29 +79,77 @@ app.post('/api/remote-media-session',async(req,res)=>{
   res.status(422).json({error:message.includes('not allowed')?message:'Could not read tracks from this URL. The link may have expired or the server may not support this source.'});
  }
 });
-app.get('/api/remote-audio/:token',async(req,res)=>{
- logAudioRouteRequest(req);
+app.get('/api/remote-audio-quick',async(req,res)=>{
  remoteCors(req,res);
+ const now=Date.now(),ip=clientIp(req),entry=rate.get(ip)||{at:now,count:0};
+ if(now-entry.at>RATE_WINDOW){entry.at=now;entry.count=0}
+ entry.count++;rate.set(ip,entry);
+ if(entry.count>RATE_LIMIT)return res.status(429).json({error:'Too many requests. Try again shortly.'});
+ const target=String(req.query.url||'').trim();
+ if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
+ let u;try{u=new URL(target)}catch{return res.status(400).json({error:'Invalid media URL.'})}
+ if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))return res.status(400).json({error:'This media URL is not allowed.'});
+ const trackRaw=req.query.track===undefined?0:Number(req.query.track),startRaw=req.query.start===undefined?0:Number(req.query.start);
+ if(!Number.isInteger(trackRaw)||trackRaw<0||trackRaw>15||!Number.isFinite(startRaw)||startRaw<0||startRaw>86400)return res.status(400).json({error:'Invalid audio track or start time.'});
+ const track=trackRaw,start=startRaw;
+ const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
+ if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
+ args.push('-i',target,'-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
+ const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe']});
+ ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
+ ff.on('error',err=>{console.error('[FFMPEG QUICK] spawn error',err.stack||String(err));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
+ res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders();ff.stdout.pipe(res);
+ const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
+});
+app.get('/api/remote-audio/:token',async(req,res)=>{
+ logAudioRouteRequest(req);remoteCors(req,res);
  const item=remoteMediaGet(req.params.token);
  if(!item)return res.status(410).json({error:'Remote media session expired. Load the video again.'});
- const track=Number(req.query.track??-1);
- const audio=item.streams.filter(x=>x.codec_type==='audio');
+ const track=Number(req.query.track??-1),audio=item.streams.filter(x=>x.codec_type==='audio');
  if(!Number.isInteger(track)||track<0||track>=audio.length)return res.status(400).json({error:'Invalid audio track.'});
- const stream=audio[track];
- const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
- const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts'];
- if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','512k','-analyzeduration','500000');else ffArgs.push('-probesize','5M','-analyzeduration','5000000');
- const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);
- if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
- ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-flags','+low_delay','-max_delay','0','-aac_coder','fast','-c:a','aac','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
- console.log('[FFMPEG ARGS]',ffArgs);
+ const startRaw=Number(req.query.start??0),start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,86400)):0;
+ const groupId=String(req.query.g||''),pairRaw=String(req.query.pair||'');
+ const pair=pairRaw.split(',').map(x=>Number(x));
+ const shared=/^[a-zA-Z0-9-]{1,64}$/.test(groupId)&&pair.length===2&&pair.every(x=>Number.isInteger(x)&&x>=0&&x<audio.length)&&pair[0]!==pair[1]&&pair.includes(track);
+ const sendHeaders=()=>{res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders()};
+ if(shared){
+  const key=req.params.token+':'+groupId;let group=audioMuxGroups.get(key);
+  if(!group){
+   const [t0,t1]=pair,headerText=ffmpegHeaderArg(item.headers);
+   const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0'];
+   if(isIndexedContainer(item.formatName))args.push('-probesize','512k','-analyzeduration','500000');else args.push('-probesize','5M','-analyzeduration','5000000');
+   if(headerText)args.push('-headers',headerText);if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
+   args.push('-i',item.url,'-map','0:'+String(audio[t0].index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1','-map','0:'+String(audio[t1].index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:3');
+   const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe','pipe']});
+   group={ff,slots:new Map(),activeClients:0,attachTimer:null,timerElapsed:false,visited:new Set(),closed:false};
+   const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
+   group.maybeKill=()=>{if(group.activeClients===0&&(group.timerElapsed||group.visited.size===2)){if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL');cleanup()}};
+   for(const [idx,pipe] of [[t0,ff.stdout],[t1,ff.stdio[3]]]){
+    const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false};group.slots.set(idx,slot);
+    pipe.on('data',chunk=>{if(slot.res&&!slot.res.writableEnded){if(!slot.res.write(chunk)){pipe.pause();slot.res.once('drain',()=>pipe.resume())}}else if(!slot.discarded){slot.buffer.push(chunk);slot.bufferedBytes+=chunk.length;if(slot.bufferedBytes>512*1024){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}}});
+    pipe.on('end',()=>{slot.ended=true;if(slot.res&&!slot.res.writableEnded)slot.res.end()});
+   }
+   ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG MUX]',v)}});
+   ff.on('close',(code,signal)=>{console.log('[FFMPEG MUX EXIT]',{key,code,signal});cleanup()});
+   ff.on('error',err=>{console.error('[FFMPEG MUX ERROR]',err.stack||String(err));cleanup();for(const slot of group.slots.values())if(slot.res&&!slot.res.writableEnded)slot.res.destroy(err)});
+   group.attachTimer=setTimeout(()=>{group.timerElapsed=true;for(const slot of group.slots.values())if(!slot.res){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}group.maybeKill()},4500);
+   audioMuxGroups.set(key,group);
+  }
+  const slot=group.slots.get(track);if(!slot)return res.status(400).json({error:'Invalid audio track for shared group.'});
+  if(slot.res&&!slot.res.writableEnded)slot.res.end();
+  sendHeaders();slot.res=res;group.visited.add(track);group.activeClients++;
+  for(const chunk of slot.buffer)if(!res.writableEnded)res.write(chunk);slot.buffer=[];slot.bufferedBytes=0;slot.discarded=false;if(slot.ended)res.end();
+  let detached=false;const detach=()=>{if(detached)return;detached=true;if(slot.res===res)slot.res=null;slot.discarded=true;group.activeClients=Math.max(0,group.activeClients-1);group.maybeKill()};
+  req.once('aborted',detach);res.once('close',detach);return;
+ }
+ const stream=audio[track],ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
+ const headerText=ffmpegHeaderArg(item.headers);if(headerText)ffArgs.push('-headers',headerText);if(start>0)ffArgs.push('-accurate_seek','-ss',start.toFixed(3));
+ ffArgs.push('-i',item.url,'-map','0:'+String(stream.index),'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
- ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const trimmed=line.trim();if(trimmed)console.error('[FFMPEG]',trimmed)}});
- ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));
+ ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG]',v)}});
  ff.on('error',err=>{console.error('[FFMPEG SPAWN ERROR]',err.stack||err);if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.setHeader('X-Accel-Buffering','no');
- res.flushHeaders();ff.stdout.pipe(res);
- const stopFfmpeg=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stopFfmpeg);res.once('close',()=>{if(!res.writableEnded)stopFfmpeg()});
+ ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));sendHeaders();ff.stdout.pipe(res);
+ const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
 });
 app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  remoteCors(req,res);
