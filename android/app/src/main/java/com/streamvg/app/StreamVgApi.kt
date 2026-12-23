@@ -33,18 +33,27 @@ object StreamVgApi {
         val value = input.trim()
         require(value.isNotEmpty()) { "Enter a URL or choose a video file." }
         if (isDirectMedia(value)) return@withContext ResolvedMedia(value, cleanTitle(value))
-        val endpoint = "$API_BASE/api/resolve?url=\${URLEncoder.encode(value, "UTF-8")}"
+        resolveFromApi(value, 1)
+    }
+
+    private fun resolveFromApi(input: String, fallbackDepth: Int): ResolvedMedia {
+        val endpoint = "$API_BASE/api/resolve?url=\${URLEncoder.encode(input, "UTF-8")}"
         client.newCall(Request.Builder().url(endpoint).get().build()).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("Could not resolve this link (HTTP \${response.code}).")
             val json = JSONObject(response.body?.string().orEmpty())
             val mediaUrl = json.optString("url")
             if (json.optString("kind") == "media" && mediaUrl.isNotBlank()) {
-                return@withContext ResolvedMedia(mediaUrl, json.optString("title").ifBlank { cleanTitle(value) })
+                return ResolvedMedia(mediaUrl, json.optString("title").ifBlank { cleanTitle(input) })
             }
-            val fallback = sequenceOf("url", "link", "iframe").map { json.optString(it) }
-                .firstOrNull { it.isNotBlank() && it != value }
-            if (fallback != null && isDirectMedia(fallback)) return@withContext ResolvedMedia(fallback, cleanTitle(fallback))
-            throw IllegalStateException(json.optString("error").ifBlank { "No playable video was found. Try a direct video link." })
+            val fallback = sequenceOf("link", "iframe", "url").map { json.optString(it) }
+                .firstOrNull { it.isNotBlank() && it != input }
+            if (fallback != null && fallbackDepth > 0) {
+                if (isDirectMedia(fallback)) return ResolvedMedia(fallback, cleanTitle(fallback))
+                if (fallback.startsWith("http://", true) || fallback.startsWith("https://", true)) {
+                    return resolveFromApi(fallback, fallbackDepth - 1)
+                }
+            }
+            throw IllegalStateException(json.optString("error").ifBlank { "No playable video was found." })
         }
     }
 
