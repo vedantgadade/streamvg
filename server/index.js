@@ -142,7 +142,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
        if(idx===t1){
         clearTimeout(slot.drainTimer);
         slot.drainTimer=setTimeout(()=>{
-         if(slot.res===response&&slot.draining){
+         if(slot.res===response&&slot.draining&&!group.slots.get(t0)?.draining){
           try{response.end()}catch{}
           slot.res=null;slot.discarded=true;slot.draining=false;slot.drainTimer=null;
           pipe.resume();
@@ -192,10 +192,11 @@ app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  const start=Number.isFinite(startRaw)?Math.max(0,Math.min(startRaw,24*60*60)):0;
  const headerText=ffmpegHeaderArg(item.headers);
  const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','30000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-err_detect','ignore_err'];
- if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','2M','-analyzeduration','2000000');else ffArgs.push('-probesize','20M','-analyzeduration','20000000');
+ if(isIndexedContainer(item.formatName))ffArgs.push('-probesize','128k','-analyzeduration','200000');else ffArgs.push('-probesize','20M','-analyzeduration','20000000');
  if(start>0)ffArgs.push('-copyts');
  if(headerText)ffArgs.push('-headers',headerText);
  if(start>0)ffArgs.push('-ss',start.toFixed(3));
+ if(isIndexedContainer(item.formatName))ffArgs.push('-seekable','1');
  const durRaw=Number(req.query.duration??0),dur=Number.isFinite(durRaw)&&durRaw>0?Math.min(durRaw,600):0;
  ffArgs.push('-i',item.url);if(dur>0){if(start>0)ffArgs.push('-to',(start+dur).toFixed(3));else ffArgs.push('-t',dur.toFixed(3));}
  ffArgs.push('-map','0:'+String(stream.index),'-vn','-an','-dn','-c:s','webvtt','-f','webvtt','-flush_packets','1','pipe:1');
