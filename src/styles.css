@@ -229,7 +229,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerStageHeader h2{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);font-weight:750;letter-spacing:-.035em}
 .playerStageHeader p{margin:0 0 3px;color:rgba(255,255,255,.48);font-size:13px;white-space:nowrap}
 .playerCard{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;min-height:0;padding:0;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:#000;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:visible;backdrop-filter:none;transition:max-width .28s ease,width .28s ease,box-shadow .28s ease}
-.videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:13px;background:#000;aspect-ratio:auto;display:block;overflow:hidden;z-index:2}
+.videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000;aspect-ratio:auto;display:block;overflow:visible;z-index:2}
 .videoWrap video,.videoWrap iframe{width:100%;height:100%;display:block;outline:none;background:#000}
 .videoWrap video{object-fit:contain;max-width:100%;max-height:100%;border:0;box-shadow:none}
 .videoWrap .svFit-fit{object-fit:contain}
@@ -239,7 +239,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerCard:focus,.playerCard:focus-visible,.videoWrap:focus,video:focus{outline:none!important}
 .playerStage.cinemaStage{max-width:min(96vw,1600px)}
 .playerCard.cinemaMode{width:100%;max-width:min(96vw,1600px);margin:0 auto;border:1px solid rgba(255,255,255,.08);border-radius:14px;aspect-ratio:16/9;background:#000;box-shadow:0 28px 85px rgba(0,0,0,.72)}
-.playerCard.cinemaMode .videoWrap{border-radius:13px}
+.playerCard.cinemaMode .videoWrap{border-radius:0;overflow:visible}
 .ambientHalo{position:absolute;z-index:0;inset:-38px;pointer-events:none;filter:blur(68px) saturate(1.4);opacity:.55;transition:opacity 300ms ease;overflow:hidden;border-radius:28px}
 .ambientHalo canvas{display:block;width:100%;height:100%;opacity:.9;object-fit:fill}
 .ambientHalo:before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 28% 35%,rgba(92,91,255,.58),transparent 48%),radial-gradient(ellipse at 76% 60%,rgba(36,174,255,.34),transparent 48%);transition:opacity 300ms ease}
@@ -377,8 +377,8 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 
 /* Complete dark overlay controls, scrubber, and popover styling. */
 .svOverlay{transition:opacity 200ms ease;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
-.svOverlay.svVisible .svTitle,.svOverlay.svVisible .svBottomScrim{opacity:1;pointer-events:auto;transition:opacity 200ms ease}
-.svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;pointer-events:none;transition:opacity 220ms ease}
+.svOverlay.svVisible .svTitle,.svOverlay.svVisible .svBottomScrim{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease,visibility 0s linear 0s}
+.svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 220ms ease,visibility 0s linear 220ms}
 .svOverlay.svHidden{cursor:none}.svTitle{color:#fff;pointer-events:none!important;position:absolute;top:0;left:0;right:0;z-index:3;display:block;width:100%;box-sizing:border-box}
 .svScrub{position:relative;height:14px;display:flex;align-items:center;margin:0 18px 6px;width:calc(100% - 36px);cursor:pointer;touch-action:none;flex:0 0 auto;align-self:stretch;box-sizing:border-box}
 .svScrubBase,.svScrubBuffer,.svScrubPlayed{position:absolute;left:0;top:50%;transform:translateY(-50%);height:3.5px;border-radius:999px;pointer-events:none;transition:height 120ms ease}
