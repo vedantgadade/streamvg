@@ -127,8 +127,8 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
    const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
    group.maybeKill=()=>{if(group.activeClients===0&&(group.timerElapsed||group.visited.size===2)){if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL');cleanup()}};
    for(const [idx,pipe] of [[t0,ff.stdout],[t1,ff.stdio[3]]]){
-    const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false};group.slots.set(idx,slot);
-    pipe.on('data',chunk=>{if(slot.res&&!slot.res.writableEnded){if(!slot.res.write(chunk)){pipe.pause();slot.res.once('drain',()=>pipe.resume())}}else if(!slot.discarded){slot.buffer.push(chunk);slot.bufferedBytes+=chunk.length;if(slot.bufferedBytes>512*1024){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}}});
+    const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false,draining:false};group.slots.set(idx,slot);
+    pipe.on('data',chunk=>{if(slot.res&&!slot.res.writableEnded){if(slot.draining)return;if(!slot.res.write(chunk)){slot.draining=true;slot.res.once('drain',()=>{slot.draining=false})}}else if(!slot.discarded){slot.buffer.push(chunk);slot.bufferedBytes+=chunk.length;if(slot.bufferedBytes>512*1024){slot.buffer=[];slot.bufferedBytes=0;slot.discarded=true}}});
     pipe.on('end',()=>{slot.ended=true;if(slot.res&&!slot.res.writableEnded)slot.res.end()});
    }
    ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG MUX]',v)}});
@@ -139,7 +139,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
   }
   const slot=group.slots.get(track);if(!slot)return res.status(400).json({error:'Invalid audio track for shared group.'});
   if(slot.res&&!slot.res.writableEnded)slot.res.end();
-  sendHeaders();slot.res=res;group.visited.add(track);group.activeClients++;
+  sendHeaders();slot.res=res;slot.draining=false;group.visited.add(track);group.activeClients++;
   for(const chunk of slot.buffer)if(!res.writableEnded)res.write(chunk);slot.buffer=[];slot.bufferedBytes=0;slot.discarded=false;if(slot.ended)res.end();
   let detached=false;const detach=()=>{if(detached)return;detached=true;if(slot.res===res)slot.res=null;slot.discarded=true;group.activeClients=Math.max(0,group.activeClients-1);group.maybeKill()};
   req.once('aborted',detach);res.once('close',detach);return;
