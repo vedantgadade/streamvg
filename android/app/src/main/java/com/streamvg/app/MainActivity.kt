@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
         if (intent == null) return
         val shared = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() else null
         @Suppress("DEPRECATION")
-        val sharedUri = intent.data ?: intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        val sharedUri = intent.data ?: (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
         when {
             !shared.isNullOrBlank() -> openPlayer(shared, StreamVgApi.cleanTitle(shared))
             intent.action == Intent.ACTION_VIEW && sharedUri != null -> openPlayer(sharedUri.toString(), sharedUri.lastPathSegment ?: "Video")
@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
     private fun startPolling(code: String) {
         if (pollingJob?.isActive == true && remoteCode == code) return
         pollingJob?.cancel()
-        pollingJob = lifecycleScope.launch {
+        pollingJob = mainScope.launch {
             while (isActive && remoteCode == code) {
                 val url = StreamVgApi.pollRemoteSession(code)
                 if (!url.isNullOrBlank()) {
