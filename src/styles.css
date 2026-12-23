@@ -307,3 +307,54 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .playerCard.controlsHidden .svOverlay.svHidden{cursor:none}
 @media(max-width:760px){.svBottomScrim{padding:23px 10px 10px}.svBar{gap:7px}.svBarLeft,.svBarRight{gap:3px}.svBarRight{gap:1px}.svIconButton{width:34px;height:34px;min-width:34px}.svIconButton svg{width:18px;height:18px}.svClock{font-size:11px}.svVolumeGroup{width:34px;flex-basis:34px}.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:96px;flex-basis:96px}.svVolume{left:36px;width:58px}.svTitle{padding:17px 15px 28px}.svPopover{width:300px;max-width:calc(100vw - 20px)}}
 @media(max-width:430px){.svBarLeft{gap:0}.svBarRight{gap:0}.svBarLeft>.svIconButton:nth-child(2),.svBarLeft>.svIconButton:nth-child(3){margin-left:-7px}.svClock{font-size:9px;margin-left:0}.svIconButton{width:28px;min-width:28px;height:32px}.svIconButton svg{width:16px;height:16px}.svVolumeGroup{width:30px;flex-basis:30px}.svBottomScrim{padding-left:4px;padding-right:4px}.svTitle span{max-width:88%}}
+
+
+/* Reference player interface: round controls and grouped right-side actions. */
+.svBottomScrim{padding:25px 28px 18px;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.42) 58%,transparent)}
+.svScrub{height:4px;margin-bottom:17px}
+.svScrub:hover,.svScrub:active{height:5px}
+.svBar{min-height:52px;gap:18px}
+.svBarLeft{gap:9px}
+.svBarRight{gap:3px;padding:5px 7px;margin-left:auto;border:1px solid rgba(255,255,255,.035);border-radius:999px;background:rgba(10,11,15,.74);box-shadow:0 5px 22px rgba(0,0,0,.22)}
+.svIconButton{width:48px;height:48px;min-width:48px;border-radius:50%;background:rgba(12,13,17,.76);color:rgba(255,255,255,.94);transition:background .16s ease,color .16s ease,transform .16s ease}
+.svIconButton:hover,.svIconButton:focus-visible{background:rgba(54,56,66,.88);color:#fff;box-shadow:none;transform:scale(1.045)}
+.svIconButton svg{width:21px;height:21px;stroke-width:1.85}
+.svBarLeft>.svIconButton:nth-child(2),.svBarLeft>.svIconButton:nth-child(3){margin-left:0}
+.svBarLeft>.svIconButton:nth-child(2)>small,.svBarLeft>.svIconButton:nth-child(3)>small{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9px;line-height:1;text-shadow:0 1px 4px #000}
+.svVolumeGroup{width:48px;height:48px;flex-basis:48px}
+.svVolume{left:53px;width:82px;height:3px}
+.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:142px;flex-basis:142px}
+.svClock{font-size:14px;margin-left:2px}
+.svBarRight .svIconButton{background:transparent}
+.svBarRight .svIconButton:hover,.svBarRight .svIconButton:focus-visible{background:rgba(255,255,255,.11)}
+.svBarRight .svPopWrap:nth-child(3){position:relative;margin-right:9px;padding-right:10px}
+.svBarRight .svPopWrap:nth-child(3):after{content:"";position:absolute;right:0;top:25%;height:50%;width:1px;background:rgba(255,255,255,.15);pointer-events:none}
+.svTitle{padding:24px 28px 34px}
+.svTitle span{font-size:clamp(16px,1.5vw,22px);font-weight:600;letter-spacing:0}
+.svPopover{background:rgba(9,10,14,.94);border-color:rgba(255,255,255,.1);border-radius:15px;box-shadow:0 18px 52px rgba(0,0,0,.72);backdrop-filter:blur(16px)}
+.svTrackRow,.svMenuRow,.svActionRow,.svToggleRow{font-size:13px;min-height:43px}
+.svPopoverFooter{font-size:11px}
+.svQualityBadge{top:1px;right:1px}
+@media(max-width:760px){
+ .svBottomScrim{padding:22px 10px 10px}
+ .svBar{gap:5px}
+ .svBarLeft{gap:2px}
+ .svBarRight{gap:0;padding:3px}
+ .svIconButton{width:36px;height:36px;min-width:36px}
+ .svIconButton svg{width:18px;height:18px}
+ .svVolumeGroup{width:36px;flex-basis:36px;height:36px}
+ .svVolumeGroup:hover,.svVolumeGroup:focus-within{width:98px;flex-basis:98px}
+ .svVolume{left:39px;width:56px}
+ .svClock{font-size:10px;margin-left:0}
+ .svBarRight .svPopWrap:nth-child(3){margin-right:3px;padding-right:4px}
+ .svTitle{padding:17px 15px 28px}
+}
+@media(max-width:430px){
+ .svBarLeft{gap:0}
+ .svIconButton{width:29px;min-width:29px;height:32px}
+ .svIconButton svg{width:16px;height:16px}
+ .svBarRight .svIconButton{width:28px;min-width:28px}
+ .svClock{font-size:9px}
+ .svVolumeGroup{width:30px;flex-basis:30px}
+ .svBottomScrim{padding-left:4px;padding-right:4px}
+}
