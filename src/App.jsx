@@ -1,4 +1,4 @@
-import React,{memo,useEffect,useRef,useState}from'react';
+import React,{memo,useCallback,useEffect,useRef,useState}from'react';
 import Hls from'hls.js';
 import dashjs from'dashjs';
 import{FFmpeg}from'@ffmpeg/ffmpeg';
@@ -67,8 +67,9 @@ export default function App(){
  const [videoFit,setVideoFit]=useState('fit'),[fitHud,setFitHud]=useState(''),[previewSource,setPreviewSource]=useState(''),[chapters,setChapters]=useState([]);
  const [subStyle,setSubStyle]=useState(()=>{try{return JSON.parse(localStorage.getItem('streamvg-sub-style')||'')||{scale:1,bottom:3.5}}catch{return{scale:1,bottom:3.5}}});
  const fitHudTimerRef=useRef(null);
- const cycleVideoFit=()=>{const modes=['fit','fill','zoom','stretch'],next=modes[(modes.indexOf(videoFit)+1)%modes.length];setVideoFit(next);setFitHud(next.toUpperCase());clearTimeout(fitHudTimerRef.current);fitHudTimerRef.current=setTimeout(()=>setFitHud(''),1000)};
+ const cycleVideoFit=useCallback(()=>{setVideoFit(prev=>{const modes=['fit','fill','zoom','stretch'],next=modes[(modes.indexOf(prev)+1)%modes.length];setFitHud(next.toUpperCase());return next});clearTimeout(fitHudTimerRef.current);fitHudTimerRef.current=setTimeout(()=>setFitHud(''),1000)},[]);
  useEffect(()=>{try{localStorage.setItem('streamvg-sub-style',JSON.stringify(subStyle))}catch{}},[subStyle]);
+ useEffect(()=>{if(!theater)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=prev}},[theater]);
  useEffect(()=>{const key=e=>{if(e.key.toLowerCase()!=='a'||e.ctrlKey||e.altKey||e.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;cycleVideoFit()};window.addEventListener('keydown',key);return()=>{window.removeEventListener('keydown',key);clearTimeout(fitHudTimerRef.current)}},[cycleVideoFit]);
  const videoIdleTimerRef=useRef(null),nativeVideoFullscreenRef=useRef(false);
  const [history,setHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem(HIST)||'[]')}catch{return[]}});
@@ -289,7 +290,7 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
     <div className="inputRow"><input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==='Enter'&&load()} placeholder="Paste any video URL — page, Telegram, TeraBox, MP4, HLS or DASH"/><button className="primary" onClick={()=>load()} disabled={resolving}><Play/> {resolving?'Finding video…':'Play'}</button><button className="secondary" onClick={()=>{unlockAudio();file.current?.click()}}><Upload/> Local</button><input ref={file} hidden type="file" accept="video/*,audio/*,.mkv,.mp4,.webm,.mov,.avi,.flv,.ts,.m2ts,.mts,.mpeg,.mpg,.wmv,.asf,.vob,.ogm,.ogv,.rm,.rmvb,.3gp,.3g2" onChange={e=>localPlay(e.target.files[0])}/></div>
     <div className="heroMeta"><label className="toggle"><input type="checkbox" checked={proxy} onChange={e=>setProxy(e.target.checked)}/><span/>Use CORS proxy</label><span>↵ Enter to play</span><span>16× speed</span><span>HLS + DASH</span></div><div className="quickLaunch"><button onClick={()=>setUrl('')}><span>⌘</span> New stream</button><button onClick={()=>setTab('history')}><History/> Recent streams</button><button onClick={()=>setCinema(true)}><Film/> Cinema instantly</button><button onClick={()=>setTheater(true)}><Activity/> Enter theatre</button></div>
    </section>
-   <div className={"playerStage"+(cinema?" cinemaStage":"")}>
+   <div className={'playerStage' + (cinema ? ' cinemaStage' : '') + (theater ? ' theaterStage' : '')}>
     <div className="playerStageHeader"><div><span>NOW PLAYING</span><h2>Your screen</h2></div><p>Drop in a title and StreamVG handles the rest.</p></div>
     {ambient&&!theater&&!isShellFullscreen&&<AmbientHalo videoRef={video}/>}
     <section ref={playerShell} className={'playerCard'+(theater?' theater':'')+(cinema?' cinemaMode':'')+(isShellFullscreen?' isShellFullscreen':'')+(houseLights?' houseLightsOn':'')+(theaterFill?' theaterFill':'')+(theaterDark?' theaterDark':'')}>
