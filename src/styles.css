@@ -342,3 +342,35 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 }
 
 .playerStage.cinemaStage .playerStageHeader{display:none}
+
+
+/* Player overlay layout repair: keep all controls in one horizontal bottom bar. */
+.svOverlay{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
+.svTitle{position:absolute;top:0;left:0;right:0;z-index:3;display:block;width:100%;box-sizing:border-box}
+.svCenterPlay{position:absolute;left:50%;top:50%;z-index:4;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0;border-radius:50%}
+.svBottomScrim{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;width:100%;box-sizing:border-box}
+.svScrub{position:relative;display:block;flex:0 0 auto;align-self:stretch;box-sizing:border-box;cursor:pointer;touch-action:none}
+.svBar{display:flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;width:100%;box-sizing:border-box}
+.svBarLeft{display:flex;flex:1 1 auto;flex-direction:row;align-items:center;justify-content:flex-start;min-width:0;white-space:nowrap}
+.svBarRight{display:flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:flex-end;min-width:0;white-space:nowrap}
+.svPopWrap{position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:center}
+.svIconButton{position:relative;display:grid;flex:0 0 auto;place-items:center;align-content:center;padding:0;margin:0;line-height:1;cursor:pointer}
+.svIconButton svg{display:block;flex:0 0 auto;width:20px;height:20px}
+.svVolumeGroup{position:relative;display:flex;flex:0 0 44px;flex-direction:row;align-items:center;justify-content:flex-start;overflow:visible}
+.svVolume{position:absolute;top:50%;transform:translateY(-50%);margin:0}
+.svClock{display:block;flex:0 0 auto;white-space:nowrap;line-height:1.2}
+.svPopover{position:absolute;z-index:50;display:flex;flex-direction:column;overflow:auto}
+.svPopoverBody{display:flex;flex-direction:column;min-width:0}
+.svPopoverHeader{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+.svTrackRow,.svMenuRow,.svActionRow,.svToggleRow{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box}
+@media(max-width:760px){
+ .svBar{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center}
+ .svBarLeft{display:flex;flex:1 1 auto;min-width:0}
+ .svBarRight{display:flex;flex:0 0 auto}
+ .svClock{font-size:10px}
+}
+@media(max-width:430px){
+ .svBar{gap:2px}
+ .svBarLeft{gap:0}
+ .svBarRight{gap:0}
+}
