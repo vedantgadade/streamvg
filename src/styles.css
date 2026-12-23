@@ -340,3 +340,5 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
  .svVolume{left:30px;width:42px}
  .svBottomScrim{padding-left:4px;padding-right:4px}
 }
+
+.playerStage.cinemaStage .playerStageHeader{display:none}
