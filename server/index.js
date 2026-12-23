@@ -395,8 +395,8 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
    const finalUrl=head.url||u.href,final=new URL(finalUrl);
    if(await blockedHost(final.hostname))return res.status(400).json({error:'Redirect target not allowed'});
    const type=(head.headers.get('content-type')||'').toLowerCase(),disposition=head.headers.get('content-disposition')||'';
-   const mediaFilename=/filename\\*?=[^;]*\\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:["';]|$)/i.test(disposition);
-   const mediaPath=/\\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:[?#]|$)/i.test(final.pathname);
+   const mediaFilename=/filename\*?=[^;]*\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:["';]|$)/i.test(disposition);
+   const mediaPath=/\.(?:mkv|mp4|m4v|mov|webm|avi|flv|wmv|ts|m2ts|mp3|m4a|aac|flac|wav|ogg|opus|m3u8|mpd)(?:[?#]|$)/i.test(final.pathname);
    const mediaType=type.startsWith('video/')||type.startsWith('audio/')||type.includes('mpegurl')||type.includes('dash')||type.includes('matroska')||(type.includes('octet-stream')&&(mediaFilename||mediaPath));
    if((head.status===200||head.status===206)&&mediaType)return res.json({kind:'media',url:finalUrl,contentType:type});
   }catch{}
