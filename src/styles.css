@@ -374,3 +374,47 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
  .svBarLeft{gap:0}
  .svBarRight{gap:0}
 }
+
+
+/* Complete dark overlay controls, scrubber, and popover styling. */
+.svOverlay{transition:opacity 200ms ease;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
+.svOverlay.svVisible .svTitle,.svOverlay.svVisible .svBottomScrim{opacity:1;pointer-events:auto;transition:opacity 200ms ease}
+.svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;pointer-events:none;transition:opacity 220ms ease}
+.svOverlay.svHidden{cursor:none}.svTitle{color:#fff;pointer-events:none!important;position:absolute;top:0;left:0;right:0;z-index:3;display:block;width:100%;box-sizing:border-box}
+.svScrub{position:relative;height:14px;display:flex;align-items:center;margin:0 18px 6px;width:calc(100% - 36px);cursor:pointer;touch-action:none;flex:0 0 auto;align-self:stretch;box-sizing:border-box}
+.svScrubBase,.svScrubBuffer,.svScrubPlayed{position:absolute;left:0;top:50%;transform:translateY(-50%);height:3.5px;border-radius:999px;pointer-events:none;transition:height 120ms ease}
+.svScrub:hover .svScrubBase,.svScrub:hover .svScrubBuffer,.svScrub:hover .svScrubPlayed,.svScrub:active .svScrubBase,.svScrub:active .svScrubBuffer,.svScrub:active .svScrubPlayed{height:5.5px}
+.svScrubBase{right:0;width:100%;background:rgba(255,255,255,.22)}.svScrubBuffer{width:0%;background:rgba(255,255,255,.38)}.svScrubPlayed{width:0%;background:#6d6af8}
+.svChapterTick{position:absolute;top:50%;transform:translate(-50%,-50%);width:2px;height:6px;background:rgba(0,0,0,.75);pointer-events:none;z-index:2}
+.svScrubThumb{position:absolute;left:0%;top:50%;transform:translate(-50%,-50%) scale(0);width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(109,106,248,.8);pointer-events:none;z-index:3;transition:transform 120ms ease}
+.svScrub:hover .svScrubThumb,.svScrub:active .svScrubThumb{transform:translate(-50%,-50%) scale(1)}
+.svBar{display:flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;width:100%;box-sizing:border-box}
+.svBarLeft{display:flex;flex:1 1 auto;flex-direction:row;align-items:center;justify-content:flex-start;min-width:0;white-space:nowrap}.svBarRight{display:flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:flex-end;min-width:0;white-space:nowrap}
+.svBar .svIconButton{background:transparent;border:0;color:rgba(255,255,255,.92);width:38px;height:38px;min-width:38px;border-radius:9px;padding:0;display:grid;place-items:center;transition:background 140ms ease,color 140ms ease;position:relative;flex:0 0 auto;line-height:1;cursor:pointer}
+.svBar .svIconButton:hover,.svBar .svIconButton:focus-visible{background:rgba(255,255,255,.12);color:#fff}.svIconButton>span{display:grid;place-items:center;width:20px;height:20px}
+.svIconButton small{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);font-size:8.5px;font-weight:800;line-height:1;pointer-events:none;color:#fff}.svIconButton.selected{color:#8d8aff;background:rgba(109,106,248,.16)}
+.svVolumeGroup{position:relative;display:flex;align-items:center;width:38px;flex:0 0 38px;height:38px;overflow:hidden;transition:width 180ms ease,flex-basis 180ms ease}
+.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:122px;flex-basis:122px}
+.svVolume{position:static;transform:none;width:76px;flex:0 0 76px;height:4px;margin:0 6px 0 2px;opacity:0;pointer-events:none;accent-color:#6d6af8;cursor:pointer;transition:opacity 150ms ease}
+.svVolumeGroup:hover .svVolume,.svVolumeGroup:focus-within .svVolume{opacity:1;pointer-events:auto}
+.svClock{margin-left:6px;font-size:13px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums;user-select:none;display:block;flex:0 0 auto;white-space:nowrap;line-height:1.2}.svClock b{color:#fff;font-weight:600}
+.svQualityBadge{position:absolute;top:2px;right:1px;padding:1px 4px;border-radius:4px;background:#6d6af8;color:#fff;font-style:normal;font-size:8px;font-weight:800;line-height:1.15;letter-spacing:.02em;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.svPopover{position:absolute;z-index:50;display:flex;flex-direction:column;min-width:288px;max-height:min(74vh,470px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;background:rgba(10,12,16,.95);border:1px solid rgba(255,255,255,.10);border-radius:13px;box-shadow:0 18px 50px rgba(0,0,0,.72);padding:8px 0}
+.svPopover::-webkit-scrollbar{width:6px}.svPopover::-webkit-scrollbar-track{background:transparent}.svPopover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:999px}.svPopover button{background:transparent;border:0;color:rgba(255,255,255,.9);font-weight:500;border-radius:8px}
+.svPopoverHeader{display:flex;flex-direction:row;align-items:center;justify-content:space-between;min-height:32px;padding:2px 12px 4px 16px;font-size:11px;font-weight:650;letter-spacing:.08em;color:rgba(255,255,255,.48)}
+.svClose{width:26px;height:26px;min-width:26px;padding:0;display:grid;place-items:center;border-radius:7px;color:rgba(255,255,255,.55);background:transparent}.svClose:hover{background:rgba(255,255,255,.1);color:#fff}.svClose svg{width:14px;height:14px}
+.svBack{padding:4px 6px;gap:4px;font-size:12px;color:rgba(255,255,255,.82);background:transparent}.svBack:hover{background:rgba(255,255,255,.08);color:#fff}
+.svTrackRow,.svMenuRow,.svActionRow,.svToggleRow{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:36px;padding:7px 10px;gap:10px;font-size:13px;background:transparent;color:rgba(255,255,255,.88);text-align:left;transition:background 120ms ease}
+.svTrackRow:hover,.svMenuRow:hover,.svActionRow:hover,.svToggleRow:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}.svTrackRow.active{background:rgba(255,255,255,.09);color:#fff}.svMenuRow:disabled,.svToggleRow.disabled{opacity:.5;cursor:default}
+.svTrackName{display:inline-flex;align-items:center;gap:9px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svTrackRow>span,.svMenuRow>span,.svToggleRow>span{display:inline-flex;align-items:center;gap:9px}
+.svTrackRow small{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:11px;color:rgba(255,255,255,.48);white-space:nowrap}.svMenuValue{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:rgba(255,255,255,.52);white-space:nowrap}.svMenuValue svg,.svTrackRow svg{width:15px;height:15px;flex:0 0 auto}
+.svEnhanceLabel{margin-top:6px;padding-top:10px!important;border-top:1px solid rgba(255,255,255,.08)}.svPopoverFooter{margin-top:6px;padding:9px 14px 4px;border-top:1px solid rgba(255,255,255,.08);text-align:center;font-size:11px;color:rgba(255,255,255,.38)}
+.svSwitch{position:relative;flex:0 0 34px;width:34px;height:19px;border-radius:999px;background:rgba(255,255,255,.22);transition:background 160ms ease}.svSwitch:after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform 160ms ease}.svSwitch.on{background:#6d6af8}.svSwitch.on:after{transform:translateX(15px)}
+.svPills{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px 10px}.svPills button{flex:1;justify-content:center;padding:7px 8px;font-size:12px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.08)}.svPills button.selected{background:#6d6af8;color:#fff;border-color:#6d6af8}
+.svSliderRow{display:flex;align-items:center;gap:10px;padding:6px;font-size:12px;color:rgba(255,255,255,.8)}.svSliderRow input[type=range]{flex:1;accent-color:#6d6af8}
+.svFitHud{position:absolute;left:50%;top:20%;transform:translateX(-50%);z-index:25;padding:8px 16px;border-radius:999px;background:rgba(10,12,16,.82);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:700;letter-spacing:.08em;pointer-events:none}
+.svCenterPlay{color:#fff}.svCenterPlay:hover{background:rgba(255,255,255,.24)}.svMenuRowStatic{cursor:default}
+.svBottomScrim{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;width:100%;box-sizing:border-box}
+.svPopoverBody{display:flex;flex-direction:column;min-width:0}.svPopWrap{position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:center}
+@media(max-width:760px){.svBar{gap:4px;min-height:36px}.svBar .svIconButton{width:34px;height:34px;min-width:34px}.svVolumeGroup{width:34px;flex-basis:34px}.svVolumeGroup:hover,.svVolumeGroup:focus-within{width:90px;flex-basis:90px}.svVolume{width:54px;flex-basis:54px}.svClock{font-size:10px;margin-left:1px}.svBarRight{gap:0}.svBarRight .svIconButton{width:30px;height:32px;min-width:30px}}
+@media(max-width:430px){.svBar{gap:2px}.svBar .svIconButton{width:29px;height:31px;min-width:29px}.svClock{font-size:9px}.svBottomScrim{padding-left:4px;padding-right:4px}}
