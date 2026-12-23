@@ -57,7 +57,7 @@ const PlayerControlsOverlay=memo(function PlayerControlsOverlay({
  const row=(label,value,onClick,disabled=false)=><button type="button" className="svMenuRow" disabled={disabled} onClick={onClick}><span>{label}</span><span className="svMenuValue">{value}<ChevronRight/></span></button>;
  const toggle=(label,on,action,disabled=false)=><button type="button" className={'svToggleRow'+(disabled?' disabled':'')} disabled={disabled} onClick={action}><span>{label}</span><i className={'svSwitch'+(on?' on':'')}/></button>;
  const popoverHeader=(label,back)=> <div className="svPopoverHeader">{back?<button type="button" className="svBack" onClick={()=>setSubview('')}><ChevronLeft/> Back</button>:<span>{label}</span>}<button type="button" className="svClose" onClick={closeMenus} aria-label="Close"><X/></button></div>;
- return <div className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={reveal} onPointerLeave={()=>{if(!hoverBarRef.current)scheduleHide()}} onClick={surfaceClick} onDoubleClick={surfaceDouble}>
+ return <div className={'svOverlay'+(visible?' svVisible':' svHidden')} onPointerMove={reveal} onPointerLeave={()=>{if(!hoverBarRef.current){if(tipRef.current)tipRef.current.style.display='none';clearTimeout(previewTimerRef.current);previewPendingTimeRef.current=null;scheduleHide()}}} onClick={surfaceClick} onDoubleClick={surfaceDouble}>
   <div className="svTitle"><span>{title}</span></div>{fitHud&&<div className="svFitHud">{fitHud}</div>}
   {paused&&!popover?<button type="button" className="svCenterPlay" aria-label="Play" onClick={e=>{e.stopPropagation();videoRef.current?.play?.().catch(()=>{})}}><Play fill="white" strokeWidth={0}/></button>:null}
   <div className="svBottomScrim">
