@@ -12,9 +12,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.streamvg.app.databinding.ActivityMainBinding
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -27,6 +30,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var history: HistoryStore
     private var remoteCode: String? = null
     private var pollingJob: Job? = null
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var isResumed = false
 
     private val openVideo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -112,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     private fun createRemote() {
         pollingJob?.cancel()
         binding.remoteCodeText.text = "Creating a secure remote session..."
-        lifecycleScope.launch {
+        mainScope.launch {
             val code = StreamVgApi.createRemoteSession()
             remoteCode = code
             if (code == null) {
@@ -122,7 +127,7 @@ class MainActivity : AppCompatActivity() {
             val remoteUrl = StreamVgApi.WEB_BASE + "/?remote=" + code
             binding.qrImage.setImageBitmap(StreamVgApi.generateQrBitmap(remoteUrl, 420))
             binding.remoteCodeText.text = "Ready • Scan with your phone"
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) startPolling(code)
+            if (isResumed) startPolling(code)
         }
     }
 
@@ -142,11 +147,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
-        super.onResume(); remoteCode?.let { startPolling(it) }; renderHistory()
+        super.onResume(); isResumed = true; remoteCode?.let { startPolling(it) }; renderHistory()
     }
 
     override fun onPause() {
-        pollingJob?.cancel(); pollingJob = null; super.onPause()
+        isResumed = false; pollingJob?.cancel(); pollingJob = null; super.onPause()
     }
 
     private fun renderHistory() {
@@ -173,6 +178,8 @@ class MainActivity : AppCompatActivity() {
             binding.historyList.addView(row, params)
         }
     }
+
+    override fun onDestroy() { mainScope.cancel(); super.onDestroy() }
 
     private fun formatTime(ms: Long): String {
         val total = ms / 1000
