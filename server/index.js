@@ -20,6 +20,7 @@ const REMOTE_TTL=15*60*1000;
 const remoteGet=code=>{const item=remoteSessions.get(code);if(!item||item.expires<Date.now()){remoteSessions.delete(code);return null}return item};
 const relay=(url,headers={})=>{const token=randomUUID();relayStore.set(token,{url,headers,expires:Date.now()+10*60*1000});return token};
 const relayGet=token=>{const x=relayStore.get(token);if(!x||x.expires<Date.now()){relayStore.delete(token);return null}return x};
+const allowedOrigin=req=>{const o=String(req.headers.origin||'');return o==='https://streamvg.pages.dev'||/^https:\/\/[a-z0-9-]+\.streamvg\.pages\.dev$/i.test(o)?o:'https://streamvg.pages.dev'};
 const RATE_WINDOW=60000;
 const RATE_LIMIT=300;
 const clientIp=req=>(req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown').toString().split(',')[0].trim();
@@ -29,15 +30,15 @@ const allowApi=(req,res,next)=>{
  if(now-x.at>RATE_WINDOW){x.at=now;x.count=0}
  x.count++;rate.set(ip,x);
  if(x.count>RATE_LIMIT)return res.status(429).json({error:'Too many requests. Try again shortly.'});
- res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');
  res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');
  res.setHeader('Access-Control-Allow-Headers','Range,Content-Type');
  next();
 };
 app.use('/api',express.json({limit:'16kb'}));
-app.options('/api/*splat',(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Range,X-StreamVG-File-Name');res.sendStatus(204)});
+app.options('/api/*splat',(req,res)=>{res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Range,X-StreamVG-File-Name');res.sendStatus(204)});
 
-const remoteCors=(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Cache-Control','no-store')};
+const remoteCors=(req,res)=>{res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Cache-Control','no-store')};
 app.post('/api/remote/create',(req,res)=>{remoteCors(req,res);if(remoteSessions.size>500)for(const[k,v]of remoteSessions)if(v.expires<Date.now())remoteSessions.delete(k);const code=randomUUID().replace(/-/g,'');remoteSessions.set(code,{expires:Date.now()+REMOTE_TTL,pendingUrl:'',createdAt:Date.now()});res.json({code,expiresIn:REMOTE_TTL/1000})});
 app.get('/api/remote/:code/poll',(req,res)=>{remoteCors(req,res);const item=remoteGet(req.params.code);if(!item)return res.status(410).json({error:'This TV connection has expired. Create a new QR code.'});const url=item.pendingUrl;item.pendingUrl='';res.json({url:url||null,expiresIn:Math.max(0,Math.floor((item.expires-Date.now())/1000))})});
 app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=remoteGet(req.params.code);if(!item)return res.status(410).json({error:'This TV connection has expired. Scan a new QR code.'});const value=String(req.body?.url||'').trim();if(value.length>8192)return res.status(413).json({error:'The video URL is too long.'});try{const parsed=new URL(value);if(!['http:','https:'].includes(parsed.protocol))throw new Error()}catch{return res.status(400).json({error:'Please send a valid http or https video URL.'})}item.pendingUrl=value;res.json({ok:true})});
@@ -56,7 +57,7 @@ const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
  const headerText=ffmpegHeaderArg(headers);
- const runProbe=async(probesize,analyzeduration,timeout)=>{const args=['-v','error','-rw_timeout','15000000','-probesize',probesize,'-analyzeduration',analyzeduration];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout,maxBuffer:20*1024*1024});const data=JSON.parse(stdout||'{}');return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{}}};
+ const runProbe=async(probesize,analyzeduration,timeout)=>{const args=['-v','error','-rw_timeout','15000000','-probesize',probesize,'-analyzeduration',analyzeduration];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-show_chapters','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout,maxBuffer:20*1024*1024});const data=JSON.parse(stdout||'{}');const chapters=(Array.isArray(data.chapters)?data.chapters:[]).map((c,i)=>({id:c.id??i,start:Number(c.start_time??c.start??0),end:Number(c.end_time??c.end??0),title:String(c.tags?.title||c.title||'')})).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start);return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{},chapters}};
  let probe=await runProbe('1M','1000000',20000);
  const hasVideo=probe.streams.some(x=>x.codec_type==='video'),hasAudio=probe.streams.some(x=>x.codec_type==='audio');
  if(!hasVideo||!hasAudio)probe=await runProbe('20M','20000000',60000);
@@ -73,7 +74,7 @@ app.post('/api/remote-media-session',async(req,res)=>{
   const token=randomUUID();
   remoteMediaStore.set(token,{url:target,headers,streams,formatName:String(probe.format?.format_name||'').toLowerCase(),expires:Date.now()+REMOTE_MEDIA_TTL});
   const publicStreams=streams.filter(x=>['video','audio','subtitle'].includes(x.codec_type)).map(x=>({index:x.index,codec_type:x.codec_type,codec_name:x.codec_name||'',width:x.width||0,height:x.height||0,bit_rate:x.bit_rate||'',profile:x.profile||'',language:x.tags?.language||x.tags?.language_ietf||'',title:x.tags?.title||x.tags?.handler_name||'',channels:x.channels||0,channel_layout:x.channel_layout||'',sample_rate:x.sample_rate||'',bitrate:x.bit_rate||'',codec_long_name:x.codec_long_name||''}));
-  res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams,format:{duration:probe.format.duration||'',bit_rate:probe.format.bit_rate||'',format_name:probe.format.format_name||''}});
+  res.json({token,expiresIn:REMOTE_MEDIA_TTL/1000,streams:publicStreams,chapters:probe.chapters||[],format:{duration:probe.format.duration||'',bit_rate:probe.format.bit_rate||'',format_name:probe.format.format_name||''}});
  }catch(err){
   const message=String(err?.message||'Could not inspect this media URL');
   console.error('[REMOTE MEDIA SESSION ERROR]',err?.stack||String(err));
@@ -210,7 +211,7 @@ const localMediaCleanup=async token=>{
 
 app.post('/api/local-session',async(req,res)=>{
  logAudioRouteRequest(req);
- res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');
  res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
  res.setHeader('Access-Control-Allow-Headers','Content-Type');
  const declared=Number(req.headers['content-length']||0);
@@ -243,7 +244,7 @@ app.post('/api/local-session',async(req,res)=>{
 });
 
 app.get('/api/local-subtitle/:token/:track',async(req,res)=>{
- res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');res.setHeader('Cache-Control','no-store');
+ res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');res.setHeader('Cache-Control','no-store');
  const item=localMediaStore.get(req.params.token);
  if(!item||item.expires<Date.now()){if(item)await localMediaCleanup(req.params.token);return res.status(410).send('Local media session expired.')}
  item.expires=Date.now()+LOCAL_MEDIA_TTL;
@@ -259,7 +260,7 @@ app.get('/api/local-subtitle/:token/:track',async(req,res)=>{
 });
 app.get('/api/local-audio/:token',async(req,res)=>{
  logAudioRouteRequest(req);
- res.setHeader('Access-Control-Allow-Origin','https://streamvg.pages.dev');
+ res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');
  res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');
  const item=localMediaStore.get(req.params.token);
  if(!item||item.expires<Date.now()){if(item)await localMediaCleanup(req.params.token);return res.status(410).json({error:'Local media session expired.'})}
