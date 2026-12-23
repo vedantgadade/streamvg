@@ -44,6 +44,7 @@ app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=rem
 
 
 const remoteMediaStore=new Map();
+const audioMuxGroups=new Map();
 const REMOTE_MEDIA_TTL=30*60*1000;
 const isIndexedContainer=name=>/matroska|webm|mp4|mov|m4a|3gp/.test(String(name||''));
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
@@ -77,6 +78,28 @@ app.post('/api/remote-media-session',async(req,res)=>{
   console.error('[REMOTE MEDIA SESSION ERROR]',err?.stack||String(err));
   res.status(422).json({error:message.includes('not allowed')?message:'Could not read tracks from this URL. The link may have expired or the server may not support this source.'});
  }
+});
+app.get('/api/remote-audio-quick',async(req,res)=>{
+ remoteCors(req,res);
+ const now=Date.now(),ip=clientIp(req),entry=rate.get(ip)||{at:now,count:0};
+ if(now-entry.at>RATE_WINDOW){entry.at=now;entry.count=0}
+ entry.count++;rate.set(ip,entry);
+ if(entry.count>RATE_LIMIT)return res.status(429).json({error:'Too many requests. Try again shortly.'});
+ const target=String(req.query.url||'').trim();
+ if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
+ let u;try{u=new URL(target)}catch{return res.status(400).json({error:'Invalid media URL.'})}
+ if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))return res.status(400).json({error:'This media URL is not allowed.'});
+ const trackRaw=req.query.track===undefined?0:Number(req.query.track),startRaw=req.query.start===undefined?0:Number(req.query.start);
+ if(!Number.isInteger(trackRaw)||trackRaw<0||trackRaw>15||!Number.isFinite(startRaw)||startRaw<0||startRaw>86400)return res.status(400).json({error:'Invalid audio track or start time.'});
+ const track=trackRaw,start=startRaw;
+ const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0','-probesize','512k','-analyzeduration','500000'];
+ if(start>0)args.push('-accurate_seek','-ss',start.toFixed(3));
+ args.push('-i',target,'-map','0:a:'+track,'-vn','-sn','-dn','-af','aresample=async=1:first_pts=0','-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k','-flush_packets','1','-f','adts','pipe:1');
+ const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe']});
+ ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\\r?\\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
+ ff.on('error',err=>{console.error('[FFMPEG QUICK] spawn error',err.stack||String(err));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
+ res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders();ff.stdout.pipe(res);
+ const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
 });
 app.get('/api/remote-audio/:token',async(req,res)=>{
  logAudioRouteRequest(req);
