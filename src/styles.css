@@ -266,6 +266,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .svVolume{left:47px;width:80px;height:3px;accent-color:#6d6af8}
 .svClock{font-size:13px;font-variant-numeric:tabular-nums}
 .svBarRight{gap:3px;padding:0;margin-left:auto;border:0;border-radius:0;background:transparent;box-shadow:none}
+.svBarSep{width:1px;height:18px;margin:0 4px;background:rgba(255,255,255,0.14);flex:0 0 1px}
 .svBarRight .svIconButton{width:36px;height:36px;min-width:36px;border-radius:9px;background:transparent;transform:none}
 .svBarRight .svIconButton:hover,.svBarRight .svIconButton:focus-visible{background:rgba(255,255,255,.1);box-shadow:none;transform:none}
 .svBarRight .svIconButton svg{width:19px;height:19px}
@@ -392,7 +393,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .svBarLeft{display:flex;flex:1 1 auto;flex-direction:row;align-items:center;justify-content:flex-start;min-width:0;white-space:nowrap}.svBarRight{display:flex;flex:0 0 auto;flex-direction:row;align-items:center;justify-content:flex-end;min-width:0;white-space:nowrap}
 .svBar .svIconButton{background:transparent;border:0;color:rgba(255,255,255,.92);width:38px;height:38px;min-width:38px;border-radius:9px;padding:0;display:grid;place-items:center;transition:background 140ms ease,color 140ms ease;position:relative;flex:0 0 auto;line-height:1;cursor:pointer}
 .svBar .svIconButton:hover,.svBar .svIconButton:focus-visible{background:rgba(255,255,255,.12);color:#fff}.svIconButton>span{display:grid;place-items:center;width:20px;height:20px}
-.svIconButton small{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);font-size:8.5px;font-weight:800;line-height:1;pointer-events:none;color:#fff}.svIconButton.selected{color:#8d8aff;background:rgba(109,106,248,.16)}
+.svIconButton small{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);font-size:8.5px;font-weight:800;line-height:1;pointer-events:none;color:#fff}.svIconButton.selected{color:#8d8aff;background:rgba(109,106,248,.18)}
 .svVolumeGroup{position:relative;display:flex;align-items:center;width:38px;flex:0 0 38px;height:38px;overflow:hidden;transition:width 180ms ease,flex-basis 180ms ease}
 .svVolumeGroup:hover,.svVolumeGroup:has(:focus-visible){width:122px;flex-basis:122px}
 .svVolume{position:static;transform:none;width:76px;flex:0 0 76px;height:4px;margin:0 6px 0 2px;opacity:0;pointer-events:none;accent-color:#6d6af8;cursor:pointer;transition:opacity 150ms ease}
@@ -418,3 +419,5 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(5
 .svPopoverBody{display:flex;flex-direction:column;min-width:0}.svPopWrap{position:relative;display:flex;flex:0 0 auto;align-items:center;justify-content:center}
 @media(max-width:760px){.svBar{gap:4px;min-height:36px}.svBar .svIconButton{width:34px;height:34px;min-width:34px}.svVolumeGroup{width:34px;flex-basis:34px}.svVolumeGroup:hover,.svVolumeGroup:has(:focus-visible){width:90px;flex-basis:90px}.svVolume{width:54px;flex-basis:54px}.svClock{font-size:10px;margin-left:1px}.svBarRight{gap:0}.svBarRight .svIconButton{width:30px;height:32px;min-width:30px}}
 @media(max-width:430px){.svBar{gap:2px}.svBar .svIconButton{width:29px;height:31px;min-width:29px}.svClock{font-size:9px}.svBottomScrim{padding-left:4px;padding-right:4px}}
+
+@media(max-width:600px){.svBarRight{flex-wrap:nowrap;gap:1px}.svBarRight .svIconButton{width:28px;min-width:28px;height:32px}.svBarSep{display:none}}
