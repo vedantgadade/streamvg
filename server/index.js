@@ -179,6 +179,36 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));sendHeaders();ff.stdout.pipe(res);
  const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
 });
+app.get('/api/remote-remux/:token',async(req,res)=>{
+ remoteCors(req,res);
+ const item=remoteMediaGet(req.params.token);
+ if(!item)return res.status(410).json({error:'Remote media session expired. Load the video again.'});
+ const videos=item.streams.filter(x=>x.codec_type==='video'),audio=item.streams.filter(x=>x.codec_type==='audio');
+ const vStream=videos[0];
+ if(!vStream)return res.status(422).send('No video stream was found.');
+ const requestedTrack=Number(req.query.track??0),track=Number.isInteger(requestedTrack)&&requestedTrack>=0&&requestedTrack<audio.length?requestedTrack:0;
+ const start=Math.max(0,Math.min(Number(req.query.start??0)||0,86400));
+ const indexed=isIndexedContainer(item.formatName),headerText=ffmpegHeaderArg(item.headers);
+ const ffArgs=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+genpts+discardcorrupt','-seekable','1'];
+ if(indexed)ffArgs.push('-probesize','256k','-analyzeduration','500000');else ffArgs.push('-probesize','5M','-analyzeduration','5000000');
+ if(headerText)ffArgs.push('-headers',headerText);
+ if(start>0)ffArgs.push('-ss',start.toFixed(3));
+ ffArgs.push('-i',item.url,'-map','0:'+String(vStream.index),'-c:v','copy');
+ if(['hevc','h265'].includes(String(vStream.codec_name||'').toLowerCase()))ffArgs.push('-tag:v','hvc1');
+ if(audio.length){
+  const stream=audio[track];
+  ffArgs.push('-map','0:'+String(stream.index),'-af',audioFilterFor(stream.channels),'-c:a','aac','-aac_coder','fast','-profile:a','aac_low','-ac','2','-ar','48000','-b:a','192k');
+ }
+ ffArgs.push('-sn','-dn','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1');
+ const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
+ ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const value=line.trim();if(value)console.error('[FFMPEG TV REMUX]',value)}});
+ ff.on('error',err=>{console.error('[FFMPEG TV REMUX ERROR]',err.stack||String(err));if(!res.headersSent)res.status(502).end('TV remux could not start.');else res.destroy(err)});
+ ff.on('close',(code,signal)=>console.log('[FFMPEG TV REMUX EXIT]',{code,signal,token:req.params.token}));
+ res.status(200);res.setHeader('Content-Type','video/mp4');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.flushHeaders();
+ ff.stdout.pipe(res);
+ const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};
+ req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
+});
 app.get('/api/remote-subtitle/:token/:track',(req,res)=>{
  remoteCors(req,res);
  const item=remoteMediaGet(req.params.token);
