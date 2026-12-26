@@ -372,7 +372,8 @@ export default function App(){
      console.warn('[StreamVG][TV fallback] Remux failed',fallbackError);
     }
    }
-   const codec=String(sourceQuality.codec||'unknown').toLowerCase();
+   const detectedVideo=remoteMediaRef.current?.streams?.find(x=>x.codec_type==='video');
+   const codec=String(sourceQuality.codec&&sourceQuality.codec!=='—'?sourceQuality.codec:detectedVideo?.codec_name||'unknown').toLowerCase();
    const message='TV browser cannot decode this video (code '+code+' · '+codec+'). Try an H.264/MP4 source or StreamVG Android TV APK.';
    setMkvStatus(message);flashToast(message,6500);
   };
