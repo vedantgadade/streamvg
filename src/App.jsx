@@ -54,6 +54,7 @@ const AmbientHalo=memo(function AmbientHalo({videoRef}){
 
 export default function App(){
  const tvFallbackRef=useRef({proxyTried:false,remuxTried:false,url:''});
+ const proxyRetryRef=useRef(false);
  const video=useRef(null),audioARef=useRef(null),audioBRef=useRef(null),file=useRef(null),subFile=useRef(null),hls=useRef(null),dash=useRef(null),sleepTimer=useRef(null),playerShell=useRef(null),hideControlsTimer=useRef(null),seekBarRef=useRef(null),timeLabelRef=useRef(null),tvTimeLabelRef=useRef(null),currentTimeRef=useRef(0),isScrubbingRef=useRef(false),hlsStatsRef=useRef({}),dashStatsRef=useRef({});
  const initialUrlRef=useRef(new URLSearchParams(location.search).get('url')||'');
  const autoLoadStartedRef=useRef(false);
@@ -297,6 +298,7 @@ export default function App(){
 
  const resolveUrl=async input=>{const direct=/\.(m3u8|mpd|mp4|webm|m4v|mov|ogv|ogg|mkv|ts)(?:[?#]|$)/i.test(input);if(direct)return input;setResolving(true);try{let current=input;const seen=new Set();for(let depth=0;depth<6;depth++){if(seen.has(current))break;seen.add(current);const r=await fetch(API_BASE+'/api/resolve?url='+encodeURIComponent(current));const d=await r.json();if(d.kind==='media'&&d.url)return d.url;const next=[...(d.links||[]),...(d.iframes||[])].find(x=>x&&!seen.has(x));if(!next)break;current=next}throw new Error('No playable media found')}finally{setResolving(false)}};
  const load=async(input=url,fromHistory=false)=>{
+  proxyRetryRef.current=false;
   tvFallbackRef.current={proxyTried:false,remuxTried:false,url:input||''};
   if(!input)return;setPreviewSource('');try{new URL(input)}catch{alert('Please enter a valid video URL.');return}
   quickBootCleanupRef.current?.();quickBootCleanupRef.current=null;
@@ -331,7 +333,7 @@ export default function App(){
    d.on(dashjs.MediaPlayer.events.QUALITY_CHANGE_RENDERED,()=>{readDash()});
    d.on(dashjs.MediaPlayer.events.ERROR,e=>{console.error('DASH error',e);setEngine('DASH.js • Error')});
    try{d.initialize(v,actual,false)}catch(err){console.error(err);setEngine('DASH.js • Error');alert('DASH could not be loaded. The stream may be unsupported or unavailable.')}
-  }else{setEngine(input.startsWith('blob:')?'HTML5 Local':'HTML5 Native');if(!input.startsWith('blob:')){sourceRef.current=playable;prepareRemoteMedia(playable)}sourceRef.current=playable;if(!input.startsWith('blob:')&&looksLikeRelayCandidate(playable)){audioSeekBusyRef.current=true;const quickUrl=API_BASE+'/api/remote-audio-quick?url='+encodeURIComponent(playable)+'&track=0&start=0&_q='+Date.now(),a=audioARef.current;quickAudioRef.current={url:playable,quickUrl,track:0,active:true};activeAudioSlotRef.current=0;setActiveAudioSlot(0);activeTrackRef.current=0;audioOffsetRef.current=0;v.muted=true;v.src=actual;v.load();v.play().catch(err=>{if(err?.name==='NotAllowedError')flashToast('Press Play / OK to start video',3500)});if(a){a.muted=muted;a.volume=muted?0:volume;a.playbackRate=v.playbackRate;a.src=quickUrl;a.load();let cancelled=false,targetStart=0,targetUrl=quickUrl,videoReadyHandler=null;const cleanup=()=>{if(cancelled)return;cancelled=true;audioSeekBusyRef.current=false;a.removeEventListener('canplay',onQuickCanPlay);a.removeEventListener('canplay',onTargetCanPlay);if(videoReadyHandler)v.removeEventListener('playing',videoReadyHandler);v.removeEventListener('seeking',cleanup);if(quickBootCleanupRef.current===cleanup)quickBootCleanupRef.current=null};const playWhenVideoReady=(audioUrl,offset)=>{audioSeekBusyRef.current=false;if(cancelled||sourceRef.current!==playable)return;const start=()=>{if(cancelled||sourceRef.current!==playable||v.readyState<3||v.paused)return;audioOffsetRef.current=offset;a.play().then(()=>{if(sourceRef.current===playable){activeAudioUrlRef.current=audioUrl;setLocalAudioSource('remote:'+playable);setAudioTrack(0)}}).catch(()=>{});quickAudioRef.current={...quickAudioRef.current,quickUrl:audioUrl};cleanup()};if(v.readyState>=3&&!v.paused){start();return}videoReadyHandler=()=>{videoReadyHandler=null;start()};v.addEventListener('playing',videoReadyHandler,{once:true})};const onTargetCanPlay=()=>{if(cancelled||sourceRef.current!==playable)return;requestAnimationFrame(()=>playWhenVideoReady(targetUrl,targetStart))};const onQuickCanPlay=()=>{if(cancelled||sourceRef.current!==playable)return;if(v.currentTime<=1.5){playWhenVideoReady(quickUrl,0);return}targetStart=Math.max(0,v.currentTime+0.6);targetUrl=API_BASE+'/api/remote-audio-quick?url='+encodeURIComponent(playable)+'&track=0&start='+targetStart.toFixed(3)+'&_q='+Date.now();a.removeEventListener('canplay',onQuickCanPlay);a.addEventListener('canplay',onTargetCanPlay,{once:true});a.src=targetUrl;a.load()};audioSeekBusyRef.current=true;activeAudioUrlRef.current=quickUrl;setLocalAudioSource('remote:'+playable);setAudioTrack(0);quickBootCleanupRef.current=cleanup;a.addEventListener('canplay',onQuickCanPlay);v.addEventListener('seeking',cleanup)}}else{v.src=actual;v.load();v.play().catch(err=>{if(err?.name==='NotAllowedError')flashToast('Press Play / OK to start video',3500)})}}
+  }else{setEngine(input.startsWith('blob:')?'HTML5 Local':'HTML5 Native');if(!input.startsWith('blob:')){sourceRef.current=playable;prepareRemoteMedia(playable)}sourceRef.current=playable;if(!input.startsWith('blob:')&&looksLikeRelayCandidate(playable)){audioSeekBusyRef.current=true;const quickUrl=API_BASE+'/api/remote-audio-quick?url='+encodeURIComponent(playable)+'&track=0&start=0&_q='+Date.now(),a=audioARef.current;quickAudioRef.current={url:playable,quickUrl,track:0,active:true};activeAudioSlotRef.current=0;setActiveAudioSlot(0);activeTrackRef.current=0;audioOffsetRef.current=0;v.muted=true;v.src=actual;v.load();v.play().catch(err=>{if(err?.name==='NotAllowedError'){flashToast('Press Play to start video',3500);setMkvStatus('Press Play to start video')}});if(a){a.muted=muted;a.volume=muted?0:volume;a.playbackRate=v.playbackRate;a.src=quickUrl;a.load();let cancelled=false,targetStart=0,targetUrl=quickUrl,videoReadyHandler=null;const cleanup=()=>{if(cancelled)return;cancelled=true;audioSeekBusyRef.current=false;a.removeEventListener('canplay',onQuickCanPlay);a.removeEventListener('canplay',onTargetCanPlay);if(videoReadyHandler)v.removeEventListener('playing',videoReadyHandler);v.removeEventListener('seeking',cleanup);if(quickBootCleanupRef.current===cleanup)quickBootCleanupRef.current=null};const playWhenVideoReady=(audioUrl,offset)=>{audioSeekBusyRef.current=false;if(cancelled||sourceRef.current!==playable)return;const start=()=>{if(cancelled||sourceRef.current!==playable||v.readyState<3||v.paused)return;audioOffsetRef.current=offset;a.play().then(()=>{if(sourceRef.current===playable){activeAudioUrlRef.current=audioUrl;setLocalAudioSource('remote:'+playable);setAudioTrack(0)}}).catch(()=>{});quickAudioRef.current={...quickAudioRef.current,quickUrl:audioUrl};cleanup()};if(v.readyState>=3&&!v.paused){start();return}videoReadyHandler=()=>{videoReadyHandler=null;start()};v.addEventListener('playing',videoReadyHandler,{once:true})};const onTargetCanPlay=()=>{if(cancelled||sourceRef.current!==playable)return;requestAnimationFrame(()=>playWhenVideoReady(targetUrl,targetStart))};const onQuickCanPlay=()=>{if(cancelled||sourceRef.current!==playable)return;if(v.currentTime<=1.5){playWhenVideoReady(quickUrl,0);return}targetStart=Math.max(0,v.currentTime+0.6);targetUrl=API_BASE+'/api/remote-audio-quick?url='+encodeURIComponent(playable)+'&track=0&start='+targetStart.toFixed(3)+'&_q='+Date.now();a.removeEventListener('canplay',onQuickCanPlay);a.addEventListener('canplay',onTargetCanPlay,{once:true});a.src=targetUrl;a.load()};audioSeekBusyRef.current=true;activeAudioUrlRef.current=quickUrl;setLocalAudioSource('remote:'+playable);setAudioTrack(0);quickBootCleanupRef.current=cleanup;a.addEventListener('canplay',onQuickCanPlay);v.addEventListener('seeking',cleanup)}}else{v.src=actual;v.load();v.play().catch(err=>{if(err?.name==='NotAllowedError'){flashToast('Press Play to start video',3500);setMkvStatus('Press Play to start video')}})}}
   if(!original.startsWith('blob:'))addHistory(original);
   if(!fromHistory){const p=Number(localStorage.getItem('streamvg-pos-'+input)||0);if(p>5)setResume(p)}
   window.history.pushState({},'',original.startsWith('blob:')?location.pathname:'?url='+encodeURIComponent(original));
@@ -342,9 +344,9 @@ export default function App(){
   const onVideoError=async()=>{
    const err=v.error,code=err?.code||0,fb=tvFallbackRef.current;
    if(sourceRef.current!==fb.url&&fb.url){return}
-   if(code===2&&!fb.proxyTried&&!proxy){
-    fb.proxyTried=true;
-    setMkvStatus('Direct stream blocked on this browser — retrying via StreamVG proxy…');
+   if(code===2&&!proxy&&!proxyRetryRef.current){
+    proxyRetryRef.current=true;
+    flashToast('Retrying stream via proxy…',2000);
     v.src=escUrl(sourceRef.current);v.load();v.play().catch(()=>{});
     return;
    }
@@ -372,9 +374,7 @@ export default function App(){
      console.warn('[StreamVG][TV fallback] Remux failed',fallbackError);
     }
    }
-   const detectedVideo=remoteMediaRef.current?.streams?.find(x=>x.codec_type==='video');
-   const codec=String(sourceQuality.codec&&sourceQuality.codec!=='—'?sourceQuality.codec:detectedVideo?.codec_name||'unknown').toLowerCase();
-   const message='TV browser cannot decode this video (code '+code+' · '+codec+'). Try an H.264/MP4 source or StreamVG Android TV APK.';
+   const message='Video playback error (code '+(v.error?.code||'?')+')';
    setMkvStatus(message);flashToast(message,6500);
   };
   v.addEventListener('error',onVideoError);
