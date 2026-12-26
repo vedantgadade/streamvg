@@ -286,7 +286,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .vlcSubOverlay{bottom:var(--vlc-sub-bottom,3.5%)}
 .vlcSubOverlay.vlcSubLifted{bottom:calc(var(--vlc-sub-bottom,3.5%) + 82px)}
 .vlcSubCue{font-size:calc(clamp(18px,3.1cqw,44px)*var(--vlc-sub-scale,1))}
-.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed;inset:0;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:#000!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center}
+.playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:#000!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center}
 .playerCard:fullscreen .videoWrap,.playerCard:-webkit-full-screen .videoWrap,.playerCard.isShellFullscreen .videoWrap{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000}
 .playerCard:fullscreen video,.playerCard:-webkit-full-screen video,.playerCard.isShellFullscreen video{width:100%;height:100%;display:block;outline:none;background:#000}
 .playerCard:fullscreen .svTitle span,.playerCard:-webkit-full-screen .svTitle span,.playerCard.isShellFullscreen .svTitle span{font-size:18px}
@@ -455,3 +455,26 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 @keyframes svSpin{to{transform:rotate(360deg)}}
 .svSpin{display:inline-block;width:12px;height:12px;border:2px solid rgba(141,138,255,.3);border-top-color:#8d8aff;border-radius:50%;animation:svSpin .65s linear infinite;flex:0 0 12px}
 .svStatusToast{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:24;padding:7px 14px;border-radius:999px;background:rgba(10,12,16,.80);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap}
+
+
+/* Mobile portrait control bar: keep essential controls separated and readable. */
+.svBar{gap:6px}
+.svBarLeft{overflow:hidden}
+@media (max-width:680px){
+ .svMobileHide,.svBarSep{display:none!important}
+ .svBar{gap:2px;min-height:34px}
+ .svBarLeft{gap:1px;overflow:hidden}
+ .svBarRight{gap:1px}
+ .svBar .svIconButton,.svBarRight .svIconButton{width:30px;min-width:30px;height:32px}
+ .svBar .svIconButton svg,.svBarRight .svIconButton svg{width:16px;height:16px}
+ .svClock{font-size:10px;margin-left:3px}
+ .svQualityBadge{top:0;right:0;font-size:7px;padding:1px 3px}
+ .svTitle span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:400px){
+ .svBar .svIconButton,.svBarRight .svIconButton{width:27px;min-width:27px;height:30px}
+ .svClock{font-size:9.5px;margin-left:2px}
+}
+@media (max-height:500px) and (orientation:landscape){
+ .svPopover{max-height:min(66dvh,250px);width:252px}
+}
