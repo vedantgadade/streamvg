@@ -378,7 +378,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 /* Complete dark overlay controls, scrubber, and popover styling. */
 .svOverlay{color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
 .svOverlay.svVisible .svTitle,.svOverlay.svVisible .svBottomScrim{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease,visibility 0s linear 0s}
-.svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 220ms ease,visibility 0s linear 220ms}
+.svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;visibility:hidden;pointer-events:none;transition:none}
 .svOverlay.svHidden{cursor:none}.svTitle{color:#fff;pointer-events:none!important;position:absolute;top:0;left:0;right:0;z-index:3;display:block;width:100%;box-sizing:border-box}
 .svScrub{position:relative;height:14px;display:flex;align-items:center;margin:0 18px 6px;width:calc(100% - 36px);cursor:pointer;touch-action:none;flex:0 0 auto;align-self:stretch;box-sizing:border-box}
 .svScrubBase,.svScrubBuffer,.svScrubPlayed{position:absolute;left:0;top:50%;transform:translateY(-50%);height:3.5px;border-radius:999px;pointer-events:none;transition:height 120ms ease}
