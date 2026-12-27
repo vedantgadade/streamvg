@@ -70,7 +70,7 @@ footer{padding-top:35px}
 
 /* StreamVG Neo-Cinema layer */
 :root{--violet:#7c5cff;--cyan:#22d3ee;--pink:#ff4ecd;--ink:#07070d}
-body{background:#05050a;overflow-x:hidden}
+body{background:#05050a;overflow-x:clip}
 header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6,7,13,.96)!important;backdrop-filter:none;box-shadow:0 1px 0 rgba(255,255,255,.06),0 12px 45px rgba(0,0,0,.2)}
 .headerActions{display:flex;align-items:center;gap:8px}.headerPulse{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1.5px;color:#79869e;padding:7px 11px;border:1px solid rgba(255,255,255,.07);border-radius:999px;background:rgba(255,255,255,.025)}.headerPulse i,.nowDot{width:7px;height:7px;border-radius:50%;background:#37f59b;box-shadow:0 0 14px #37f59b;animation:livePulse 1.7s infinite}.headerPulse b{color:#dce7ff}.headerChip{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:11px}.headerChip svg{width:14px}
 @keyframes livePulse{0%,100%{transform:scale(.8);opacity:.65}50%{transform:scale(1.25);opacity:1}}
