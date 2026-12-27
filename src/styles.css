@@ -375,7 +375,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 
 
 /* Complete dark overlay controls, scrubber, and popover styling. */
-.svOverlay{transition:opacity 200ms ease;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
+.svOverlay{color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:visible}
 .svOverlay.svVisible .svTitle,.svOverlay.svVisible .svBottomScrim{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease,visibility 0s linear 0s}
 .svOverlay.svHidden .svTitle,.svOverlay.svHidden .svBottomScrim{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 220ms ease,visibility 0s linear 220ms}
 .svOverlay.svHidden{cursor:none}.svTitle{color:#fff;pointer-events:none!important;position:absolute;top:0;left:0;right:0;z-index:3;display:block;width:100%;box-sizing:border-box}
@@ -485,3 +485,9 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 
 /* Lightweight seek and buffering indicator; does not cover the video plane. */
 .svBufferSpinner{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);z-index:26;width:44px;height:44px;box-sizing:border-box;border:3px solid rgba(255,255,255,.2);border-top-color:#6d6af8;border-radius:50%;animation:svSpin .75s linear infinite;pointer-events:none}
+
+
+.app.isPlaying .heroGrid span,
+.app.isPlaying .headerPulse i { animation-play-state: paused !important; }
+.app.isPlaying .heroGrid { visibility: hidden; }
+.svOverlay.svHidden { will-change: auto; }
