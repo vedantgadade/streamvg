@@ -481,3 +481,7 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 @media (max-height:500px) and (orientation:landscape){
  .svPopover{max-height:min(66dvh,250px);width:252px}
 }
+
+
+/* Lightweight seek and buffering indicator; does not cover the video plane. */
+.svBufferSpinner{position:absolute;left:50%;top:50%;z-index:26;width:44px;height:44px;box-sizing:border-box;border:3px solid rgba(255,255,255,.2);border-top-color:#6d6af8;border-radius:50%;animation:svSpin .75s linear infinite;pointer-events:none;transform:translate(-50%,-50%)}
