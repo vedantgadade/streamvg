@@ -2,7 +2,7 @@
 footer nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}footer a{color:#8ea4ca;text-decoration:none}footer a:hover{text-decoration:underline}.info a{color:#8ea4ca}
 /* StreamVG Gen-Z Cinema UI */
 body{background:#050509;color:#f4f7ff}
-.app{position:relative;overflow:hidden;background:radial-gradient(circle at 15% 0%,rgba(84,66,255,.22),transparent 28%),radial-gradient(circle at 90% 8%,rgba(0,210,255,.14),transparent 25%),linear-gradient(180deg,#080810 0%,#050509 55%,#090b12 100%)}
+.app{position:relative;overflow-x:clip;background:radial-gradient(circle at 15% 0%,rgba(84,66,255,.22),transparent 28%),radial-gradient(circle at 90% 8%,rgba(0,210,255,.14),transparent 25%),linear-gradient(180deg,#080810 0%,#050509 55%,#090b12 100%)}
 
 header{height:78px;background:rgba(6,7,13,.96);backdrop-filter:none;border-bottom:1px solid rgba(255,255,255,.08);position:relative;top:auto;z-index:20}
 .brand>span{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#7c5cff,#22d3ee);box-shadow:0 0 28px rgba(74,99,255,.38)}
@@ -447,7 +447,8 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 /* 4K playback: keep the video plane free of sticky and backdrop layers. */
 header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .playerCard{border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.playerCard,.panel{background:rgba(12,14,22,.94)!important}
+.panel{background:rgba(12,14,22,.94)!important}
+.playerCard{background:#000!important}
 .svPopover{backdrop-filter:blur(18px) saturate(1.3)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3)!important}
 .remoteOverlay{backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
 
@@ -485,7 +486,7 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 
 
 /* Lightweight seek and buffering indicator; does not cover the video plane. */
-.svBufferSpinner{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);z-index:26;width:44px;height:44px;box-sizing:border-box;border:3px solid rgba(255,255,255,.2);border-top-color:#6d6af8;border-radius:50%;animation:svSpin .75s linear infinite;pointer-events:none}
+.svBufferPill{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:26;padding:7px 14px;border-radius:999px;background:rgba(10,12,16,.80);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:600;pointer-events:none}
 
 
 .app.isPlaying .heroGrid span,
@@ -493,4 +494,4 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 .app.isPlaying .heroGrid { visibility: hidden; }
 .svOverlay.svHidden { will-change: auto; }
 
-.app.isPlaying .playerCard{box-shadow:none!important;transition:none!important}
+.app.isPlaying .playerCard{background:#000!important;border-color:#000!important;box-shadow:none!important;transition:none!important}
