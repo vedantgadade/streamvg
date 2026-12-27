@@ -484,4 +484,4 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 
 
 /* Lightweight seek and buffering indicator; does not cover the video plane. */
-.svBufferSpinner{position:absolute;left:50%;top:50%;z-index:26;width:44px;height:44px;box-sizing:border-box;border:3px solid rgba(255,255,255,.2);border-top-color:#6d6af8;border-radius:50%;animation:svSpin .75s linear infinite;pointer-events:none;transform:translate(-50%,-50%)}
+.svBufferSpinner{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);z-index:26;width:44px;height:44px;box-sizing:border-box;border:3px solid rgba(255,255,255,.2);border-top-color:#6d6af8;border-radius:50%;animation:svSpin .75s linear infinite;pointer-events:none}
