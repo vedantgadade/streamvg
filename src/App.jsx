@@ -203,7 +203,7 @@ export default function App(){
      };
      const onActiveFail=()=>{
       if(disposed||version!==seekVersion)return;
-      if(pair&&active.src!==singleUrl){clearTimeout(attemptTimer);attemptTimer=null;active.removeAttribute('src');active.load();listen(active,'canplay',onActive,{once:true});listen(active,'error',onActiveFail,{once:true});active.src=singleUrl;active.load();attemptTimer=setTimeout(()=>{if(disposed||version!==seekVersion||startedSynced)return;onActiveFail()},8000);return}
+      if(pair&&active.src!==singleUrl){clearTimeout(attemptTimer);attemptTimer=null;activeHandled=false;active.removeAttribute('src');active.load();listen(active,'canplay',onActive,{once:true});listen(active,'error',onActiveFail,{once:true});active.src=singleUrl;active.load();attemptTimer=setTimeout(()=>{if(disposed||version!==seekVersion||startedSynced)return;onActiveFail()},8000);return}
       clearTimeout(attemptTimer);attemptTimer=null;audioSeekBusyRef.current=false;setMkvStatus('Audio reconnect failed; retrying on next sync');
      };
      const currentToken=remoteMediaRef.current?.token,currentGroup=++audioGroupIdRef.current;
