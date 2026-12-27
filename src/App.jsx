@@ -135,7 +135,7 @@ export default function App(){
   const timeUpdate=()=>{const current=v.currentTime;currentTimeRef.current=current;if(loop.a!=null&&loop.b!=null&&current>=loop.b)v.currentTime=loop.a;if(source&&Date.now()-lastPositionSaveAtRef.current>=15000)savePosition()};
   const volumeChange=()=>{if(localAudioSource&&getActiveAudio()){setVolume(getActiveAudio().volume);setMuted(getActiveAudio().muted||getActiveAudio().volume===0)}else{setVolume(v.volume);setMuted(v.muted||v.volume===0)}};
   const meta=()=>{const d=v.duration||0;setDuration(d);currentTimeRef.current=v.currentTime;lastUiTimeRef.current=v.currentTime;setTime(v.currentTime);if(source.startsWith('blob:')){setLevels([{i:0,height:v.videoHeight,width:v.videoWidth,bitrate:0,codec:'Original local file'}]);setLevel(0)}syncNativeTracks()};
-  const durationChange=()=>{const d=v.duration||0;setDuration(d);updateClock()};
+  const durationChange=()=>{const d=v.duration||0;setDuration(d)};
   const play=()=>{setPlaying(true);setRemoteSession('')};const pause=()=>{setPlaying(false);currentTimeRef.current=v.currentTime;lastUiTimeRef.current=v.currentTime;setTime(v.currentTime);savePosition()};
   const seeked=()=>{currentTimeRef.current=v.currentTime;lastUiTimeRef.current=v.currentTime;setTime(v.currentTime);savePosition()};
   v.addEventListener('timeupdate',timeUpdate);v.addEventListener('loadedmetadata',meta);v.addEventListener('durationchange',durationChange);v.addEventListener('play',play);v.addEventListener('pause',pause);v.addEventListener('seeked',seeked);window.addEventListener('pagehide',savePosition);window.addEventListener('beforeunload',savePosition);v.addEventListener('volumechange',volumeChange);volumeChange();
@@ -205,7 +205,7 @@ export default function App(){
      const loadSec=(performance.now()-startedAt)/1000;
      relayLeadRef.current=Math.max(.55,Math.min(2.2,relayLeadRef.current*.5+(loadSec+.22)*.5));noSnapUntil=Date.now()+2500;
      const remaining=target-v.currentTime;
-     if(!v.paused&&remaining>.015){if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(waitForTarget);return}
+     if(!v.paused&&remaining>.015){waitForTarget();return}
      if(v.paused||remaining>=-.35){startSynced();return}
      if(!lateRetried){retryWarm(loadSec);return}
      startSynced();
