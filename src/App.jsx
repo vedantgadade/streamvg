@@ -27,7 +27,7 @@ const VlcSubtitleOverlay=memo(function VlcSubtitleOverlay({videoRef,trackRef,cap
 });
 const LiveDiagnostics=memo(function LiveDiagnostics({videoRef,sourceQuality,hlsStatsRef,dashStatsRef}){
  const [stats,setStats]=useState({resolution:'—',bitrate:'—',bandwidth:'—',buffer:'0.0s',dropped:0,codec:'—'});
- useEffect(()=>{const id=setInterval(()=>{const v=videoRef.current;if(!v)return;let b=0;if(v.buffered.length)b=Math.max(0,v.buffered.end(v.buffered.length-1)-v.currentTime);const q=v.getVideoPlaybackQuality?.(),extra={...(hlsStatsRef.current||{}),...(dashStatsRef.current||{})};setStats(old=>{const next={resolution:v.videoWidth?(v.videoWidth+'×'+v.videoHeight):old.resolution,bitrate:extra.bitrate||old.bitrate,bandwidth:extra.bandwidth||old.bandwidth,buffer:b.toFixed(1)+'s',dropped:q?.droppedVideoFrames??old.dropped,codec:extra.codec||old.codec};return old.resolution===next.resolution&&old.bitrate===next.bitrate&&old.bandwidth===next.bandwidth&&old.buffer===next.buffer&&old.dropped===next.dropped&&old.codec===next.codec?old:next})},1000);return()=>clearInterval(id)},[videoRef,hlsStatsRef,dashStatsRef]);
+ useEffect(()=>{const id=setInterval(()=>{if(document.fullscreenElement||document.webkitFullscreenElement)return;const v=videoRef.current;if(!v)return;let b=0;if(v.buffered.length)b=Math.max(0,v.buffered.end(v.buffered.length-1)-v.currentTime);const q=v.getVideoPlaybackQuality?.(),extra={...(hlsStatsRef.current||{}),...(dashStatsRef.current||{})};setStats(old=>{const next={resolution:v.videoWidth?(v.videoWidth+'×'+v.videoHeight):old.resolution,bitrate:extra.bitrate||old.bitrate,bandwidth:extra.bandwidth||old.bandwidth,buffer:b.toFixed(1)+'s',dropped:q?.droppedVideoFrames??old.dropped,codec:extra.codec||old.codec};return old.resolution===next.resolution&&old.bitrate===next.bitrate&&old.bandwidth===next.bandwidth&&old.buffer===next.buffer&&old.dropped===next.dropped&&old.codec===next.codec?old:next})},1000);return()=>clearInterval(id)},[videoRef,hlsStatsRef,dashStatsRef]);
  return <div className="panel"><div className="panelHead"><h2><Activity/> Live Diagnostics</h2></div><div className="stats"><div><b>{sourceQuality.resolution}</b><small>Original source resolution</small></div><div><b>{sourceQuality.codec}</b><small>Original video codec</small></div><div><b>{sourceQuality.bitrate}</b><small>Original video bitrate</small></div>{[['resolution','Playback resolution'],['bitrate','Playback bitrate'],['bandwidth','Bandwidth'],['buffer','Buffer'],['dropped','Dropped frames'],['codec','Playback codec']].map(a=><div key={a[0]}><b>{stats[a[0]]}</b><small>{a[1]}</small></div>)}</div></div>
 });
 
@@ -151,7 +151,7 @@ export default function App(){
   const getDurationCap=()=>Number.isFinite(v.duration)&&v.duration>0?Math.max(0,v.duration-.5):Infinity;
   const startAudio=()=>{const a=getActiveAudio();if(disposed||audioSeekBusyRef.current||v.paused||v.readyState<3||!a?.getAttribute('src')||!a.paused)return;a.playbackRate=v.playbackRate;a.play().catch(e=>{if(e?.name!=='AbortError')console.warn('[StreamVG][audio] Relay play skipped',e)})};
   const startStandby=()=>{const standby=getStandbyAudio();if(!standby?.getAttribute('src'))return;standby.muted=true;standby.volume=0;standby.playbackRate=v.playbackRate;if(!v.paused&&standby.paused)standby.play().catch(()=>{})};
-  const onPlay=()=>{if(audioSeekBusyRef.current)return;pausedForAudioStall=false;pausedForAudioStallAt=0;startAudio();startStandby()};
+  const onPlay=()=>{if(audioSeekBusyRef.current)return;lastAudioTime=getActiveAudio()?.currentTime||0;lastAudioMovedAt=Date.now();pausedForAudioStall=false;pausedForAudioStallAt=0;startAudio();startStandby()};
   const onPause=()=>{clearTimeout(audioStallTimer);if(!audioSeekBusyRef.current&&!pausedForAudioStall){getActiveAudio()?.pause();getStandbyAudio()?.pause()}};
   const onWaiting=e=>{if(e.currentTarget!==getActiveAudio()||disposed||audioSeekBusyRef.current||v.paused)return;clearTimeout(audioStallTimer);audioStallTimer=setTimeout(()=>{const a=getActiveAudio();if(!disposed&&!audioSeekBusyRef.current&&!v.paused&&a&&(a.readyState<3||a.paused)){pausedForAudioStall=true;pausedForAudioStallAt=Date.now();v.pause()}},900)};
   const onPlaying=e=>{if(e.currentTarget!==getActiveAudio())return;clearTimeout(audioStallTimer);if(!disposed&&!audioSeekBusyRef.current&&pausedForAudioStall){pausedForAudioStall=false;pausedForAudioStallAt=0;v.play().catch(()=>{})}};
@@ -179,7 +179,7 @@ export default function App(){
     const cleanup=()=>cleanupAttempt();cleanupListeners=cleanup;
     const startSynced=()=>{
      if(disposed||version!==seekVersion||startedSynced)return;
-     startedSynced=true;audioOffsetRef.current=target;
+     startedSynced=true;lastAudioTime=getActiveAudio()?.currentTime||0;lastAudioMovedAt=Date.now();audioOffsetRef.current=target;
      if(standbyReadyRef.current)standbyOffsetRef.current=target;
      active.playbackRate=v.playbackRate;active.volume=mutedRef.current?0:volumeRef.current;active.muted=mutedRef.current;v.muted=true;
      if(!v.paused)active.play().catch(e=>{if(e?.name!=='AbortError')console.warn('[StreamVG][audio] Relay play skipped',e)});
@@ -242,6 +242,7 @@ export default function App(){
   };
   const sync=()=>{
    const a=getActiveAudio(),standby=getStandbyAudio(),now=Date.now();
+   if(v.paused||v.seeking||audioSeekBusyRef.current)lastAudioMovedAt=now;
    if(a&&Number.isFinite(a.currentTime)&&Math.abs(a.currentTime-lastAudioTime)>0.05){lastAudioTime=a.currentTime;lastAudioMovedAt=now}
    const audioDeadlocked=!v.paused&&!v.seeking&&!audioSeekBusyRef.current&&Boolean(a?.getAttribute('src'))&&v.readyState>=3&&now-lastAudioMovedAt>4000;
    const waitingExpired=pausedForAudioStall&&pausedForAudioStallAt>0&&now-pausedForAudioStallAt>2500;
@@ -264,7 +265,7 @@ export default function App(){
   };
   const audioEls=[audioARef.current,audioBRef.current].filter(Boolean);
   v.addEventListener('play',onPlay);v.addEventListener('playing',onPlay);v.addEventListener('pause',onPause);v.addEventListener('seeking',onSeeking);v.addEventListener('seeked',onSeek);
-  audioEls.forEach(el=>{el.addEventListener('waiting',onWaiting);el.addEventListener('playing',onPlaying);el.addEventListener('canplay',onPlaying);el.addEventListener('canplaythrough',onPlaying);el.addEventListener('ratechange',onRateChange)});
+  audioEls.forEach(el=>{el.addEventListener('waiting',onWaiting);el.addEventListener('playing',onPlaying);el.addEventListener('canplay',onPlaying);el.addEventListener('canplaythrough',onPlaying)});
   v.addEventListener('waiting',onVideoWaiting);v.addEventListener('playing',onVideoPlaying);v.addEventListener('ratechange',onRateChange);
   const syncId=setInterval(sync,100);v.muted=true;
   const active=getActiveAudio();if(active){active.volume=mutedRef.current?0:volumeRef.current;active.muted=mutedRef.current;active.playbackRate=v.playbackRate}
@@ -273,7 +274,7 @@ export default function App(){
    disposed=true;seekVersion++;audioSeekBusyRef.current=false;clearInterval(syncId);clearTimeout(seekTimer);clearTimeout(audioStallTimer);cleanupListeners?.();cleanupListeners=null;
    if(frameCallbackId!==null&&typeof v.cancelVideoFrameCallback==='function')v.cancelVideoFrameCallback(frameCallbackId);
    v.removeEventListener('play',onPlay);v.removeEventListener('playing',onPlay);v.removeEventListener('pause',onPause);v.removeEventListener('seeking',onSeeking);v.removeEventListener('seeked',onSeek);
-   audioEls.forEach(el=>{el.removeEventListener('waiting',onWaiting);el.removeEventListener('playing',onPlaying);el.removeEventListener('canplay',onPlaying);el.removeEventListener('canplaythrough',onPlaying);el.removeEventListener('ratechange',onRateChange)});
+   audioEls.forEach(el=>{el.removeEventListener('waiting',onWaiting);el.removeEventListener('playing',onPlaying);el.removeEventListener('canplay',onPlaying);el.removeEventListener('canplaythrough',onPlaying)});
    v.removeEventListener('waiting',onVideoWaiting);v.removeEventListener('playing',onVideoPlaying);v.removeEventListener('ratechange',onRateChange);
   };
  },[relayActive]);
@@ -448,7 +449,7 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
 
  if(remoteCode)return <div className="app remotePage"><main className="remoteCard"><div className="brand"><span>SV</span><div><b>StreamVG</b><small>PHONE REMOTE</small></div></div><h1>Send video to your TV</h1><p>Paste your video link below. Your Samsung TV will receive it and start playback.</p><form onSubmit={e=>{e.preventDefault();sendRemote()}}><input autoComplete="url" inputMode="url" value={remoteInput} onChange={e=>setRemoteInput(e.target.value)} placeholder="Paste video URL here"/><button className="primary" type="submit"><Send/> Play on TV</button></form><div className="remoteStatus">{remoteMessage||'Keep this page open while your TV is connected.'}</div><small className="remoteTip">Both devices need an internet connection. The TV connection expires after 15 minutes.</small></main></div>;
 
- return <div className="app">
+ return <div className={'app'+(playing?' isPlaying':'')}>
   <header><div className="brand"><span>SV</span><div><b>StreamVG</b><small>PLAY • ANALYZE • EXPERIENCE</small></div></div><div className="headerPulse"><i/> LIVE ENGINE <b>READY</b></div><div className="headerActions"><button className="headerChip" onClick={startRemote}><QrCode/> Phone remote</button><button className="headerChip" onClick={()=>setAmbient(!ambient)}><Sparkles/> Ambient</button><button className="icon" onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></header>{remoteSession&&<div className="remoteOverlay"><div className="remoteModal"><button className="remoteClose" onClick={()=>setRemoteSession('')} aria-label="Close"><X/></button><span className="eyebrow"><i/> STREAMVG PHONE REMOTE</span><h2>Scan to control this TV</h2><p>Open your phone camera and scan this QR code. Paste a video link on your phone and tap Play on TV.</p><img className="remoteQr" src={'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data='+encodeURIComponent(location.origin+'/?remote='+remoteSession)} alt="Scan to open StreamVG phone remote"/><div className="remoteStatus">{remoteMessage}</div><button className="secondary" onClick={()=>navigator.clipboard?.writeText(location.origin+'/?remote='+remoteSession)}>Copy phone remote link</button><small>This one-time connection expires after 15 minutes.</small></div></div>}
   <main>
    <section className="hero"><div className="heroGrid" aria-hidden="true"><span/><span/><span/></div><div className="eyebrow"><i/> THE WEB'S CINEMA <b>v2.0</b></div><h1>Turn any URL into<br/><em>a cinema.</em></h1><p>Paste a video page, stream, TeraBox link or direct media URL. StreamVG resolves what the source exposes and gives you a full control room around it.</p>
