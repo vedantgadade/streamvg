@@ -474,36 +474,42 @@ app.get('/api/resolve',allowApi,async(req,res)=>{
 
 app.get('/api/stream/:token',allowApi,async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
+ const controller=new AbortController();let closed=false;const abort=()=>{if(closed)return;closed=true;controller.abort()};
+ req.once('aborted',abort);res.once('close',()=>{if(!res.writableEnded)abort()});
  try{
   const item=relayGet(req.params.token);if(!item)return res.status(410).send('Stream session expired. Resolve the URL again.');
   const target=req.query.url?new URL(req.query.url):new URL(item.url);
   if(!['http:','https:'].includes(target.protocol)||await blockedHost(target.hostname))return res.status(400).send('URL not allowed');
   const headers={...item.headers};delete headers.referer;delete headers.Referer;delete headers.referrer;delete headers.Referrer;for(const h of ['range','accept','accept-language']){const v=req.headers[h];if(v)headers[h]=v}if(!headers['user-agent']&&!headers['User-Agent'])headers['user-agent']='Mozilla/5.0 StreamVG Relay';
-  const r=await fetch(target,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
+  const r=await fetch(target,{redirect:'follow',headers,signal:controller.signal});if(controller.signal.aborted)return;const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||target.pathname.toLowerCase().endsWith('.m3u8')){
-   let text=await r.text();const base=new URL('.',r.url);text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/stream/'+req.params.token+'?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
+   let text=await r.text();if(controller.signal.aborted)return;const base=new URL('.',r.url);text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/stream/'+req.params.token+'?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.status(r.status).setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
-  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
- }catch(err){res.status(502).send('Relay error: '+(err?.message||'upstream failure'))}
+  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length');
+  if(r.body)await pipeline(r.body,res);else res.end();
+ }catch(err){if(controller.signal.aborted||err?.name==='AbortError')return;if(!res.headersSent)res.status(502).send('Relay error: '+(err?.message||'upstream failure'));else res.destroy(err)}
 });
 
 app.get('/api/proxy',allowApi,async(req,res)=>{
+ const controller=new AbortController();let closed=false;const abort=()=>{if(closed)return;closed=true;controller.abort()};
+ req.once('aborted',abort);res.once('close',()=>{if(!res.writableEnded)abort()});
  try{
   const target=req.query.url;if(!target)return res.status(400).send('Missing url');
   const u=new URL(target);if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).send('URL not allowed');
   const headers={};for(const h of ['range','accept','accept-language','user-agent']){const v=req.headers[h];if(v)headers[h]=v}
-  const r=await fetch(u,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
+  const r=await fetch(u,{redirect:'follow',headers,signal:controller.signal});if(controller.signal.aborted)return;const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||u.pathname.toLowerCase().endsWith('.m3u8')){
-   let text=await r.text();const base=new URL('.',r.url);
+   let text=await r.text();if(controller.signal.aborted)return;const base=new URL('.',r.url);
    text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/proxy?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
   res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}
-  res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
- }catch{res.status(502).send('Proxy error')}
+  res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length');
+  if(r.body)await pipeline(r.body,res);else res.end();
+ }catch(err){if(controller.signal.aborted||err?.name==='AbortError')return;if(!res.headersSent)res.status(502).send('Proxy error');else res.destroy(err)}
 });
 
 app.use(express.static(root));
