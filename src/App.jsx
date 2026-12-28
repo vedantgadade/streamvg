@@ -313,7 +313,7 @@ export default function App(){
   let finished=false,timer=null,frameId=null;
   const cleanup=()=>{
    clearTimeout(timer);
-   v.removeEventListener('playing',onPlaying);
+   v.removeEventListener('loadeddata',onLoadedData);
    if(frameId!=null&&typeof v.cancelVideoFrameCallback==='function')v.cancelVideoFrameCallback(frameId);
    if(remoteScanCancelRef.current===cleanup)remoteScanCancelRef.current=null;
   };
@@ -323,13 +323,12 @@ export default function App(){
    cleanup();
    if(sourceRef.current===target)prepareRemoteMedia(target);
   };
-  const onPlaying=()=>{
+  const onLoadedData=()=>{
    if(typeof v.requestVideoFrameCallback==='function')frameId=v.requestVideoFrameCallback(()=>run());
    else run();
   };
   remoteScanCancelRef.current=cleanup;
-  if(!v.paused&&v.readyState>=2)onPlaying();
-  else v.addEventListener('playing',onPlaying,{once:true});
+  v.addEventListener('loadeddata',onLoadedData,{once:true});
   timer=setTimeout(run,6000);
  };
  const ensureRemoteSession=async(force=false)=>{if(remoteMediaRef.current&&!force)return remoteMediaRef.current;const target=sourceRef.current;if(!/^https?:/i.test(target))return null;const r=await fetch(API_BASE+'/api/remote-media-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:target})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.token)throw new Error(d.error||'Remote session could not be restored');const session={token:d.token,streams:d.streams||[]};remoteMediaRef.current=session;const audios=session.streams.filter(x=>x.codec_type==='audio'),subs=session.streams.filter(x=>x.codec_type==='subtitle');if(!audioTracksRef.current.length&&audios.length){const mapped=audios.map((x,i)=>({i,label:x.title||x.language||('Audio '+(i+1)),lang:x.language||'',codec:x.codec_name||'',channels:x.channels||0}));setAudioTracks(mapped);audioTracksRef.current=mapped}if(!captionTracks.length&&subs.length)setCaptionTracks(subs.map((x,i)=>({i,label:x.title||x.language||('Subtitle '+(i+1)),lang:x.language||'',codec:x.codec_name||''})));return session};
