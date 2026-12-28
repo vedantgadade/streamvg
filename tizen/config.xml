@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://streamvg.pages.dev/tizen" version="1.0.0" viewmodes="maximized">
-<name>StreamVG Player</name><content src="index.html"/><icon src="icon.png"/><access origin="*" subdomains="true"/>
-<tizen:profile name="tv-samsung"/><tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
-<tizen:application id="VdGdStreamVGPlayer.StreamVGPlayer" package="VdGdStreamVGPlayer" required_version="5.5"/>
-<feature name="http://tizen.org/feature/tv"/><privilege name="http://tizen.org/privilege/internet"/><privilege name="http://tizen.org/privilege/tv.inputdevice"/><privilege name="http://tizen.org/privilege/drmplay"/><privilege name="http://tizen.org/privilege/productinfo"/>
+  <name>StreamVG Player</name>
+  <content src="index.html"/>
+  <icon src="icon.png"/>
+  <access origin="*" subdomains="true"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+  <tizen:application id="DunLFjnjXh.StreamVGPlayer" package="DunLFjnjXh" required_version="5.5"/>
+  <feature name="http://tizen.org/feature/tv"/>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/productinfo"/>
 </widget>
