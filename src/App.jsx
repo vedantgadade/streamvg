@@ -69,6 +69,7 @@ export default function App(){
  const [audioDelay,setAudioDelay]=useState(()=>Math.max(-2,Math.min(2,Number(localStorage.getItem('streamvg-audio-delay')||0)||0))),[tvPanel,setTvPanel]=useState(''),[activeAudioSlot,setActiveAudioSlot]=useState(0);
  const [pendingAudioTrack,setPendingAudioTrack]=useState(-1),[pendingCaptionTrack,setPendingCaptionTrack]=useState(-1),[statusToast,setStatusToast]=useState('');
  const statusToastTimerRef=useRef(null);
+ const seekWatchRef=useRef(0);
  const flashToast=(msg,ms=1600)=>{clearTimeout(statusToastTimerRef.current);setStatusToast(msg);if(ms>0)statusToastTimerRef.current=setTimeout(()=>setStatusToast(''),ms)};
  const [seekHud,setSeekHud]=useState(null);
  const [videoHovered,setVideoHovered]=useState(false);
@@ -367,8 +368,49 @@ export default function App(){
  useEffect(()=>{
   const v=video.current;
   if(!v||embedSrc||!source||source.startsWith('blob:'))return;
+  let timer=null,disposed=false,seekTarget=null,seekStartedAt=0;
+  const clearWatch=()=>{clearTimeout(timer);timer=null};
+  const showSeekProblem=()=>{
+   if(disposed)return;
+   const message='Seek is taking too long. This source may not support long-range seeking.';
+   setMkvStatus(message);flashToast(message,6500);
+  };
+  const onSeeking=()=>{
+   clearWatch();seekTarget=Number(v.currentTime)||0;seekStartedAt=Date.now();seekWatchRef.current=seekStartedAt;
+   timer=setTimeout(()=>{if(v.seeking||v.readyState<3)showSeekProblem()},18000);
+  };
+  const onSeeked=()=>{
+   clearWatch();
+   if(seekTarget==null)return;
+   const target=Number(v.currentTime)||seekTarget;
+   timer=setTimeout(()=>{
+    if(!disposed&&target<((Number.isFinite(v.duration)?v.duration:target+1)-1)&&(v.readyState<2||(!v.paused&&v.currentTime<target+0.5)))showSeekProblem();
+   },10000);
+  };
+  const onPlaying=()=>{if(seekTarget==null)clearWatch()};
+  const onTimeUpdate=()=>{if(seekTarget!=null&&v.currentTime>=seekTarget+0.5){seekTarget=null;seekWatchRef.current=0;clearWatch()}};
+  const onPause=()=>clearWatch();
+  const onError=()=>{
+   if(seekStartedAt&&Date.now()-seekStartedAt<30000){
+    const message='Video could not complete this seek. The source may reject byte-range requests.';
+    setMkvStatus(message);flashToast(message,6500);
+   }
+   clearWatch();
+  };
+  v.addEventListener('seeking',onSeeking);v.addEventListener('seeked',onSeeked);
+  v.addEventListener('playing',onPlaying);v.addEventListener('timeupdate',onTimeUpdate);
+  v.addEventListener('pause',onPause);v.addEventListener('error',onError);
+  return()=>{disposed=true;clearWatch();v.removeEventListener('seeking',onSeeking);v.removeEventListener('seeked',onSeeked);v.removeEventListener('playing',onPlaying);v.removeEventListener('timeupdate',onTimeUpdate);v.removeEventListener('pause',onPause);v.removeEventListener('error',onError)};
+ },[source,embedSrc]);
+ useEffect(()=>{
+  const v=video.current;
+  if(!v||embedSrc||!source||source.startsWith('blob:'))return;
   const onVideoError=async()=>{
    const err=v.error,code=err?.code||0,fb=tvFallbackRef.current;
+   if(seekWatchRef.current&&Date.now()-seekWatchRef.current<30000){
+    const message='This source failed to seek. It may not support byte-range requests for long videos.';
+    setMkvStatus(message);flashToast(message,6500);return;
+   }
    if(sourceRef.current!==fb.url&&fb.url){return}
    if(code===2&&!proxy&&!proxyRetryRef.current){
     proxyRetryRef.current=true;
@@ -455,7 +497,7 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
  const startRemote=async()=>{try{setRemoteMessage('Creating secure TV connection…');const r=await fetch(location.origin+'/api/remote/create',{method:'POST'});const d=await r.json();if(!r.ok||!d.code)throw new Error(d.error||'Could not create remote connection');setRemoteSession(d.code);setRemoteMessage('Ready. Scan this QR code with your phone.')}catch(e){setRemoteMessage(e.message||'Could not create remote connection')}};
  const sendingRemoteRef=useRef(false);
  const sendRemote=async(pastedValue)=>{if(sendingRemoteRef.current)return;const value=(pastedValue||remoteInput).trim();if(!value)return;try{new URL(value)}catch{setRemoteMessage('Please enter a valid video URL.');return}try{sendingRemoteRef.current=true;setRemoteMessage('Sending link to your TV…');const r=await fetch(location.origin+'/api/remote/'+encodeURIComponent(remoteCode)+'/play',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout(8000),body:JSON.stringify({url:value})});const d=await r.json();if(r.status===410){setRemoteMessage('This phone remote link has expired. Scan a new QR code on your TV.');return}if(!r.ok)throw new Error(d.error||'Could not send the link');setRemoteMessage('Sent to TV. Your TV is opening the video now.')}catch(e){setRemoteMessage(e.message||'Could not send the link')}finally{sendingRemoteRef.current=false}};
- useEffect(()=>{if(!remoteSession)return;let active=true,timer=null,reqCtrl=null;const poll=async()=>{if(!active)return;reqCtrl=new AbortController();const timeout=setTimeout(()=>reqCtrl?.abort(),3500);try{const r=await fetch(location.origin+'/api/remote/'+encodeURIComponent(remoteSession)+'/poll?_t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache',Pragma:'no-cache'},signal:reqCtrl.signal});const d=await r.json();if(!r.ok)throw new Error(d.error||'TV connection expired');if(active&&d.url){active=false;clearTimeout(timer);setRemoteSession('');setTheater(false);setCinema(false);setRemoteCinema(true);setUrl(d.url);setRemoteMessage('Link received. Starting playback…');loadAbortRef.current?.abort();remoteMediaAbortRef.current?.abort();load(d.url,false,true);return}}catch(e){if(active&&e?.name!=='AbortError')setRemoteMessage(e.message||'TV connection lost')}finally{clearTimeout(timeout);if(active)timer=setTimeout(poll,350)}};poll();return()=>{active=false;clearTimeout(timer);reqCtrl?.abort()}},[remoteSession]);
+ useEffect(()=>{if(!remoteSession)return;let active=true,timer=null,reqCtrl=null;const poll=async()=>{if(!active)return;reqCtrl=new AbortController();const timeout=setTimeout(()=>reqCtrl?.abort(),3500);try{const r=await fetch(location.origin+'/api/remote/'+encodeURIComponent(remoteSession)+'/poll?_t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache',Pragma:'no-cache'},signal:reqCtrl.signal});const d=await r.json();if(!r.ok)throw new Error(d.error||'TV connection expired');if(active&&d.url){active=false;clearTimeout(timer);setRemoteSession('');setTheater(false);setCinema(false);setRemoteCinema(true);setUrl(d.url);setRemoteMessage('Link received. Starting playback…');loadAbortRef.current?.abort();remoteMediaAbortRef.current?.abort();load(d.url,false,true);return}}catch(e){if(active&&e?.name!=='AbortError')setRemoteMessage(e.message||'TV connection lost')}finally{clearTimeout(timeout);if(active)timer=setTimeout(poll,150)}};poll();return()=>{active=false;clearTimeout(timer);reqCtrl?.abort()}},[remoteSession]);
 
  if(remoteCode)return <div className="app remotePage"><main className="remoteCard"><div className="brand"><span>SV</span><div><b>StreamVG</b><small>PHONE REMOTE</small></div></div><h1>Send video to your TV</h1><p>Paste your video link below. Your Samsung TV will receive it and start playback.</p><form onSubmit={e=>{e.preventDefault();sendRemote()}}><input autoComplete="url" inputMode="url" value={remoteInput} onChange={e=>setRemoteInput(e.target.value)} onPaste={e=>{const pasted=e.clipboardData.getData('text').trim();if(/^https?:\/\//i.test(pasted))e.preventDefault();if(/^https?:\/\//i.test(pasted)){setRemoteInput(pasted);sendRemote(pasted)}}} placeholder="Paste video URL here"/><button className="primary" type="submit"><Send/> Play on TV</button></form><div className="remoteStatus">{remoteMessage||'Keep this page open while your TV is connected.'}</div><small className="remoteTip">Both devices need an internet connection. The TV connection expires after 15 minutes.</small></main></div>;
 

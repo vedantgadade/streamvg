@@ -502,6 +502,15 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    let text=await r.text();const base=new URL('.',r.url);text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/stream/'+req.params.token+'?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.status(r.status).setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
+  if(req.headers.range&&r.status===200){
+   const total=r.headers.get('content-length');
+   try{await r.body?.cancel()}catch{}
+   if(total)res.setHeader('Content-Range','bytes */'+total);
+   res.setHeader('Accept-Ranges','none');
+   res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('Access-Control-Allow-Origin','*');
+   return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
+  }
   res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
  }catch(err){res.status(502).send('Relay error: '+(err?.message||'upstream failure'))}
 });
@@ -517,6 +526,15 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    let text=await r.text();const base=new URL('.',r.url);
    text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/proxy?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
+  }
+  if(req.headers.range&&r.status===200){
+   const total=r.headers.get('content-length');
+   try{await r.body?.cancel()}catch{}
+   if(total)res.setHeader('Content-Range','bytes */'+total);
+   res.setHeader('Accept-Ranges','none');
+   res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('Access-Control-Allow-Origin','*');
+   return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
   }
   res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}
   res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
