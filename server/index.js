@@ -511,7 +511,7 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
   const target=req.query.url;if(!target)return res.status(400).send('Missing url');
   const u=new URL(target);if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).send('URL not allowed');
   const headers={};for(const h of ['range','accept','accept-language','user-agent']){const v=req.headers[h];if(v)headers[h]=v}
-  const r=await fetch(u,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
+  const r=await fetch(u,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');if(req.headers.range&&r.status===200){console.warn(JSON.stringify({event:'range-not-supported',route:'proxy',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:r.status}));res.setHeader('X-StreamVG-Range-Supported','no')}else if(req.headers.range&&r.status===206){res.setHeader('X-StreamVG-Range-Supported','yes')}
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||u.pathname.toLowerCase().endsWith('.m3u8')){
    let text=await r.text();const base=new URL('.',r.url);
