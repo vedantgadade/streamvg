@@ -78,7 +78,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .eyebrow{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;color:#8492aa;font-size:10px;letter-spacing:2.2px;font-weight:800}.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}.eyebrow b{color:#c8c0ff;border:1px solid rgba(124,92,255,.3);padding:4px 7px;border-radius:999px;font-size:8px}
 .hero h1{position:relative;z-index:2;font-size:clamp(46px,7vw,86px)!important;max-width:900px;line-height:.92!important;margin:18px 0 18px!important;letter-spacing:-5px!important}.hero h1 em{font-style:normal;background:linear-gradient(90deg,#8d73ff,#32d9ff 55%,#ff72df);-webkit-background-clip:text;color:transparent;text-shadow:none}
 .hero p{position:relative;z-index:2;max-width:690px!important;font-size:15px!important;line-height:1.7}.heroMeta{position:relative;z-index:3;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}.heroMeta>span{font-size:11px;color:#6f7c94}.heroMeta .toggle{margin:0}.quickLaunch{position:relative;z-index:3;display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.quickLaunch button{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:11px;transition:.2s}.quickLaunch button:hover{transform:translateY(-2px);border-color:rgba(124,92,255,.6);box-shadow:0 10px 28px rgba(75,60,200,.18)}.quickLaunch span{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#24283a;color:#aeb9ff}
-.playerCard{border-radius:22px!important}.playerTopbar{position:relative;z-index:10;display:flex;align-items:center;gap:9px;min-height:43px;padding:8px 13px;background:linear-gradient(180deg,rgba(18,21,32,.96),rgba(11,13,20,.9));border-bottom:1px solid rgba(255,255,255,.06);font-size:9px;letter-spacing:1.1px;color:#728098}.playerTopbar b{color:#cfd8ea;font-size:10px}.playerTopbar .nowDot{margin-left:2px}.playerTopActions{margin-left:auto;display:flex;gap:6px}.playerTopActions button{padding:6px 9px;background:#171c2a;border:1px solid #2a3346;color:#9faac0;font-size:9px;border-radius:7px}.playerTopActions button:hover{border-color:#695dff;color:#fff}
+.playerTopbar{position:relative;z-index:10;display:flex;align-items:center;gap:9px;min-height:43px;padding:8px 13px;background:linear-gradient(180deg,rgba(18,21,32,.96),rgba(11,13,20,.9));border-bottom:1px solid rgba(255,255,255,.06);font-size:9px;letter-spacing:1.1px;color:#728098}.playerTopbar b{color:#cfd8ea;font-size:10px}.playerTopbar .nowDot{margin-left:2px}.playerTopActions{margin-left:auto;display:flex;gap:6px}.playerTopActions button{padding:6px 9px;background:#171c2a;border:1px solid #2a3346;color:#9faac0;font-size:9px;border-radius:7px}.playerTopActions button:hover{border-color:#695dff;color:#fff}
 .cinemaMode .playerTopbar{background:#050507}.theater .playerTopbar{background:rgba(7,6,10,.9);border-color:rgba(255,255,255,.05)}
 .featureBento{display:grid;grid-template-columns:1.45fr repeat(4,1fr);gap:10px;margin-top:18px}.bentoIntro,.bentoCard{min-height:148px;border:1px solid rgba(255,255,255,.075);border-radius:18px;background:linear-gradient(145deg,rgba(18,21,32,.9),rgba(10,12,19,.9));box-shadow:0 15px 45px rgba(0,0,0,.18)}.bentoIntro{padding:20px}.bentoIntro h2{margin:12px 0 5px;font-size:23px;letter-spacing:-1px}.bentoIntro p{margin:0;color:#77839b;font-size:12px;line-height:1.5}.bentoCard{position:relative;text-align:left;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:17px;transition:.25s;overflow:hidden}.bentoCard:before{content:"";position:absolute;width:90px;height:90px;right:-35px;top:-35px;border-radius:50%;background:rgba(124,92,255,.13);filter:blur(4px)}.bentoCard:hover{transform:translateY(-4px);border-color:rgba(124,92,255,.42);box-shadow:0 18px 55px rgba(70,55,180,.18)}.bentoCard>svg{position:absolute;left:16px;top:16px;width:21px;height:21px;color:#8c7aff}.bentoCard b{font-size:12px;margin-top:35px}.bentoCard small{font-size:10px;line-height:1.45;color:#748098;margin-top:5px;max-width:150px}.cardArrow{position:absolute;right:14px;bottom:13px;color:#65718b;font-size:16px}.glowCard{background:radial-gradient(circle at 90% 10%,rgba(34,211,238,.12),transparent 38%),linear-gradient(145deg,rgba(18,21,32,.9),rgba(10,12,19,.9))}
 .featureStrip{margin-top:10px}.featureStrip span{transition:.2s}.featureStrip span:hover{transform:translateY(-2px);border-color:rgba(124,92,255,.35)}
@@ -226,7 +226,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .playerStageHeader>div>span{display:block;margin-bottom:7px;color:rgba(255,255,255,.45);font-size:11px;font-weight:650;letter-spacing:.12em}
 .playerStageHeader h2{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);font-weight:750;letter-spacing:-.035em}
 .playerStageHeader p{margin:0 0 3px;color:rgba(255,255,255,.48);font-size:13px;white-space:nowrap}
-.playerCard{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;min-height:0;padding:0;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:#000;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:visible;backdrop-filter:none;transition:max-width .28s ease,width .28s ease,box-shadow .28s ease}
+.playerCard{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;min-height:0;padding:0;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:#000;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:visible;transition:max-width .28s ease,width .28s ease,box-shadow .28s ease}
 @supports not (aspect-ratio: 16/9) {
  .playerCard, .playerCard.cinemaMode { height: 0; padding-top: 56.25%; }
 }
@@ -297,7 +297,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .playerCard:fullscreen .svBottomScrim,.playerCard:-webkit-full-screen .svBottomScrim,.playerCard.isShellFullscreen .svBottomScrim{padding:4px 18px 16px}
 .playerCard:fullscreen .playerTopbar,.playerCard:-webkit-full-screen .playerTopbar,.playerCard.isShellFullscreen .playerTopbar{display:none!important}
 .playerCard:fullscreen:focus,.playerCard:fullscreen:focus-visible,.playerCard:-webkit-full-screen:focus,.playerCard:-webkit-full-screen:focus-visible,.playerCard.isShellFullscreen:focus,.playerCard.isShellFullscreen:focus-visible{outline:none!important}
-.playerCard.theater{position:fixed!important;z-index:50;top:0;right:0;bottom:0;left:0;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important}
+.playerCard.theater{position:fixed!important;z-index:1000!important;top:0;right:0;bottom:0;left:0;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 25%,rgba(72,55,110,.28),transparent 38%),linear-gradient(180deg,#07070b 0%,#030304 100%)!important}
 .playerCard.theater .videoWrap{position:relative;inset:auto;width:min(86vw,1320px);height:auto;max-height:65vh;aspect-ratio:16/9;margin:0;border:0;border-radius:10px;background:#000;z-index:5;box-shadow:0 0 0 8px rgba(255,255,255,.025),0 0 70px rgba(255,180,100,.12),0 30px 80px rgba(0,0,0,.8)}
 .playerCard.theater .svOverlay{z-index:8}
 .playerCard.theater .theatreAtmosphere{z-index:1}
@@ -425,7 +425,7 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .svScrubPreviewFrame video{transition:opacity 120ms ease}
 .svScrubPreviewFrame.isSeeking video{opacity:.45;transition:opacity 100ms ease}
 /* Compact translucent control menus. */
-.svPopover{width:264px;min-width:244px;max-height:min(56vh,330px);bottom:calc(100% + 8px);padding:5px 0;border-radius:12px;background:rgba(10,12,16,.72);backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.14)}
+.svPopover{width:264px;min-width:244px;max-height:min(56vh,330px);bottom:calc(100% + 8px);padding:5px 0;border-radius:12px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.14)}
 .svPopoverHeader{min-height:26px;padding:2px 10px 2px 12px;font-size:10px}
 .svPopoverBody{padding:2px 8px 4px;gap:1px}
 .svSectionLabel{padding:5px 6px 3px!important;font-size:10px}
@@ -438,7 +438,6 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 .playerCard:fullscreen .svPopover,.playerCard.isShellFullscreen .svPopover{max-height:min(68vh,410px)}
 .playerStage.theaterStage{z-index:1000!important;isolation:auto!important}
 .playerStage.theaterStage .playerStageHeader{display:none!important}
-.playerCard.theater{z-index:1000!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh;height:100dvh!important}
 .playerCard.theater .videoWrap{position:relative!important;inset:auto!important;width:min(76vw,1180px)!important;max-width:calc(100vw - 14vw)!important;max-height:68dvh!important;aspect-ratio:var(--theatre-ratio,16/9)!important;margin:0 auto!important;border-radius:8px!important;z-index:6!important}
 
 /* Keep the hardware video plane free from rounded clipping in every player mode. */
@@ -448,7 +447,6 @@ header{height:82px;padding:0 max(18px,calc((100% - 1240px)/2));background:rgba(6
 header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .playerCard{border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .panel{background:rgba(12,14,22,.94)!important}
-.playerCard{background:#000!important}
 .svPopover{background:rgba(10,12,16,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .remoteOverlay{backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
 
