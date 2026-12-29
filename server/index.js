@@ -53,6 +53,23 @@ const safeMediaHeaders=input=>{const allowed=new Set(['authorization','cookie','
 const ffmpegHeaderArg=headers=>{const safe=safeMediaHeaders(headers);return Object.entries(safe).map(([k,v])=>k+': '+v+'\r\n').join('')};
 const audioFilterFor=channels=>Number(channels)>2?'aresample=async=1:first_pts=0,volume=1.35,alimiter=limit=0.95':'aresample=async=1:first_pts=0';
 const logAudioRouteRequest=(req)=>console.log('[AUDIO ROUTE REQUEST]',{method:req.method,path:req.path,query:{track:req.query.track??null,start:req.query.start??null},token:req.params?.token??null});
+
+const blockedHost=async hostname=>{
+ const h=hostname.toLowerCase();
+ if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal'))return true;
+ try{
+  const addrs=await lookup(h,{all:true});
+  return addrs.some(x=>{const ip=x.address;return /^127\./.test(ip)||/^10\./.test(ip)||/^192\.168\./.test(ip)||/^169\.254\./.test(ip)||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip==='::1'||ip.startsWith('fc')||ip.startsWith('fd')||ip.startsWith('fe80:')});
+ }catch{return true}
+};
+const attachFfmpegResponse=(ff,req,res)=>{
+ let stopped=false;
+ const stop=()=>{if(stopped)return;stopped=true;try{ff.stdout?.unpipe(res)}catch{}if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};
+ const onClose=()=>{if(!res.writableEnded)stop();cleanup()};
+ const cleanup=()=>{req.off('aborted',stop);res.off('close',onClose);ff.off('close',cleanup);ff.off('error',cleanup)};
+ req.once('aborted',stop);res.once('close',onClose);ff.once('close',cleanup);ff.once('error',cleanup);
+ return stop;
+};
 const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
@@ -100,8 +117,7 @@ app.get('/api/remote-audio-quick',async(req,res)=>{
  const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const value=line.trim();if(value)console.error('[FFMPEG QUICK]',value)}});
  ff.on('error',err=>{console.error('[FFMPEG QUICK] spawn error',err.stack||String(err));if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders();ff.stdout.pipe(res);
- const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
+ res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders();attachFfmpegResponse(ff,req,res);ff.stdout.pipe(res);
 });
 app.get('/api/remote-audio/:token',async(req,res)=>{
  logAudioRouteRequest(req);remoteCors(req,res);
@@ -176,8 +192,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const ff=spawn('ffmpeg',ffArgs,{stdio:['ignore','pipe','pipe']});
  ff.stderr.on('data',chunk=>{for(const line of chunk.toString().split(/\r?\n/)){const v=line.trim();if(v)console.error('[FFMPEG]',v)}});
  ff.on('error',err=>{console.error('[FFMPEG SPAWN ERROR]',err.stack||err);if(!res.headersSent)res.status(502).end('Audio extraction failed');else res.destroy(err)});
- ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));sendHeaders();ff.stdout.pipe(res);
- const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};req.once('aborted',stop);res.once('close',()=>{if(!res.writableEnded)stop()});
+ ff.on('close',(code,signal)=>console.log('[FFMPEG EXIT]',{code,signal}));sendHeaders();attachFfmpegResponse(ff,req,res);ff.stdout.pipe(res);
 });
 app.get('/api/remote-remux/:token',async(req,res)=>{
  remoteCors(req,res);
@@ -509,14 +524,6 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
 app.use(express.static(root));
 app.use((req,res,next)=>{if(req.method==='GET')return res.sendFile(path.join(root,'index.html'));next()});
 
-const blockedHost=async hostname=>{
- const h=hostname.toLowerCase();
- if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal'))return true;
- try{
-  const addrs=await lookup(h,{all:true});
-  return addrs.some(x=>{const ip=x.address;return /^127\./.test(ip)||/^10\./.test(ip)||/^192\.168\./.test(ip)||/^169\.254\./.test(ip)||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip==='::1'||ip.startsWith('fc')||ip.startsWith('fd')||ip.startsWith('fe80:')});
- }catch{return true}
-};
 
 const abs=(x,base)=>{try{return new URL(x,base).href}catch{return null}};
 const extractMedia=(html,base)=>{
