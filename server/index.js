@@ -503,9 +503,11 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    res.status(r.status).setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
   if(req.headers.range&&r.status===416){
-   const contentRange=r.headers.get('content-range');
+   const contentRange=r.headers.get('content-range'),acceptRanges=r.headers.get('accept-ranges');
+   console.warn(JSON.stringify({event:'range-rejected',route:'STREAM',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:416}));
    try{await r.body?.cancel()}catch{}
    if(contentRange)res.setHeader('Content-Range',contentRange);
+   if(acceptRanges)res.setHeader('Accept-Ranges',acceptRanges);
    res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
@@ -536,9 +538,11 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
   if(req.headers.range&&r.status===416){
-   const contentRange=r.headers.get('content-range');
+   const contentRange=r.headers.get('content-range'),acceptRanges=r.headers.get('accept-ranges');
+   console.warn(JSON.stringify({event:'range-rejected',route:'proxy',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:416}));
    try{await r.body?.cancel()}catch{}
    if(contentRange)res.setHeader('Content-Range',contentRange);
+   if(acceptRanges)res.setHeader('Accept-Ranges',acceptRanges);
    res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
