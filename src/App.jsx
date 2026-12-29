@@ -69,6 +69,7 @@ export default function App(){
  const [audioDelay,setAudioDelay]=useState(()=>Math.max(-2,Math.min(2,Number(localStorage.getItem('streamvg-audio-delay')||0)||0))),[tvPanel,setTvPanel]=useState(''),[activeAudioSlot,setActiveAudioSlot]=useState(0);
  const [pendingAudioTrack,setPendingAudioTrack]=useState(-1),[pendingCaptionTrack,setPendingCaptionTrack]=useState(-1),[statusToast,setStatusToast]=useState('');
  const statusToastTimerRef=useRef(null);
+ const seekWatchRef=useRef(0);
  const flashToast=(msg,ms=1600)=>{clearTimeout(statusToastTimerRef.current);setStatusToast(msg);if(ms>0)statusToastTimerRef.current=setTimeout(()=>setStatusToast(''),ms)};
  const [seekHud,setSeekHud]=useState(null);
  const [videoHovered,setVideoHovered]=useState(false);
@@ -375,7 +376,7 @@ export default function App(){
    setMkvStatus(message);flashToast(message,6500);
   };
   const onSeeking=()=>{
-   clearWatch();seekTarget=Number(v.currentTime)||0;seekStartedAt=Date.now();
+   clearWatch();seekTarget=Number(v.currentTime)||0;seekStartedAt=Date.now();seekWatchRef.current=seekStartedAt;
    timer=setTimeout(()=>{if(v.seeking||v.readyState<3)showSeekProblem()},18000);
   };
   const onSeeked=()=>{
@@ -406,7 +407,7 @@ export default function App(){
   if(!v||embedSrc||!source||source.startsWith('blob:'))return;
   const onVideoError=async()=>{
    const err=v.error,code=err?.code||0,fb=tvFallbackRef.current;
-   if(seekStartedAt&&Date.now()-seekStartedAt<30000){
+   if(seekWatchRef.current&&Date.now()-seekWatchRef.current<30000){
     const message='This source failed to seek. It may not support byte-range requests for long videos.';
     setMkvStatus(message);flashToast(message,6500);return;
    }
