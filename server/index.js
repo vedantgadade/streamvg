@@ -495,7 +495,7 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
   const item=relayGet(req.params.token);if(!item)return res.status(410).send('Stream session expired. Resolve the URL again.');
   const target=req.query.url?new URL(req.query.url):new URL(item.url);
   if(!['http:','https:'].includes(target.protocol)||await blockedHost(target.hostname))return res.status(400).send('URL not allowed');
-  const headers={...item.headers};delete headers.referer;delete headers.Referer;delete headers.referrer;delete headers.Referrer;for(const h of ['range','accept','accept-language']){const v=req.headers[h];if(v)headers[h]=v}if(!headers['user-agent']&&!headers['User-Agent'])headers['user-agent']='Mozilla/5.0 StreamVG Relay';
+  const headers={...item.headers};delete headers.referer;delete headers.Referer;delete headers.referrer;delete headers.Referrer;for(const h of ['range','if-range','accept','accept-language']){const v=req.headers[h];if(v)headers[h]=v}if(!headers['user-agent']&&!headers['User-Agent'])headers['user-agent']='Mozilla/5.0 StreamVG Relay';
   const r=await fetch(target,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');if(req.headers.range&&r.status===200){console.warn(JSON.stringify({event:'range-not-supported',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:r.status}));res.setHeader('X-StreamVG-Range-Supported','no')}else if(req.headers.range&&r.status===206){res.setHeader('X-StreamVG-Range-Supported','yes')}
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||target.pathname.toLowerCase().endsWith('.m3u8')){
@@ -511,7 +511,7 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin','*');
    return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
   }
-  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
+  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}if(r.status===206&&!r.headers.get('accept-ranges'))res.setHeader('Accept-Ranges','bytes');res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
  }catch(err){res.status(502).send('Relay error: '+(err?.message||'upstream failure'))}
 });
 
@@ -536,8 +536,8 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin','*');
    return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
   }
-  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}
-  res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
+  res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}if(r.status===206&&!r.headers.get('accept-ranges'))res.setHeader('Accept-Ranges','bytes');
+  res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
  }catch{res.status(502).send('Proxy error')}
 });
 

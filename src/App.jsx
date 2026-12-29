@@ -161,10 +161,10 @@ export default function App(){
   const onVideoWaiting=()=>{const a=getActiveAudio();if(!disposed&&!audioSeekBusyRef.current&&a&&!a.paused){pausedForVideoStall=true;a.pause()}};
   const onVideoPlaying=()=>{lastAudioMovedAt=Date.now();if(!disposed&&!audioSeekBusyRef.current&&pausedForVideoStall){pausedForVideoStall=false;startAudio();startStandby()}};
   const onRateChange=()=>{const a=getActiveAudio(),standby=getStandbyAudio();if(a)a.playbackRate=v.playbackRate;if(standby)standby.playbackRate=v.playbackRate};
-  const triggerAudioSeek=seekTime=>{
-   if(disposed||internalSeekRef.current)return;
+  const triggerAudioSeek=(seekTime,{force=false}={})=>{
+   if(disposed||(!force&&internalSeekRef.current))return;
    const now=Date.now(),target=Math.max(0,seekTime);
-   if(Math.abs(target-lastAudioSeekTargetRef.current)<=2.5&&now-lastAudioSeekAt<1500)return;
+   if(!force&&Math.abs(target-lastAudioSeekTargetRef.current)<=2.5&&now-lastAudioSeekAt<1500)return;
    lastAudioSeekTargetRef.current=target;lastAudioSeekAt=now;const seekSeq=++seekSeqRef.current;
    const rapid=now-lastSeekEventAtRef.current<350;
    lastSeekEventAtRef.current=now;
@@ -228,7 +228,7 @@ export default function App(){
    seekTimer=setTimeout(launch,rapid?180:0);
   };
   const onSeeking=()=>{if(disposed||internalSeekRef.current)return;syncHoldUntil=Date.now()+150;clearTimeout(seekDebounceTimer);seekDebounceTimer=setTimeout(()=>{seekDebounceTimer=null;if(!disposed&&!internalSeekRef.current)triggerAudioSeek(Math.max(0,v.currentTime))},150)};
-  const onUserSeek=()=>{if(disposed)return;internalSeekRef.current=false;audioSeekBusyRef.current=false;lastAudioSeekTargetRef.current=-Infinity;clearTimeout(seekTimer);clearTimeout(seekDebounceTimer);seekDebounceTimer=null;cleanupListeners?.();cleanupListeners=null;seekVersion++;syncHoldUntil=Date.now()+150;triggerAudioSeek(Math.max(0,v.currentTime));};
+  const onUserSeek=()=>{if(disposed)return;internalSeekRef.current=false;audioSeekBusyRef.current=false;lastAudioSeekTargetRef.current=-Infinity;clearTimeout(seekTimer);clearTimeout(seekDebounceTimer);seekDebounceTimer=null;cleanupListeners?.();cleanupListeners=null;seekVersion++;syncHoldUntil=Date.now()+150;triggerAudioSeek(Math.max(0,v.currentTime),{force:true});};
   const onSeek=()=>{noSnapUntil=Date.now()+1500;if(disposed||!relayActive)return;if(internalSeekRef.current){internalSeekRef.current=false;return}if(audioSeekBusyRef.current)return;if(seekDebounceTimer!==null)return;if(Date.now()-lastAudioSeekAt<1500&&Math.abs(v.currentTime-lastAudioSeekTargetRef.current)<=2.5)return;if(Math.abs(v.currentTime-lastAudioSeekTargetRef.current)>2.5)triggerAudioSeek(Math.max(0,v.currentTime))};
   const adjustRate=(a,drift,gain,limit)=>{const adj=Math.max(-limit,Math.min(limit,-drift*gain)),targetRate=Math.max(.25,v.playbackRate*(1+adj));if(Math.abs(a.playbackRate-targetRate)>=.0025)a.playbackRate=targetRate};
   let lastStandbySyncAt=0;
