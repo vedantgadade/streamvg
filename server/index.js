@@ -506,7 +506,7 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    const contentRange=r.headers.get('content-range');
    try{await r.body?.cancel()}catch{}
    if(contentRange)res.setHeader('Content-Range',contentRange);
-   res.setHeader('Accept-Ranges','none');res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
   }
@@ -516,7 +516,7 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    if(total)res.setHeader('Content-Range','bytes */'+total);
    res.setHeader('Accept-Ranges','none');
    res.setHeader('X-StreamVG-Range-Supported','no');
-   res.setHeader('Access-Control-Allow-Origin','*');
+   res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
   }
   res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges','cache-control']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}if(r.status===206&&!r.headers.get('accept-ranges'))res.setHeader('Accept-Ranges','bytes');res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
@@ -539,7 +539,7 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    const contentRange=r.headers.get('content-range');
    try{await r.body?.cancel()}catch{}
    if(contentRange)res.setHeader('Content-Range',contentRange);
-   res.setHeader('Accept-Ranges','none');res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
   }
@@ -549,7 +549,7 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    if(total)res.setHeader('Content-Range','bytes */'+total);
    res.setHeader('Accept-Ranges','none');
    res.setHeader('X-StreamVG-Range-Supported','no');
-   res.setHeader('Access-Control-Allow-Origin','*');
+   res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
    return res.status(416).send('The source ignored the byte-range request. Long-distance seeking is not supported by this source.');
   }
   res.status(r.status);for(const h of ['content-type','content-length','content-range','accept-ranges']){const v=r.headers.get(h);if(v)res.setHeader(h,v)}if(r.status===206&&!r.headers.get('accept-ranges'))res.setHeader('Accept-Ranges','bytes');
