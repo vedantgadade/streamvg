@@ -503,7 +503,9 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    res.status(r.status).setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
   if(req.headers.range&&r.status===200){
+   const total=r.headers.get('content-length');
    try{await r.body?.cancel()}catch{}
+   if(total)res.setHeader('Content-Range','bytes */'+total);
    res.setHeader('Accept-Ranges','none');
    res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');
@@ -526,7 +528,9 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
    res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
   if(req.headers.range&&r.status===200){
+   const total=r.headers.get('content-length');
    try{await r.body?.cancel()}catch{}
+   if(total)res.setHeader('Content-Range','bytes */'+total);
    res.setHeader('Accept-Ranges','none');
    res.setHeader('X-StreamVG-Range-Supported','no');
    res.setHeader('Access-Control-Allow-Origin','*');
