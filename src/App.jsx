@@ -379,13 +379,15 @@ export default function App(){
   };
   const onSeeked=()=>{
    clearWatch();
-   if(seekTarget==null)return;
+   if(seekTarget==null||v.paused)return;
    const target=Number(v.currentTime)||seekTarget;
    timer=setTimeout(()=>{
-    if(!disposed&&!v.paused&&target<((Number.isFinite(v.duration)?v.duration:target+1)-1)&&v.readyState<3)showSeekProblem();
+    if(!disposed&&!v.paused&&target<((Number.isFinite(v.duration)?v.duration:target+1)-1)&&v.currentTime<target+0.5)showSeekProblem();
    },10000);
   };
-  const onPlaying=()=>clearWatch();
+  const onPlaying=()=>{if(seekTarget==null)clearWatch()};
+  const onTimeUpdate=()=>{if(seekTarget!=null&&v.currentTime>=seekTarget+0.5){seekTarget=null;clearWatch()}};
+  const onPause=()=>clearWatch();
   const onError=()=>{
    if(seekStartedAt&&Date.now()-seekStartedAt<30000){
     const message='Video could not complete this seek. The source may reject byte-range requests.';
@@ -394,8 +396,9 @@ export default function App(){
    clearWatch();
   };
   v.addEventListener('seeking',onSeeking);v.addEventListener('seeked',onSeeked);
-  v.addEventListener('playing',onPlaying);v.addEventListener('error',onError);
-  return()=>{disposed=true;clearWatch();v.removeEventListener('seeking',onSeeking);v.removeEventListener('seeked',onSeeked);v.removeEventListener('playing',onPlaying);v.removeEventListener('error',onError)};
+  v.addEventListener('playing',onPlaying);v.addEventListener('timeupdate',onTimeUpdate);
+  v.addEventListener('pause',onPause);v.addEventListener('error',onError);
+  return()=>{disposed=true;clearWatch();v.removeEventListener('seeking',onSeeking);v.removeEventListener('seeked',onSeeked);v.removeEventListener('playing',onPlaying);v.removeEventListener('timeupdate',onTimeUpdate);v.removeEventListener('pause',onPause);v.removeEventListener('error',onError)};
  },[source,embedSrc]);
  useEffect(()=>{
   const v=video.current;
