@@ -502,6 +502,14 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
    let text=await r.text();const base=new URL('.',r.url);text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/stream/'+req.params.token+'?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.status(r.status).setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
   }
+  if(req.headers.range&&r.status===416){
+   const contentRange=r.headers.get('content-range');
+   try{await r.body?.cancel()}catch{}
+   if(contentRange)res.setHeader('Content-Range',contentRange);
+   res.setHeader('Accept-Ranges','none');res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
+   return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
+  }
   if(req.headers.range&&r.status===200){
    const total=r.headers.get('content-length');
    try{await r.body?.cancel()}catch{}
@@ -519,13 +527,21 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
  try{
   const target=req.query.url;if(!target)return res.status(400).send('Missing url');
   const u=new URL(target);if(!['http:','https:'].includes(u.protocol)||await blockedHost(u.hostname))return res.status(400).send('URL not allowed');
-  const headers={};for(const h of ['range','accept','accept-language','user-agent']){const v=req.headers[h];if(v)headers[h]=v}
+  const headers={};for(const h of ['range','if-range','accept','accept-language','user-agent']){const v=req.headers[h];if(v)headers[h]=v}
   const r=await fetch(u,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');if(req.headers.range&&r.status===200){console.warn(JSON.stringify({event:'range-not-supported',route:'proxy',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:r.status}));res.setHeader('X-StreamVG-Range-Supported','no')}else if(req.headers.range&&r.status===206){res.setHeader('X-StreamVG-Range-Supported','yes')}
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||u.pathname.toLowerCase().endsWith('.m3u8')){
    let text=await r.text();const base=new URL('.',r.url);
    text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/proxy?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
    res.setHeader('Content-Type','application/vnd.apple.mpegurl');res.setHeader('Access-Control-Allow-Origin','*');return res.send(text);
+  }
+  if(req.headers.range&&r.status===416){
+   const contentRange=r.headers.get('content-range');
+   try{await r.body?.cancel()}catch{}
+   if(contentRange)res.setHeader('Content-Range',contentRange);
+   res.setHeader('Accept-Ranges','none');res.setHeader('X-StreamVG-Range-Supported','no');
+   res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Range, Content-Length, X-StreamVG-Range-Supported');
+   return res.status(416).send('The source rejected the requested byte range. It may not support seeking to this position.');
   }
   if(req.headers.range&&r.status===200){
    const total=r.headers.get('content-length');
