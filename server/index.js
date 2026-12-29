@@ -40,7 +40,7 @@ app.options('/api/*splat',(req,res)=>{res.setHeader('Access-Control-Allow-Origin
 
 const remoteCors=(req,res)=>{res.setHeader('Access-Control-Allow-Origin',allowedOrigin(req));res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Cache-Control','no-store')};
 app.post('/api/remote/create',(req,res)=>{remoteCors(req,res);if(remoteSessions.size>500)for(const[k,v]of remoteSessions)if(v.expires<Date.now())remoteSessions.delete(k);const code=randomUUID().replace(/-/g,'');remoteSessions.set(code,{expires:Date.now()+REMOTE_TTL,pendingUrl:'',createdAt:Date.now()});res.json({code,expiresIn:REMOTE_TTL/1000})});
-app.get('/api/remote/:code/poll',(req,res)=>{remoteCors(req,res);const item=remoteGet(req.params.code);if(!item)return res.status(410).json({error:'This TV connection has expired. Create a new QR code.'});const url=item.pendingUrl;item.pendingUrl='';res.json({url:url||null,expiresIn:Math.max(0,Math.floor((item.expires-Date.now())/1000))})});
+app.get('/api/remote/:code/poll',(req,res)=>{const startedAt=performance.now();remoteCors(req,res);const item=remoteGet(req.params.code);if(!item)return res.status(410).json({error:'This TV connection has expired. Create a new QR code.'});const url=item.pendingUrl;item.pendingUrl='';res.json({url:url||null,expiresIn:Math.max(0,Math.floor((item.expires-Date.now())/1000))});console.info(JSON.stringify({event:'remote-poll',durationMs:Number((performance.now()-startedAt).toFixed(2)),hasPendingUrl:Boolean(url)}))});
 app.post('/api/remote/:code/play',(req,res)=>{remoteCors(req,res);const item=remoteGet(req.params.code);if(!item)return res.status(410).json({error:'This TV connection has expired. Scan a new QR code.'});const value=String(req.body?.url||'').trim();if(value.length>8192)return res.status(413).json({error:'The video URL is too long.'});try{const parsed=new URL(value);if(!['http:','https:'].includes(parsed.protocol))throw new Error()}catch{return res.status(400).json({error:'Please send a valid http or https video URL.'})}item.pendingUrl=value;res.json({ok:true})});
 
 
@@ -77,7 +77,7 @@ const inspectRemoteMedia=async(target,headers={})=>{
  const runProbe=async(probesize,analyzeduration,timeout)=>{const args=['-v','error','-rw_timeout','15000000','-probesize',probesize,'-analyzeduration',analyzeduration];if(headerText)args.push('-headers',headerText);args.push('-show_streams','-show_format','-show_chapters','-of','json',target);const{stdout}=await execFileAsync('ffprobe',args,{timeout,maxBuffer:20*1024*1024});const data=JSON.parse(stdout||'{}');const chapters=(Array.isArray(data.chapters)?data.chapters:[]).map((c,i)=>({id:c.id??i,start:Number(c.start_time??c.start??0),end:Number(c.end_time??c.end??0),title:String(c.tags?.title||c.title||'')})).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start);return {streams:Array.isArray(data.streams)?data.streams:[],format:data.format||{},chapters}};
  let probe=await runProbe('1M','1000000',20000);
  const hasVideo=probe.streams.some(x=>x.codec_type==='video'),hasAudio=probe.streams.some(x=>x.codec_type==='audio');
- if(!hasVideo||!hasAudio)probe=await runProbe('20M','20000000',60000);
+ if(!hasVideo||!hasAudio){console.warn(JSON.stringify({event:'remote-media-probe-fallback',host:u.hostname,reason:'initial-probe-missing-video-or-audio'}));probe=await runProbe('4M','4000000',12000)}
  return probe;
 };
 app.post('/api/remote-media-session',async(req,res)=>{
@@ -496,7 +496,7 @@ app.get('/api/stream/:token',allowApi,async(req,res)=>{
   const target=req.query.url?new URL(req.query.url):new URL(item.url);
   if(!['http:','https:'].includes(target.protocol)||await blockedHost(target.hostname))return res.status(400).send('URL not allowed');
   const headers={...item.headers};delete headers.referer;delete headers.Referer;delete headers.referrer;delete headers.Referrer;for(const h of ['range','accept','accept-language']){const v=req.headers[h];if(v)headers[h]=v}if(!headers['user-agent']&&!headers['User-Agent'])headers['user-agent']='Mozilla/5.0 StreamVG Relay';
-  const r=await fetch(target,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');
+  const r=await fetch(target,{redirect:'follow',headers});const final=new URL(r.url);if(await blockedHost(final.hostname))return res.status(400).send('Redirect target not allowed');if(req.headers.range&&r.status===200){console.warn(JSON.stringify({event:'range-not-supported',host:final.hostname,requestedRange:req.headers.range.slice(0,100),upstreamStatus:r.status}));res.setHeader('X-StreamVG-Range-Supported','no')}else if(req.headers.range&&r.status===206){res.setHeader('X-StreamVG-Range-Supported','yes')}
   const type=r.headers.get('content-type')||'';
   if(type.includes('mpegurl')||target.pathname.toLowerCase().endsWith('.m3u8')){
    let text=await r.text();const base=new URL('.',r.url);text=text.split(/\r?\n/).map(line=>{if(!line||line.startsWith('#'))return line;try{return '/api/stream/'+req.params.token+'?url='+encodeURIComponent(new URL(line,base).href)}catch{return line}}).join('\n');
