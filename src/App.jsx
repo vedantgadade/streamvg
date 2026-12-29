@@ -371,7 +371,7 @@ export default function App(){
   let timer=null,disposed=false,seekTarget=null,seekStartedAt=0;
   const clearWatch=()=>{clearTimeout(timer);timer=null};
   const showSeekProblem=()=>{
-   if(disposed||v.paused)return;
+   if(disposed)return;
    const message='Seek is taking too long. This source may not support long-range seeking.';
    setMkvStatus(message);flashToast(message,6500);
   };
@@ -381,14 +381,14 @@ export default function App(){
   };
   const onSeeked=()=>{
    clearWatch();
-   if(seekTarget==null||v.paused)return;
+   if(seekTarget==null)return;
    const target=Number(v.currentTime)||seekTarget;
    timer=setTimeout(()=>{
-    if(!disposed&&!v.paused&&target<((Number.isFinite(v.duration)?v.duration:target+1)-1)&&v.currentTime<target+0.5)showSeekProblem();
+    if(!disposed&&target<((Number.isFinite(v.duration)?v.duration:target+1)-1)&&(v.readyState<2||(!v.paused&&v.currentTime<target+0.5)))showSeekProblem();
    },10000);
   };
   const onPlaying=()=>{if(seekTarget==null)clearWatch()};
-  const onTimeUpdate=()=>{if(seekTarget!=null&&v.currentTime>=seekTarget+0.5){seekTarget=null;clearWatch()}};
+  const onTimeUpdate=()=>{if(seekTarget!=null&&v.currentTime>=seekTarget+0.5){seekTarget=null;seekWatchRef.current=0;clearWatch()}};
   const onPause=()=>clearWatch();
   const onError=()=>{
    if(seekStartedAt&&Date.now()-seekStartedAt<30000){
