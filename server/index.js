@@ -132,6 +132,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
  const sendHeaders=()=>{res.status(200);res.setHeader('Content-Type','audio/aac');res.setHeader('Cache-Control','no-store');res.setHeader('X-Accel-Buffering','no');res.setHeader('X-StreamVG-Audio-Track',String(track));res.setHeader('X-StreamVG-Audio-Start',String(start));res.flushHeaders()};
  if(shared){
   const key=req.params.token+':'+groupId;let group=audioMuxGroups.get(key);
+  for(const [oldKey,oldGroup] of audioMuxGroups)if(oldKey.startsWith(req.params.token+':')&&oldKey!==key)oldGroup.stop?.();
   if(!group){
    const [t0,t1]=pair,headerText=ffmpegHeaderArg(item.headers);
    const args=['-hide_banner','-loglevel','warning','-rw_timeout','20000000','-reconnect','1','-reconnect_streamed','1','-reconnect_delay_max','5','-fflags','+nobuffer+discardcorrupt+genpts','-flags','+low_delay','-max_delay','0'];
@@ -141,6 +142,7 @@ app.get('/api/remote-audio/:token',async(req,res)=>{
    const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','pipe','pipe']});
    group={ff,slots:new Map(),activeClients:0,attachTimer:null,timerElapsed:false,visited:new Set(),closed:false};
    const cleanup=()=>{if(group.closed)return;group.closed=true;clearTimeout(group.attachTimer);for(const slot of group.slots.values())clearTimeout(slot.drainTimer);if(audioMuxGroups.get(key)===group)audioMuxGroups.delete(key)};
+   group.stop=()=>{if(group.closed)return;for(const slot of group.slots.values())if(slot.res&&!slot.res.writableEnded)try{slot.res.end()}catch{}if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL');cleanup()};
    group.maybeKill=()=>{if(group.activeClients===0&&(group.timerElapsed||group.visited.size===2)){if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL');cleanup()}};
    for(const [idx,pipe] of [[t0,ff.stdout],[t1,ff.stdio[3]]]){
     const slot={res:null,buffer:[],bufferedBytes:0,ended:false,discarded:false,draining:false,drainTimer:null};group.slots.set(idx,slot);
