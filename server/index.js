@@ -53,6 +53,15 @@ const safeMediaHeaders=input=>{const allowed=new Set(['authorization','cookie','
 const ffmpegHeaderArg=headers=>{const safe=safeMediaHeaders(headers);return Object.entries(safe).map(([k,v])=>k+': '+v+'\r\n').join('')};
 const audioFilterFor=channels=>Number(channels)>2?'aresample=async=1:first_pts=0,volume=1.35,alimiter=limit=0.95':'aresample=async=1:first_pts=0';
 const logAudioRouteRequest=(req)=>console.log('[AUDIO ROUTE REQUEST]',{method:req.method,path:req.path,query:{track:req.query.track??null,start:req.query.start??null},token:req.params?.token??null});
+const blockedHost=async hostname=>{
+ const h=hostname.toLowerCase();
+ if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal'))return true;
+ try{
+  const addrs=await lookup(h,{all:true});
+  return addrs.some(x=>{const ip=x.address;return /^127\./.test(ip)||/^10\./.test(ip)||/^192\.168\./.test(ip)||/^169\.254\./.test(ip)||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip==='::1'||ip.startsWith('fc')||ip.startsWith('fd')||ip.startsWith('fe80:')});
+ }catch{return true}
+};
+
 const inspectRemoteMedia=async(target,headers={})=>{
  const u=new URL(target);
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||await blockedHost(u.hostname))throw new Error('This media URL is not allowed.');
@@ -508,15 +517,6 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
 
 app.use(express.static(root));
 app.use((req,res,next)=>{if(req.method==='GET')return res.sendFile(path.join(root,'index.html'));next()});
-
-const blockedHost=async hostname=>{
- const h=hostname.toLowerCase();
- if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal'))return true;
- try{
-  const addrs=await lookup(h,{all:true});
-  return addrs.some(x=>{const ip=x.address;return /^127\./.test(ip)||/^10\./.test(ip)||/^192\.168\./.test(ip)||/^169\.254\./.test(ip)||/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)||ip==='::1'||ip.startsWith('fc')||ip.startsWith('fd')||ip.startsWith('fe80:')});
- }catch{return true}
-};
 
 const abs=(x,base)=>{try{return new URL(x,base).href}catch{return null}};
 const extractMedia=(html,base)=>{
