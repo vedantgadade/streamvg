@@ -32,7 +32,8 @@ export default function TvExperience({
 }){
  const rootRef=useRef(null),urlRef=useRef(null),hideTimer=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null);
  const [drawer,setDrawer]=useState(''),[controls,setControls]=useState(true),[exitOpen,setExitOpen]=useState(false),[seekHud,setSeekHud]=useState(''),[update,setUpdate]=useState(null),[version,setVersion]=useState(()=>localStorage.getItem(VERSION_KEY)||VERSION),[qrBusy,setQrBusy]=useState(false);
- const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0);\n const seekAccumRef=useRef({dir:0,seconds:0,at:0});
+ const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0);
+ const seekAccumRef=useRef({dir:0,seconds:0,at:0});
  const isPlayer=Boolean(source);
  const title=useMemo(()=>formatMovieTitle({title:source||url}),[source,url]);
  const focusables=()=>Array.from(rootRef.current?.querySelectorAll('[data-tv-focus]:not([disabled])')||[]).filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
