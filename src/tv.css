@@ -247,3 +247,119 @@
 @media(prefers-reduced-motion:reduce){
  .tvApp *,.tvApp *::before,.tvApp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Zero-bezel native-ratio TV player frame. */
+.tvApp .tvPlayerSection{
+  --tv-player-w:min(960px,calc(100vw - 80px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)));
+  width:var(--tv-player-w)!important;
+  max-width:none!important;
+}
+.tvApp .tvPlayerSection.tvCinemaWide{
+  --tv-player-w:min(1360px,calc(100vw - 48px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)));
+}
+.tvApp .tvPlayerSection .tvPlayerStageHeader{
+  width:var(--tv-player-w)!important;
+  max-width:none!important;
+  margin:0 auto 10px!important;
+}
+.tvApp .tvPlayerSection .tvPlayerAuraWrap{
+  width:var(--tv-player-w)!important;
+  max-width:none!important;
+  margin:0 auto!important;
+}
+.tvApp .tvPlayerSection .tvPlayerStage.tvPlayerBox{
+  display:block!important;
+  position:relative!important;
+  inset:auto!important;
+  width:var(--tv-player-w)!important;
+  max-width:none!important;
+  aspect-ratio:var(--tv-video-ratio,16 / 9)!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  padding:0!important;
+  border-radius:0!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:none!important;
+  background:#000!important;
+  overflow:hidden!important;
+}
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap,
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap>video{
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  margin:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap{
+  position:absolute!important;
+  inset:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap>video{
+  position:absolute!important;
+  inset:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+}
+.tvApp .tvPlayerStage.tvPlayerFullscreen{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#000!important;
+}
+.tvApp .tvHome.tvHomeFullscreen{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#000!important;
+}
+.tvApp.tvAppCompact:has(.tvPlayerStage.tvPlayerFullscreen),
+html:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
+body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
+#root:has(.tvApp .tvPlayerStage.tvPlayerFullscreen){
+  overflow:hidden!important;
+  margin:0!important;
+  padding:0!important;
+}
+.tvApp .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap,
+.tvApp .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap>video{
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  margin:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+@media(max-width:760px){
+  .tvApp .tvPlayerSection{
+    --tv-player-w:min(960px,calc(100vw - 80px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)));
+  }
+  .tvApp .tvPlayerSection.tvCinemaWide{
+    --tv-player-w:min(1360px,calc(100vw - 48px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)));
+  }
+}
