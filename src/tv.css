@@ -433,7 +433,7 @@
 @media(prefers-reduced-motion:reduce){.tvApp *, .tvApp *::before,.tvApp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(max-width:760px){.tvHome{padding:20px 16px}.tvOpenStreamRow{flex-wrap:wrap}.tvOpenStreamRow input{flex-basis:100%}.tvHomeMain{justify-content:flex-start;padding-top:16px}.tvPlayerStage.tvPlayerBox{width:100%!important;max-width:920px!important}.tvPlayerStage.tvPlayerBox .tvVideoWrap{width:100%!important}}
 
-.tvApp.tvAppCompact{position:relative!important;inset:auto!important;width:100vw!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
-.tvApp.tvAppCompact .tvHome{height:auto!important;min-height:100vh!important;overflow-y:visible!important;overflow-x:hidden!important}
+.tvApp.tvAppCompact{position:relative!important;inset:auto!important;width:100vw!important;height:100vh!important;min-height:100vh!important;overflow:visible!important}
+.tvApp.tvAppCompact .tvHome{height:100vh!important;min-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-behavior:smooth}
 
 .tvApp .tvPlayerStage.tvPlayerBox .videoWrap.tvVideoWrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;background:#000!important}
