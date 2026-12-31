@@ -238,3 +238,8 @@
 .tvApp .tvSeekRight{right:16%}
 .tvApp .tvSeekCapsule b{font-size:30px}
 @keyframes tvSeekFade{0%{opacity:0;transform:translateY(-50%) scale(.92)}12%,72%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(.98)}}
+
+/* Keep pointer input on the shared player controls, not the transparent TV shell. */
+.tvApp .tvVideoWrap{z-index:100000!important}
+.tvApp .tvPlayer{pointer-events:none!important}
+.tvApp .tvPlayer iframe,.tvApp .tvPlayer .tvBackHome{pointer-events:auto!important}
