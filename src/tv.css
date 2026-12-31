@@ -398,7 +398,11 @@
 .tvPlayerStage{background:#08090c!important}
 .tvPlayerStage.tvPlayerFullscreen,.tvPlayerStage.tvPlayerBox{transition:width .2s ease,height .2s ease,border-radius .2s ease,transform .2s ease}
 .tvHome{min-height:100vh;height:auto;overflow-y:auto;overflow-x:hidden}
-.tvHome.tvHomeFullscreen{display:none!important}
+.tvHome.tvHomeFullscreen{display:flex!important;position:relative!important;height:100vh!important;min-height:0!important;overflow:hidden!important;padding:0!important;gap:0!important}
+.tvHome.tvHomeFullscreen .tvHeader,
+.tvHome.tvHomeFullscreen .tvOpenStream,
+.tvHome.tvHomeFullscreen .tvShelf{display:none!important}
+.tvHome.tvHomeFullscreen .tvHomeMain{flex:0 0 auto!important;min-height:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;gap:0!important}
 .tvShelfHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tvShelfActions{display:flex;align-items:center;gap:10px}
 .tvShelfActions span{font-size:12px;color:#818694;white-space:nowrap}
