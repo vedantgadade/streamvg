@@ -6,6 +6,7 @@ import{fetchFile,toBlobURL}from'@ffmpeg/util';
 import{Play,Pause,Upload,Maximize,PictureInPicture,Settings,Activity,Repeat2,Camera,History,Trash2,Link2,Code2,Info,Subtitles,Sun,Moon,Volume2,Film,Sparkles,Download,Languages,QrCode,Smartphone,Send,X}from'lucide-react';
 import SitePage from './pages.jsx';
 import PlayerControlsOverlay from './PlayerControlsOverlay.jsx';
+import TvExperience from './TvExperience.jsx';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const HIST='streamvg-history';
@@ -53,6 +54,7 @@ const AmbientHalo=memo(function AmbientHalo({videoRef}){
 });
 
 export default function App(){
+ const tvMode=location.pathname==='/tv'||new URLSearchParams(location.search).get('tv')==='1';
  const tvFallbackRef=useRef({proxyTried:false,remuxTried:false,url:''});
  const proxyRetryRef=useRef(false);
  const userSeekedBeforeScanRef=useRef(false);
@@ -442,6 +444,8 @@ const prepareNativeLocalAudio=async(f)=>{try{const session=await ensureLocalServ
  const startRemote=async()=>{try{setRemoteMessage('Creating secure TV connection…');const r=await fetch(location.origin+'/api/remote/create',{method:'POST'});const d=await r.json();if(!r.ok||!d.code)throw new Error(d.error||'Could not create remote connection');setRemoteSession(d.code);setRemoteMessage('Ready. Scan this QR code with your phone.')}catch(e){setRemoteMessage(e.message||'Could not create remote connection')}};
  const sendRemote=async(pastedValue)=>{const value=(pastedValue||remoteInput).trim();if(!value)return;try{new URL(value)}catch{setRemoteMessage('Please enter a valid video URL.');return}try{setRemoteMessage('Sending link to your TV…');const r=await fetch(location.origin+'/api/remote/'+encodeURIComponent(remoteCode)+'/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not send the link');setRemoteMessage('Sent! Your TV should start playing now.')}catch(e){setRemoteMessage(e.message||'Could not send the link')}};
  useEffect(()=>{if(!remoteSession)return;let active=true,busy=false;const poll=async()=>{if(busy)return;busy=true;try{const r=await fetch(location.origin+'/api/remote/'+encodeURIComponent(remoteSession)+'/poll',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'TV connection expired');if(active&&d.url){setRemoteSession('');setRemoteCinema(false);setTheater(false);setCinema(false);document.body.style.overflow='';setUrl(d.url);setRemoteMessage('Link received. Starting playback…');playerShell.current?.scrollIntoView({behavior:'auto',block:'center'});await load(d.url)}}catch(e){if(active)setRemoteMessage(e.message||'TV connection lost')}finally{busy=false}};poll();const id=setInterval(poll,700);return()=>{active=false;clearInterval(id)}},[remoteSession]);
+
+ if(tvMode)return <TvExperience videoRef={video} audioARef={audioARef} audioBRef={audioBRef} source={source} url={url} setUrl={setUrl} load={load} playing={playing} time={time} duration={duration} history={history} audioTracks={audioTracks} audioTrack={audioTrack} changeAudio={changeAudio} captionTracks={captionTracks} captionTrack={captionTrack} changeCaption={changeCaption} soundMode={soundMode} setSoundMode={setSoundMode} updateAudioDelay={updateAudioDelay} audioDelay={audioDelay} subStyle={subStyle} setSubStyle={setSubStyle} speed={speed} setSpeed={setSpeed} videoFit={videoFit} setVideoFit={setVideoFit} cinema={cinema} setCinema={setCinema} ambient={ambient} setAmbient={setAmbient} remoteSession={remoteSession} setRemoteSession={setRemoteSession} remoteMessage={remoteMessage} setRemoteMessage={setRemoteMessage} startRemote={startRemote} sourceQuality={sourceQuality} engine={engine} remoteSubTrackRef={remoteSubTrackRef} VlcSubtitleOverlay={VlcSubtitleOverlay} subtitle={subtitle} embedSrc={embedSrc}/>;
 
  if(remoteCode)return <div className="app remotePage"><main className="remoteCard"><div className="brand"><span>SV</span><div><b>StreamVG</b><small>PHONE REMOTE</small></div></div><h1>Send video to your TV</h1><p>Paste your video link below. Your Samsung TV will receive it and start playback.</p><form onSubmit={e=>{e.preventDefault();sendRemote()}}><input autoComplete="url" inputMode="url" value={remoteInput} onChange={e=>setRemoteInput(e.target.value)} onPaste={e=>{const pasted=e.clipboardData.getData('text').trim();if(/^https?:\/\//i.test(pasted)){setRemoteInput(pasted);sendRemote(pasted)}}} placeholder="Paste video URL here"/><button className="primary" type="submit"><Send/> Play on TV</button></form><div className="remoteStatus">{remoteMessage||'Keep this page open while your TV is connected.'}</div><small className="remoteTip">Both devices need an internet connection. The TV connection expires after 15 minutes.</small></main></div>;
 
