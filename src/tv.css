@@ -102,7 +102,7 @@
 .tvBrand span{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#7c5cff,#22d3ee);font-size:20px}
 .tvBrand strong{font-size:17px;letter-spacing:2px;padding:6px 10px;border-radius:7px;background:#171a24;color:#8eeaff}
 .tvHeaderActions{display:flex;align-items:center;gap:14px;font-size:18px;color:#a9afbd}
-.tvHeaderActions button{font-size:18px;min-height:46px;padding:9px 16px}
+.tvHeaderActions button{font-size:22px;min-height:50px;padding:9px 16px}
 .tvHomeMain{flex:1;min-height:0;display:flex;flex-direction:column;gap:3vh}
 .tvHeroCards{display:grid;grid-template-columns:1fr 1fr;gap:2vw;height:53vh;min-height:330px}
 .tvCard{background:#0d0f14;border:1px solid #292d37;border-radius:22px;padding:3vh 2.4vw;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;box-shadow:0 16px 50px rgba(0,0,0,.38)}
@@ -121,8 +121,8 @@
 .tvShelfHeading span{font-size:17px;color:#8c95a6}
 .tvShelfRow{display:flex;gap:14px;overflow:hidden;min-height:105px}
 .tvRecent{position:relative;flex:1;min-width:0;max-width:250px;min-height:105px!important;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 16px 21px!important}
-.tvRecent b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tvRecent small{font-size:14px;color:#929bad;font-weight:500}
+.tvRecent b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvRecent small{font-size:18px;color:#929bad;font-weight:500}
 .tvProgress{position:absolute;left:0;right:0;bottom:0;height:5px;background:#282c35}
 .tvProgress i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#22d3ee)}
 .tvEmpty{color:#717b8c;font-size:18px;padding:25px 0}
@@ -134,18 +134,18 @@
 .tvPlayerTop{top:3vh;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .tvPlayerTop>div{display:flex;align-items:center;gap:22px}.tvPlayerTop b{font-size:23px;max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvPlayerTop span{font-size:17px;color:#b8c0cf;white-space:nowrap}
-.tvPlayerTop button{font-size:17px;min-height:44px}
+.tvPlayerTop button{font-size:22px;min-height:50px}
 .tvControlBar{bottom:3vh}
 .tvTimeline{display:flex;align-items:center;gap:15px;font-size:17px;color:#dce2ed}
 .tvTimeline input{flex:1;accent-color:#7c5cff;height:24px}
 .tvButtons{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
-.tvButtons button{font-size:18px;min-height:54px;padding:10px 18px}
+.tvButtons button{font-size:22px;min-height:54px;padding:10px 18px}
 .tvSeekHud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:20px 35px;border-radius:16px;background:rgba(8,9,14,.88);border:1px solid #7c5cff;color:#fff;font-size:34px;font-weight:900;box-shadow:0 0 32px rgba(124,92,255,.6)}
 .tvDrawerShade{position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:auto}
 .tvDrawer{position:absolute;right:0;top:0;bottom:0;width:min(470px,38vw);padding:4vh 2vw;background:#0d0f14;border-left:1px solid #343946;box-shadow:-25px 0 70px rgba(0,0,0,.65);pointer-events:auto;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 .tvDrawerHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .tvDrawer h2{font-size:29px;margin:0}.tvDrawer h3{font-size:18px;color:#8b96aa;margin:13px 0 4px}
-.tvDrawer>button{width:100%;text-align:left;min-height:52px;font-size:20px}
+.tvDrawer>button{width:100%;text-align:left;min-height:52px;font-size:22px}
 .tvDrawer>button.selected{border-color:#7c5cff;background:#1b1730;color:#fff}
 .tvAdjust{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tvAdjust button{min-width:74px}.tvAdjust b{font-size:19px}
@@ -153,3 +153,7 @@
 .tvExitModal{width:min(560px,80vw);padding:35px;background:#11141b;border:1px solid #383d4a;border-radius:20px;text-align:center;box-shadow:0 20px 80px #000}
 .tvExitModal h2{font-size:30px;margin:0 0 25px}.tvExitModal>div{display:flex;justify-content:center;gap:18px}
 @media(max-height:720px){.tvApp{padding:2.5vh 3vw}.tvHome{gap:2vh}.tvHeroCards{height:52vh;min-height:290px}.tvCard{padding:2vh 2vw}.tvQr,.tvQrPlaceholder{width:17vh;height:17vh}.tvCard p{font-size:17px}.tvShelfRow{min-height:90px}.tvRecent{min-height:90px!important}.tvButtons button{min-height:48px;padding:8px 12px;font-size:16px}}
+
+.tvEmbed{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:100000;background:#000}
+.tvSubtitleLayer{position:absolute;inset:0;z-index:100002;pointer-events:none}
+.tvSubtitleLayer .vlcSubOverlay{position:absolute;inset:0;z-index:2}
