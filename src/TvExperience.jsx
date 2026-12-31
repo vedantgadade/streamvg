@@ -6,7 +6,7 @@ const HISTORY_KEY='streamvg-history';
 const posKey=url=>'streamvg-pos-'+url;
 const durationKey=url=>'streamvg-duration-'+url;
 const stamp=value=>{const d=new Date(value||Date.now());return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
-const titleOf=item=>{const raw=item?.title||item?.url||'Recent movie';try{const u=new URL(raw);return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname).replace(/\\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}catch{return String(raw).replace(/\\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}};
+const titleOf=item=>{const raw=item?.title||item?.url||'Recent movie';try{const u=new URL(raw);return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}catch{return String(raw).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}};
 
 export default function TvExperience({
  videoRef,audioARef,audioBRef,source,setSource,url,setUrl,load,playing,time,duration,history,setHistory,
