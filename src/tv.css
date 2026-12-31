@@ -221,3 +221,25 @@
  .tvShelfRow{height:142px;min-height:142px;flex-basis:142px}
  .tvRecent{height:142px;min-height:142px!important;max-height:142px}
 }
+
+
+/* Dedicated /tv full-bleed player. These rules never affect the regular website. */
+.tvApp .tvPlayer{position:fixed;inset:0;z-index:100001;background:#000;pointer-events:auto;overflow:hidden}
+.tvApp .tvVideoWrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#000!important}
+.tvApp .tvVideoWrap>.svVideoFit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000}
+.tvApp .tvVideoWrap>.svFit-fill{object-fit:fill!important}
+.tvApp .tvVideoWrap>.svFit-zoom{object-fit:cover!important}
+.tvApp .tvVideoWrap .controls,.tvApp .tvVideoWrap .playerControls,.tvApp .tvVideoWrap .svOverlay{z-index:20}
+.tvApp .tvVideoWrap .ambientHalo{z-index:1}
+.tvApp .tvVideoWrap .vlcSubOverlay{z-index:12}
+.tvApp .tvBackHome{position:fixed;z-index:40;top:22px;left:24px;min-height:38px!important;padding:7px 13px!important;border-radius:9px!important;background:rgba(8,10,16,.78)!important;border:1px solid rgba(255,255,255,.2)!important;font-size:15px!important;font-weight:650!important;opacity:1;transition:opacity .18s ease}
+.tvApp .tvSeekCapsule{position:fixed;z-index:35;top:50%;transform:translateY(-50%);min-width:88px;padding:16px 19px;border:1px solid rgba(255,255,255,.22);border-radius:18px;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:25px;font-weight:800;pointer-events:none;animation:tvSeekFade .85s ease both}
+.tvApp .tvSeekLeft{left:16%}
+.tvApp .tvSeekRight{right:16%}
+.tvApp .tvSeekCapsule b{font-size:30px}
+@keyframes tvSeekFade{0%{opacity:0;transform:translateY(-50%) scale(.92)}12%,72%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(.98)}}
+
+/* Keep pointer input on the shared player controls, not the transparent TV shell. */
+.tvApp .tvVideoWrap{z-index:100000!important}
+.tvApp .tvPlayer{pointer-events:none!important}
+.tvApp .tvPlayer iframe,.tvApp .tvPlayer .tvBackHome{pointer-events:auto!important}

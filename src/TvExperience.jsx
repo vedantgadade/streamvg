@@ -28,18 +28,18 @@ export default function TvExperience({
  soundMode,setSoundMode,updateAudioDelay,audioDelay,subStyle,setSubStyle,
  speed,setSpeed,videoFit,setVideoFit,cinema,setCinema,ambient,setAmbient,adjustSubtitleDelay,
  remoteSession,setRemoteSession,remoteMessage,setRemoteMessage,startRemote,
- sourceQuality,engine,remoteSubTrackRef,VlcSubtitleOverlay,subtitle,embedSrc
+ sourceQuality,engine,remoteSubTrackRef,VlcSubtitleOverlay,subtitle,embedSrc,AmbientHalo,PlayerControlsOverlay,playerControlsProps
 }){
  const rootRef=useRef(null),urlRef=useRef(null),hideTimer=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null);
  const [drawer,setDrawer]=useState(''),[controls,setControls]=useState(true),[exitOpen,setExitOpen]=useState(false),[seekHud,setSeekHud]=useState(''),[update,setUpdate]=useState(null),[version,setVersion]=useState(()=>localStorage.getItem(VERSION_KEY)||VERSION),[qrBusy,setQrBusy]=useState(false);
- const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0);
+ const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0);\n const seekAccumRef=useRef({dir:0,seconds:0,at:0});
  const isPlayer=Boolean(source);
  const title=useMemo(()=>formatMovieTitle({title:source||url}),[source,url]);
  const focusables=()=>Array.from(rootRef.current?.querySelectorAll('[data-tv-focus]:not([disabled])')||[]).filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
  const focusFirst=useCallback((selector)=>{clearTimeout(focusTimer.current);focusTimer.current=setTimeout(()=>{const root=rootRef.current;const target=(selector&&root?.querySelector(selector))||root?.querySelector('[data-tv-start]')||focusables()[0];target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:'nearest',inline:'nearest'})},80)},[]);
  const showControls=useCallback((focus=false)=>{setControls(true);clearTimeout(hideTimer.current);if(focus)focusFirst('[data-tv-play]');if(!drawer&&videoRef.current&&!videoRef.current.paused)hideTimer.current=setTimeout(()=>setControls(false),4500)},[drawer,focusFirst,videoRef]);
- const goHome=useCallback(()=>{const v=videoRef.current;if(v){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));v.pause()}catch{}}setDrawer('');setControls(true);setExitOpen(false);try{if(document.fullscreenElement)document.exitFullscreen?.()}catch{}setSource('');focusFirst('[data-tv-home-url]')},[focusFirst,source,videoRef,setSource]);
- const doSeek=useCallback((delta,reveal=true)=>{const v=videoRef.current;if(!v)return;const max=Number.isFinite(v.duration)?v.duration:Infinity;v.currentTime=Math.max(0,Math.min(max,(v.currentTime||0)+delta));setSeekHud((delta<0?'−10s':'+10s'));clearTimeout(seekTimer.current);seekTimer.current=setTimeout(()=>setSeekHud(''),900);if(reveal)showControls(false)},[showControls,videoRef]);
+ const goHome=useCallback(()=>{const v=videoRef.current;if(v){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));v.pause()}catch{}}setDrawer('');setControls(true);setExitOpen(false);setSource('');startRemote?.();focusFirst('[data-tv-home-url]')},[focusFirst,source,videoRef,setSource,startRemote]);
+ const doSeek=useCallback((delta,reveal=true)=>{const v=videoRef.current;if(!v)return;const max=Number.isFinite(v.duration)?v.duration:Infinity;v.currentTime=Math.max(0,Math.min(max,(v.currentTime||0)+delta));const dir=delta<0?-1:1,now=Date.now(),prev=seekAccumRef.current,seconds=prev.dir===dir&&now-prev.at<=900?prev.seconds+Math.abs(delta):Math.abs(delta);seekAccumRef.current={dir,seconds,at:now};setSeekHud({dir,seconds});clearTimeout(seekTimer.current);seekTimer.current=setTimeout(()=>{setSeekHud('');seekAccumRef.current={dir:0,seconds:0,at:0}},850);if(reveal)showControls(false)},[showControls,videoRef]);
  const togglePlayback=useCallback(()=>{const v=videoRef.current;if(!v)return;if(v.paused)v.play().catch(()=>{});else v.pause();showControls(false)},[showControls,videoRef]);
  const openDrawer=name=>{setDrawer(name);setControls(true);clearTimeout(hideTimer.current);focusFirst('[data-tv-drawer-start]')};
  const closeDrawer=()=>{setDrawer('');showControls(true);focusFirst('[data-tv-play]')};
@@ -54,7 +54,7 @@ export default function TvExperience({
  useEffect(()=>{if(!remoteSession)return;setQrBusy(true);},[remoteSession]);
  const remoteStartedRef=useRef(false);
  useEffect(()=>{if(!remoteSession&&!remoteStartedRef.current){remoteStartedRef.current=true;startRemote?.()}},[remoteSession,startRemote]);
- useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{});const box=rootRef.current;try{if(box&&!document.fullscreenElement)box.requestFullscreen?.()}catch{}};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
+ useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{})};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
 
  useEffect(()=>{const onKey=e=>{
   const active=document.activeElement,typing=active?.tagName==='INPUT'||active?.tagName==='TEXTAREA'||active?.isContentEditable;
@@ -71,19 +71,25 @@ export default function TvExperience({
   if(enter){e.preventDefault();e.stopPropagation();const target=active?.closest?.('[data-tv-focus]')||active;if(target?.matches?.('button,[role=button]')){e.preventDefault();target.click();}}
  };window.addEventListener('keydown',onKey,true);return()=>window.removeEventListener('keydown',onKey,true)},[controls,drawer,exitOpen,isPlayer,doSeek,togglePlayback,showControls,goHome,focusFirst,load,videoRef]);
  useEffect(()=>()=>{clearTimeout(hideTimer.current);clearTimeout(seekTimer.current);clearTimeout(focusTimer.current)},[]);
- const enterPlay=async()=>{const v=videoRef.current;try{await v?.play?.()}catch{}showControls(false);try{const el=document.querySelector('.tvPlayer');if(el&&!document.fullscreenElement)await el.requestFullscreen?.()}catch{}};
+ const enterPlay=async()=>{const v=videoRef.current;try{await v?.play?.()}catch{}showControls(false)};
  const recent=(history||[]).slice(0,10).map(item=>{const p=Number(localStorage.getItem(posKey(item.url))||0),d=Number(localStorage.getItem(durationKey(item.url))||0);return {...item,_pos:p,_duration:d,_pct:d?Math.max(0,Math.min(100,p/d*100)):0}});
  const activeAudio=audioTracks.find(t=>t.i===audioTrack);
  const resolution=sourceQuality?.resolution&&sourceQuality.resolution!=='—'?sourceQuality.resolution:(videoRef.current?.videoWidth?videoRef.current.videoWidth+'×'+videoRef.current.videoHeight:'—');
  const quality=videoRef.current?.videoWidth>=3800?'4K':videoRef.current?.videoWidth>=1900?'1080p':videoRef.current?.videoWidth?videoRef.current.videoWidth+'p':'—';
  const buffer=(()=>{const v=videoRef.current;if(!v||!v.duration)return 0;let end=0;for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.5)end=Math.max(end,v.buffered.end(i));return Math.max(0,Math.min(100,(end-v.currentTime)/Math.max(1,v.duration-v.currentTime)*100))})();
  const fmt=s=>{s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=Math.floor(s%60);return h?String(h)+':'+String(m).padStart(2,'0')+':'+String(z).padStart(2,'0'):m+':'+String(z).padStart(2,'0')};
- const playUrl=value=>{try{rootRef.current?.requestFullscreen?.().catch(()=>{})}catch{}return load(value)};
+ const playUrl=value=>load(value);
  const historyPlay=item=>{setUrl(item.url);playUrl(item.url)};
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
  const saveAndUpdate=()=>{localStorage.setItem(VERSION_KEY,update.version);setVersion(update.version);location.href='/tv?v='+encodeURIComponent(update.version)};
  return <div className="tvApp" ref={rootRef}>
-  <video ref={videoRef} className={'tvVideo tvFit-'+(videoFit||'fit')} style={{display:isPlayer&&!embedSrc?'block':'none'}} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
+  <div className="videoWrap tvVideoWrap" hidden={!isPlayer||!!embedSrc} style={{'--vlc-sub-scale':subStyle?.scale||1,'--vlc-sub-bottom':(subStyle?.bottom||3.5)+'%'}}>
+   <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
+   {ambient&&AmbientHalo&&<AmbientHalo videoRef={videoRef}/>}
+   {VlcSubtitleOverlay&&<VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls} embedSrc={embedSrc}/>}
+   {seekHud&&<div className={'tvSeekCapsule '+(seekHud.dir<0?'tvSeekLeft':'tvSeekRight')}><b>{seekHud.dir<0?'«':'»'}</b><span>{seekHud.seconds}s</span></div>}
+   {PlayerControlsOverlay&&<PlayerControlsOverlay {...playerControlsProps} videoRef={videoRef} onControlsVisibilityChange={setControls}/>}
+  </div>
   <audio ref={audioARef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <audio ref={audioBRef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <div className="tvHome" hidden={isPlayer}>
@@ -98,17 +104,7 @@ export default function TvExperience({
   </div>
   {isPlayer&&<div className="tvPlayer">
    {embedSrc&&<iframe className="tvEmbed" src={embedSrc} title="StreamVG video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>}
-   {VlcSubtitleOverlay&&<div className="tvSubtitleLayer" style={{'--vlc-sub-scale':subStyle?.scale||1,'--vlc-sub-bottom':(subStyle?.bottom||3.5)+'%'}}><VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls||Boolean(drawer)} embedSrc={embedSrc}/></div>}
-   {seekHud&&<div className="tvSeekHud">{seekHud}</div>}
-   {controls&&<><div className="tvPlayerTop"><div><b>{title}</b><button data-tv-focus onClick={goHome}>Back to Home</button></div><span>{quality} · {activeAudio?.label||'Audio'} {activeAudio?.codec?'('+activeAudio.codec+')':''} · Buffer {Math.round(buffer)}%</span></div>
-    <div className="tvControlBar"><div className="tvTimeline"><span>{fmt(clock)}</span><input aria-label="Seek" data-tv-focus type="range" min="0" max={Math.max(1,duration||videoRef.current?.duration||1)} value={Math.min(clock,duration||videoRef.current?.duration||1)} onChange={e=>{if(videoRef.current)videoRef.current.currentTime=Number(e.target.value)}}/><span>{fmt(duration||videoRef.current?.duration||0)}</span></div><div className="tvButtons"><button data-tv-focus data-tv-play onClick={togglePlayback}>{videoRef.current?.paused?'Play':'Pause'}</button><button data-tv-focus onClick={()=>openDrawer('audio')}>Audio</button><button data-tv-focus onClick={()=>openDrawer('subtitles')}>Subtitles</button><button data-tv-focus onClick={()=>openDrawer('aspect')}>Aspect</button><button data-tv-focus onClick={()=>openDrawer('speed')}>Speed</button><button data-tv-focus onClick={()=>openDrawer('view')}>Cinema / Ambient</button><button data-tv-focus onClick={goHome}>Home</button></div></div></>}
-   {drawer&&<><div className="tvDrawerShade" onClick={closeDrawer}/><aside className="tvDrawer"><div className="tvDrawerHeader"><h2>{drawer==='view'?'Viewing Mode':drawer[0].toUpperCase()+drawer.slice(1)}</h2><button data-tv-focus data-tv-drawer-start onClick={closeDrawer}>Close</button></div>
-    {drawer==='audio'&&<><h3>Audio Tracks</h3>{audioTracks.map(t=><button className={audioTrack===t.i?'selected':''} data-tv-focus onClick={()=>changeAudio(t.i)} key={t.i}>{t.label}{t.lang?' · '+t.lang:''}{t.channels?' · '+t.channels+' ch':''}</button>)}<h3>Sound Presets</h3>{['normal','vocal','cinema'].map(s=><button className={soundMode===s?'selected':''} data-tv-focus onClick={()=>setSoundMode(s)} key={s}>{s==='normal'?'Normal':s==='vocal'?'Vocal Boost':'Cinema'}</button>)}</>}
-    {drawer==='subtitles'&&<><h3>Subtitle Tracks</h3><button className={captionTrack<0?'selected':''} data-tv-focus onClick={()=>changeCaption(-1)}>Off</button>{captionTracks.map(t=><button className={captionTrack===t.i?'selected':''} data-tv-focus onClick={()=>changeCaption(t.i)} key={t.i}>{t.label}{t.lang?' · '+t.lang:''}</button>)}<h3>Text Size</h3><div className="tvAdjust"><button data-tv-focus onClick={()=>setSubStyle(s=>({...s,scale:Math.max(.7,s.scale-.1)}))}>−</button><b>{Math.round((subStyle?.scale||1)*100)}%</b><button data-tv-focus onClick={()=>setSubStyle(s=>({...s,scale:Math.min(2,s.scale+.1)}))}>+</button></div><h3>Bottom Height</h3><div className="tvAdjust"><button data-tv-focus onClick={()=>setSubStyle(s=>({...s,bottom:Math.max(0,s.bottom-1)}))}>−</button><b>{Math.round(subStyle?.bottom||3.5)}%</b><button data-tv-focus onClick={()=>setSubStyle(s=>({...s,bottom:Math.min(20,s.bottom+1)}))}>+</button></div><h3>Subtitle Delay</h3><div className="tvAdjust"><button data-tv-focus onClick={()=>bumpSubtitleDelay(-.5)}>−0.5s</button><b>{subtitleDelay>0?'+':''}{subtitleDelay.toFixed(1)}s</b><button data-tv-focus onClick={()=>bumpSubtitleDelay(.5)}>+0.5s</button></div></>}
-    {drawer==='aspect'&&<>{[['fit','Original'],['fill','Fill'],['zoom','Zoom']].map(([v,l])=><button className={videoFit===v?'selected':''} data-tv-focus onClick={()=>setVideoFit(v)} key={v}>{l}</button>)}</>}
-    {drawer==='speed'&&[0.5,0.75,1,1.25,1.5,2].map(v=><button className={speed===v?'selected':''} data-tv-focus onClick={()=>{setSpeed(v);if(videoRef.current)videoRef.current.playbackRate=v}} key={v}>{v}x</button>)}
-    {drawer==='view'&&<>{[['normal','Normal'],['cinema','Cinema'],['ambient','Ambient']].map(([v,l])=><button className={(v==='normal'&&!cinema&&!ambient)||(v==='cinema'&&cinema)||(v==='ambient'&&ambient)?'selected':''} data-tv-focus onClick={()=>{setCinema(v==='cinema');setAmbient(v==='ambient')}} key={v}>{l}</button>)}</>}
-   </aside></>}
+   {controls&&<button className="tvBackHome" data-tv-focus onClick={goHome}>Back to Home</button>}
   </div>}
   {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
  </div>;
