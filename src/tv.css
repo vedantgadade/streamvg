@@ -92,10 +92,11 @@
 .tvApp{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;overflow:hidden;background:#000;color:#f7f8fc;font-family:Inter,Arial,sans-serif;padding:3.2vh 3.4vw;box-sizing:border-box;font-size:24px}
 .tvApp *{box-sizing:border-box}
 .tvApp [hidden]{display:none!important}
-.tvApp button,.tvApp input{font:inherit}
-.tvApp button{min-height:54px;padding:12px 22px;border:1px solid #30343e;border-radius:12px;background:#0d0f14;color:#f6f7fb;font-size:22px;font-weight:700;cursor:pointer;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
-.tvApp button:focus,.tvApp input:focus,.tvApp [data-tv-focus]:focus{outline:4px solid #7c5cff;outline-offset:3px;box-shadow:0 0 0 7px rgba(34,211,238,.25),0 0 30px rgba(124,92,255,.8);transform:scale(1.04);z-index:5}
-.tvApp .tvPrimary{background:linear-gradient(110deg,#7c5cff,#267dff);border-color:#9a8aff;color:#fff}
+/* TV Home and modal controls only; the shared player keeps styles.css ownership. */
+.tvHome button,.tvMenuDrawer button,.tvExitModal button,.tvApp .remoteModal button{font:inherit;min-height:36px;padding:8px 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#111318;color:#f2f4f8;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s ease,border-color .15s ease,opacity .2s ease}
+.tvHome input,.tvMenuDrawer input,.tvExitModal input,.tvApp .remoteModal input{font:inherit}
+.tvHome button:focus,.tvHome input:focus,.tvMenuDrawer button:focus,.tvMenuDrawer input:focus,.tvExitModal button:focus,.tvApp .remoteModal button:focus,.tvHome [data-tv-focus]:focus,.tvMenuDrawer [data-tv-focus]:focus{outline:2px solid #8d8aff;outline-offset:2px;background:rgba(109,106,248,.2);box-shadow:0 0 0 4px rgba(109,106,248,.22);z-index:5}
+.tvHome .tvPrimary,.tvMenuDrawer .tvPrimary{background:#6d6af8;border-color:#6d6af8;color:#fff}
 .tvHome{height:100%;display:flex;flex-direction:column;gap:3vh}
 .tvHeader{height:8vh;min-height:58px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #252832;padding:0 0 1.4vh}
 .tvBrand{display:flex;align-items:center;gap:14px;font-size:27px;font-weight:850}
@@ -268,7 +269,6 @@
 .tvApp .tvPlayerStage .tvVideoWrap>video.svFit-stretch{object-fit:fill!important;transform:none!important}
 .tvApp .tvPlayerStage .tvVideoWrap .svOverlay{z-index:30!important;pointer-events:auto!important}
 .tvApp .tvPlayerStage .tvVideoWrap .ambientHalo{z-index:1!important;pointer-events:none!important}
-.tvApp .tvPlayerStage .tvVideoWrap .vlcSubOverlay{z-index:25!important;pointer-events:none!important}
 .tvApp .tvBackHome{position:fixed!important;z-index:40!important;top:18px!important;left:20px!important;min-height:36px!important;padding:6px 12px!important;font-size:14px!important}
 .tvApp .tvHeroCards{grid-template-columns:minmax(0,1fr)!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
 .tvApp .tvWatchCard{width:100%;min-height:250px;justify-content:center!important}
@@ -298,3 +298,102 @@
 .tvApp .tvPlayerStage .tvVideoWrap.tvControlsHidden>.svOverlay{
  opacity:0!important;visibility:visible!important;pointer-events:auto!important;
 }
+
+/* TV Home refinement */
+.tvApp{background:#08090c!important;color:#f2f4f8;font-family:Inter,system-ui,sans-serif;font-size:14px;padding:0!important}
+.tvHome{padding:30px 42px 34px;gap:26px;background:#08090c}
+.tvHeader{height:64px;min-height:64px;flex:0 0 64px;border-bottom:1px solid rgba(255,255,255,.07);padding:0 0 14px}
+.tvBrandGroup{display:flex;align-items:center;gap:12px}
+.tvMenuButton{width:40px;height:40px;min-height:40px!important;padding:0!important;display:grid;place-items:center;border:1px solid transparent!important;background:transparent!important;color:#e9eaf0}
+.tvMenuButton svg{width:21px;height:21px}
+.tvBrand{gap:10px;font-size:19px;font-weight:700}
+.tvBrand span{width:34px;height:34px;border-radius:9px;background:#6d6af8;font-size:14px}
+.tvBrand strong{font-size:11px;letter-spacing:1px;padding:5px 7px;background:#171923;color:#a9a8ff}
+.tvUpdateDot{width:6px;height:6px;border-radius:50%;background:#6d6af8;display:inline-block}
+.tvHeaderActions{gap:8px}
+.tvHome .tvRemoteButton{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 12px;background:#111318;border:1px solid rgba(255,255,255,.09);font-size:12px}
+.tvRemoteButton svg{width:16px;height:16px}
+.tvHomeMain{max-width:1100px;width:100%;margin:auto;gap:32px;justify-content:center}
+.tvOpenStream{width:100%;padding:17px 18px 18px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#111318}
+.tvOpenStreamLabel{font-size:13px;font-weight:650;color:#dfe1e9;margin-bottom:11px}
+.tvOpenStreamRow{display:flex;align-items:center;gap:8px;width:100%}
+.tvOpenStreamRow input{height:42px;min-width:0;flex:1 1 auto;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:#0d0f14;color:#f2f4f8;font-size:14px}
+.tvHome .tvOpenStreamRow button{height:40px;min-height:40px;padding:0 17px;font-size:13px}
+.tvOpenStreamRow .tvPrimary{background:#6d6af8;border-color:#6d6af8}
+.tvOpenStreamRow .tvLocalButton{display:inline-flex;align-items:center;gap:7px;background:#1a1c24;border-color:rgba(255,255,255,.08)}
+.tvOpenStreamRow .tvLocalButton svg{width:15px;height:15px}
+.tvOpenStreamRow .tvClearButton{background:transparent;border-color:transparent;color:#a5a9b5}
+.tvShelf{gap:13px}
+.tvShelfHeading{min-height:24px}
+.tvShelfHeading h2{font-size:18px;font-weight:650;line-height:1.2}
+.tvShelfHeading span{font-size:12px;color:#818694}
+.tvShelfRow{height:140px;min-height:140px;flex-basis:140px;gap:12px}
+.tvRecent{width:256px;min-width:256px;max-width:256px;height:140px;min-height:140px!important;max-height:140px;padding:15px 15px 20px!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:9px!important;background:#111318!important;gap:8px;transition:border-color .15s ease,background .15s ease}
+.tvRecent b{font-size:14px;line-height:1.35;font-weight:650;color:#f1f2f6}
+.tvRecent small{font-size:11px;color:#9297a4}
+.tvProgress{height:3px;background:#282a33}
+.tvProgress i{background:#6d6af8}
+.tvEmpty{display:flex;flex-direction:column;gap:5px;padding:18px 0;color:#e1e3ea;font-size:14px}
+.tvEmpty small{color:#818694;font-size:12px}
+.tvHome button:focus,.tvHome input:focus,.tvHome [data-tv-focus]:focus,.tvMenuDrawer button:focus,.tvMenuDrawer [data-tv-focus]:focus{outline:2px solid #8d8aff;outline-offset:2px;box-shadow:0 0 0 4px rgba(109,106,248,.22);transform:none}
+.tvMenuShade{position:fixed;inset:0;z-index:100030}
+.tvMenuBackdrop{position:absolute!important;inset:0;width:100%;height:100%;padding:0!important;border:0!important;border-radius:0!important;background:rgba(0,0,0,.62)!important;opacity:1;transition:opacity 200ms ease}
+.tvMenuDrawer{position:absolute;inset:0 auto 0 0;width:min(340px,84vw);padding:22px 20px 26px;background:#111318;border-right:1px solid rgba(255,255,255,.08);box-shadow:18px 0 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:17px;overflow:auto;transform:translateX(0);animation:tvDrawerIn 220ms cubic-bezier(.22,1,.36,1) both}
+@keyframes tvDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+.tvDrawerHeader{display:flex;align-items:center;justify-content:space-between;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,.07)}
+.tvDrawerHeader h2{margin:0;font-size:18px;font-weight:650}
+.tvMenuDrawer .tvDrawerClose{width:30px;height:30px;min-height:30px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}
+.tvDrawerClose svg{width:17px;height:17px}
+.tvMetaRow{display:flex;justify-content:space-between;color:#999eaa;font-size:12px}
+.tvMetaRow b{color:#e5e6ed;font-weight:600}
+.tvDrawerSection{display:flex;flex-direction:column;gap:8px}
+.tvDrawerSection h3{margin:0 0 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#858b99}
+.tvMenuDrawer .tvDrawerAction{width:100%;display:flex;align-items:center;gap:9px;text-align:left;background:#191c24;border-color:rgba(255,255,255,.07);font-size:12px}
+.tvDrawerAction svg{width:15px;height:15px}
+.tvDrawerAction span{margin-left:auto;color:#9ba0ad;font-size:11px}
+.tvMenuDrawer button:disabled{opacity:.38;cursor:default}
+.tvMenuDrawer .tvUpdateAction{background:rgba(109,106,248,.18);border-color:rgba(141,138,255,.5);color:#c9c7ff;box-shadow:0 0 18px rgba(109,106,248,.14)}
+.tvDrawerStatus{margin:0;color:#8c92a0;font-size:11px}
+.tvShortcutList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.tvShortcutList li{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#a3a8b4}
+.tvShortcutList b{font-weight:600;color:#e3e5ec}
+.tvAboutText{margin:0;color:#a1a6b2;font-size:12px;line-height:1.55}
+.tvExitShade{z-index:100040;background:rgba(0,0,0,.68)}
+.tvExitModal{width:min(400px,84vw);padding:24px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;animation:tvModalIn 180ms ease-out both}
+.tvExitModal h2{font-size:18px;font-weight:650;margin:0 0 20px}
+.tvExitModal>div{gap:9px}
+.tvApp .tvRemoteOverlay{z-index:100050!important;background:rgba(0,0,0,.68)!important}
+.tvApp .tvRemoteModal{width:min(440px,88vw)!important;padding:24px!important;border-radius:12px!important;background:#111318!important;border:1px solid rgba(255,255,255,.08)!important;animation:tvModalIn 180ms ease-out both}
+.tvApp .tvRemoteModal h2{font-size:19px!important}
+.tvApp .tvRemoteModal p,.tvApp .tvRemoteModal small{font-size:12px!important}
+.tvApp .tvRemoteModal .remoteClose{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;border:0!important;background:transparent!important}
+@keyframes tvModalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.tvPlayerStage{background:#08090c!important}
+.tvPlayerStage.isActive{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;display:block!important;z-index:100000!important;transition:width .2s ease,height .2s ease,border-radius .2s ease,transform .2s ease}
+.tvPlayerStage.isActive.isCompact{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;inset:auto!important;transform:translate(-50%,-50%)!important;display:block!important;width:min(920px,calc(100vw - 48px))!important;max-width:920px!important;height:auto!important;aspect-ratio:16/9!important;margin:0!important;padding:0!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.08)!important;overflow:hidden!important;background:#000!important}
+.tvPlayerStage.isActive.isCompact .tvVideoWrap{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important}
+.tvPlayerStage.isActive.isCompact .tvVideoWrap>video.svVideoFit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+.tvPlayerStage.isActive.isCompact .tvEmbed{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;transform:none!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+.tvPlayerStage .tvBackHomeBtn{position:absolute!important;top:14px!important;right:18px!important;left:auto!important;z-index:40!important;min-height:0!important;padding:7px 13px!important;font-size:12px!important;font-weight:600!important;border-radius:8px!important;background:rgba(12,14,20,.72)!important;border:1px solid rgba(255,255,255,.14)!important;color:#f2f4f8!important;transition:opacity 210ms ease!important}
+.tvPlayerStage .svTitle{padding:16px 150px 28px 20px!important;text-align:left!important;transition:opacity 210ms ease!important}
+.tvPlayerStage .svTitle span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.tvPlayerStage .svCenterPlay,.tvPlayerStage .svCenterPlay:hover,.tvPlayerStage .svCenterPlay:focus,.tvPlayerStage .svCenterPlay:focus-visible{transform:translate(-50%,-50%)!important;border-radius:50%!important;min-height:0!important;padding:0!important;width:64px!important;height:64px!important;border:0!important}
+.tvPlayerStage .svBarLeft{overflow:visible!important}
+.tvPlayerStage .svBarLeft>.svIconButton{flex:0 0 38px!important;min-width:38px!important}
+.tvPlayerStage .svPopover{width:300px!important;max-width:min(320px,90vw)!important;font-size:12px!important;animation:tvPopoverIn 160ms ease-out both}
+@keyframes tvPopoverIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.tvPlayerStage .svPopover button,.tvPlayerStage .svPopover input,.tvPlayerStage .svPopover label,.tvPlayerStage .svPopover small{font-size:12px}
+.tvPlayerStage .svTrackRow,.tvPlayerStage .svMenuRow,.tvPlayerStage .svActionRow,.tvPlayerStage .svToggleRow{min-height:33px!important;padding:6px 10px!important;font-size:12px!important;gap:8px!important;overflow:hidden!important}
+.tvPlayerStage .svTrackName{display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvPlayerStage .svTrackName svg{vertical-align:-3px;margin-right:7px}
+.tvPlayerStage .svTrackRow>small{flex:0 0 auto;white-space:nowrap;font-size:10.5px!important}
+.tvPlayerStage .svMenuValue{min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px!important}
+.tvPlayerStage .svTabBar button{min-height:28px!important;font-size:11px!important}
+.tvPlayerStage .svClose{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important}
+.tvPlayerStage button:focus,.tvPlayerStage input:focus{outline:2px solid #8d8aff!important;outline-offset:2px!important;background:rgba(109,106,248,.2)!important;box-shadow:none!important;transform:none!important}
+.tvPlayerStage .svCenterPlay:focus,.tvPlayerStage .svCenterPlay:focus-visible{background:rgba(109,106,248,.2)!important;box-shadow:none!important}
+.tvPlayerStage .svPopover button:focus{border-radius:6px}
+.tvSeekCapsule{animation:tvSeekFade .85s ease both}
+.tvSeekCapsule b{animation:tvSeekPulse .65s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.tvApp *, .tvApp *::before,.tvApp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:760px){.tvHome{padding:20px 16px}.tvOpenStreamRow{flex-wrap:wrap}.tvOpenStreamRow input{flex-basis:100%}.tvHomeMain{justify-content:flex-start;padding-top:16px}.tvPlayerStage.isActive.isCompact{width:calc(100vw - 32px)!important;padding:0!important}.tvPlayerStage.isActive.isCompact .tvVideoWrap{width:100%!important}}
