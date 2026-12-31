@@ -294,3 +294,7 @@
 
 .tvApp .tvPlayerStage .tvEmbed{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important}
 .tvApp .tvPlayerStage .tvBackHome{z-index:40!important}
+
+.tvApp .tvPlayerStage .tvVideoWrap.tvControlsHidden>.svOverlay{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
