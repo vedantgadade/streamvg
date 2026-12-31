@@ -129,7 +129,7 @@
 .tvUpdate{align-self:center;background:#152238!important;border-color:#5e8fff!important;color:#d9e8ff!important}
 .tvVideo{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:100000}
 .tvVideo.tvFit-fill{object-fit:fill}.tvVideo.tvFit-zoom{object-fit:cover}
-.tvPlayer{position:fixed;inset:0;z-index:100001;background:transparent;pointer-events:none}
+.tvPlayer{position:fixed;inset:0;z-index:100001;background:transparent;pointer-events:auto}
 .tvPlayerTop,.tvControlBar{position:absolute;left:3.5vw;right:3.5vw;pointer-events:auto;background:rgba(5,6,10,.86);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);border-radius:16px;padding:16px 20px}
 .tvPlayerTop{top:3vh;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .tvPlayerTop>div{display:flex;align-items:center;gap:22px}.tvPlayerTop b{font-size:23px;max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -225,7 +225,7 @@
 
 /* Dedicated /tv full-bleed player. These rules never affect the regular website. */
 .tvApp .tvPlayer{position:fixed;inset:0;z-index:100001;background:#000;pointer-events:auto;overflow:hidden}
-.tvApp .tvVideoWrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#000!important}
+.tvApp .tvVideoWrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;overflow:visible!important;background:#000!important}
 .tvApp .tvVideoWrap>.svVideoFit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000}
 .tvApp .tvVideoWrap>.svFit-fill{object-fit:fill!important}
 .tvApp .tvVideoWrap>.svFit-zoom{object-fit:cover!important}
@@ -240,6 +240,61 @@
 @keyframes tvSeekFade{0%{opacity:0;transform:translateY(-50%) scale(.92)}12%,72%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(.98)}}
 
 /* Keep pointer input on the shared player controls, not the transparent TV shell. */
-.tvApp .tvVideoWrap{z-index:100000!important}
-.tvApp .tvPlayer{pointer-events:none!important}
+.tvApp .tvVideoWrap{z-index:auto!important}
+.tvApp .tvPlayer{pointer-events:auto!important}
 .tvApp .tvPlayer iframe,.tvApp .tvPlayer .tvBackHome{pointer-events:auto!important}
+
+
+/* Shared StreamVG player on /tv — scoped to the TV route only. */
+.tvApp .tvPlayerStage{display:none}
+.tvApp .tvPlayerStage.isActive{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ background:#000!important;z-index:100000!important;display:block!important;pointer-events:auto!important;
+}
+.tvApp .tvPlayerStage .videoWrap.tvVideoWrap{
+ position:relative!important;inset:auto!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ aspect-ratio:auto!important;background:#000!important;display:block!important;overflow:visible!important;
+}
+.tvApp .tvPlayerStage .videoWrap.tvVideoWrap[hidden]{display:none!important}
+.tvApp .tvPlayerStage .tvVideoWrap>video.svVideoFit{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;display:block!important;background:#000!important;
+ object-fit:contain!important;transform:none!important;
+}
+.tvApp .tvPlayerStage .tvVideoWrap>video.svFit-fill{object-fit:fill!important;transform:none!important}
+.tvApp .tvPlayerStage .tvVideoWrap>video.svFit-zoom{object-fit:cover!important;transform:none!important}
+.tvApp .tvPlayerStage .tvVideoWrap>video.svFit-stretch{object-fit:fill!important;transform:none!important}
+.tvApp .tvPlayerStage .tvVideoWrap .svOverlay{z-index:30!important;pointer-events:auto!important}
+.tvApp .tvPlayerStage .tvVideoWrap .ambientHalo{z-index:1!important;pointer-events:none!important}
+.tvApp .tvPlayerStage .tvVideoWrap .vlcSubOverlay{z-index:25!important;pointer-events:none!important}
+.tvApp .tvBackHome{position:fixed!important;z-index:40!important;top:18px!important;left:20px!important;min-height:36px!important;padding:6px 12px!important;font-size:14px!important}
+.tvApp .tvHeroCards{grid-template-columns:minmax(0,1fr)!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
+.tvApp .tvWatchCard{width:100%;min-height:250px;justify-content:center!important}
+.tvApp .tvUrlActions{display:flex;flex-wrap:wrap;gap:12px}
+.tvApp .tvUrlActions button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.tvApp .tvUrlActions button svg,.tvApp .tvHeaderActions button svg{width:21px;height:21px}
+.tvApp .tvRemoteOverlay{position:fixed!important;inset:0!important;z-index:100020!important;display:grid!important;place-items:center!important;padding:24px!important;background:rgba(0,0,0,.82)!important;pointer-events:auto!important}
+.tvApp .tvRemoteModal{position:relative!important;width:min(560px,90vw)!important;max-height:92vh!important;overflow:auto!important;padding:30px!important;border-radius:20px!important;background:#10131c!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 24px 90px #000!important;color:#fff!important}
+.tvApp .tvRemoteModal .remoteClose{position:absolute!important;right:14px!important;top:14px!important;z-index:4!important;min-width:42px!important;min-height:42px!important;padding:8px!important}
+.tvApp .tvRemoteModal .remoteQr{display:block!important;width:260px!important;height:260px!important;max-width:100%!important;margin:18px auto!important;object-fit:contain!important;background:#fff!important}
+.tvApp .tvRemoteModal .remoteStatus{margin:12px 0!important}
+.tvApp .tvRemoteModal button{pointer-events:auto!important}
+.tvApp .tvRemoteModal .eyebrow{display:block!important;margin-bottom:12px!important}
+.tvApp .tvRemoteModal h2{font-size:28px!important;margin:8px 0!important}
+.tvApp .tvRemoteModal p,.tvApp .tvRemoteModal small{font-size:16px!important;line-height:1.45!important}
+.tvApp .tvRemoteModal .secondary{width:100%!important;margin:8px 0!important}
+.tvApp .tvRemoteModal .remoteClose:focus,.tvApp .tvRemoteModal [data-tv-focus]:focus{z-index:8!important}
+
+.tvApp .tvSeekCapsule>span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tvApp .tvSeekCapsule>span small{font-size:15px;font-weight:600;color:rgba(255,255,255,.78);letter-spacing:.03em}
+.tvApp .tvSeekCapsule>b{animation:tvSeekPulse .65s ease-in-out infinite alternate}
+@keyframes tvSeekPulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.12)}}
+
+.tvApp .tvPlayerStage .tvEmbed{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important}
+.tvApp .tvPlayerStage .tvBackHome{z-index:40!important}
+
+.tvApp .tvPlayerStage .tvVideoWrap.tvControlsHidden>.svOverlay{
+ opacity:0!important;visibility:visible!important;pointer-events:auto!important;
+}
