@@ -435,3 +435,5 @@
 
 .tvApp.tvAppCompact{position:relative!important;inset:auto!important;width:100vw!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
 .tvApp.tvAppCompact .tvHome{height:auto!important;min-height:100vh!important;overflow-y:visible!important;overflow-x:hidden!important}
+
+.tvApp .tvPlayerStage.tvPlayerBox .videoWrap.tvVideoWrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;background:#000!important}
