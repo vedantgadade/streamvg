@@ -199,3 +199,25 @@
  .tvCard p{font-size:16px}
  .tvShelfRow{flex-basis:155px;height:155px;min-height:155px}
 }
+
+
+/* TV home vertical fit and side-by-side phone pairing — TV route only. */
+.tvHeroCards{flex:1 1 auto;min-height:0;height:auto;max-height:none}
+.tvCard{justify-content:flex-start;padding:20px 26px}
+.tvRemoteCard{min-height:0}
+.tvRemotePairing{width:100%;min-height:0;display:flex;align-items:center;gap:20px}
+.tvRemoteQr{flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center}
+.tvRemoteQr .tvQr,
+.tvRemoteQr .tvQrPlaceholder{width:min(16vh,160px);height:min(16vh,160px);flex:0 0 auto;margin:0}
+.tvRemoteDetails{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
+.tvRemoteDetails p{margin:0 0 4px;overflow-wrap:anywhere}
+.tvRemoteDetails .tvRefreshQr{margin-top:0}
+.tvShelf{flex:0 0 auto;min-height:0}
+.tvShelfRow{height:142px;min-height:142px;flex-basis:142px}
+.tvRecent{height:142px;min-height:142px!important;max-height:142px}
+@media(max-height:760px){
+ .tvRemoteQr .tvQr,
+ .tvRemoteQr .tvQrPlaceholder{width:min(15vh,140px);height:min(15vh,140px)}
+ .tvShelfRow{height:142px;min-height:142px;flex-basis:142px}
+ .tvRecent{height:142px;min-height:142px!important;max-height:142px}
+}
