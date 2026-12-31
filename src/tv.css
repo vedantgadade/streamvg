@@ -119,7 +119,7 @@
 .tvShelfHeading{display:flex;align-items:center;justify-content:space-between}
 .tvShelfHeading h2{font-size:23px;margin:0}
 .tvShelfHeading span{font-size:17px;color:#8c95a6}
-.tvShelfRow{display:flex;gap:14px;overflow:hidden;min-height:105px}
+.tvShelfRow{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;min-height:105px}.tvShelfRow::-webkit-scrollbar{display:none}
 .tvRecent{position:relative;flex:1;min-width:0;max-width:250px;min-height:105px!important;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 16px 21px!important}
 .tvRecent b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tvRecent small{font-size:18px;color:#929bad;font-weight:500}
@@ -142,7 +142,7 @@
 .tvButtons button{font-size:22px;min-height:54px;padding:10px 18px}
 .tvSeekHud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:20px 35px;border-radius:16px;background:rgba(8,9,14,.88);border:1px solid #7c5cff;color:#fff;font-size:34px;font-weight:900;box-shadow:0 0 32px rgba(124,92,255,.6)}
 .tvDrawerShade{position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:auto}
-.tvDrawer{position:absolute;right:0;top:0;bottom:0;width:min(470px,38vw);padding:4vh 2vw;background:#0d0f14;border-left:1px solid #343946;box-shadow:-25px 0 70px rgba(0,0,0,.65);pointer-events:auto;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.tvDrawer{position:absolute;right:0;top:0;bottom:0;width:min(470px,38vw);padding:4vh 2vw;background:#0d0f14;border-left:1px solid #343946;box-shadow:-25px 0 70px rgba(0,0,0,.65);pointer-events:auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
 .tvDrawerHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .tvDrawer h2{font-size:29px;margin:0}.tvDrawer h3{font-size:22px;color:#8b96aa;margin:13px 0 4px}
 .tvDrawer>button{width:100%;text-align:left;min-height:52px;font-size:22px}
