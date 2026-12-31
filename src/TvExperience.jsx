@@ -127,4 +127,3 @@ export default function TvExperience({
   {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
  </div>;
 }
-}
