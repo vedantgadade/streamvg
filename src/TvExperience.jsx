@@ -86,11 +86,12 @@ export default function TvExperience({
   const back=code===10009||code===461||key==='Escape'||key==='Backspace'||key==='Back'||key==='BrowserBack';
   const left=key==='ArrowLeft'||code===37,right=key==='ArrowRight'||code===39,up=key==='ArrowUp'||code===38,down=key==='ArrowDown'||code===40,enter=key==='Enter'||code===13;
   const mediaPlayPause=code===10252||key==='MediaPlayPause',mediaPlay=code===415||key==='MediaPlay',mediaPause=code===19||key==='MediaPause',mediaStop=code===413||key==='MediaStop',rewind=code===412||key==='MediaRewind'||code===10232||key==='MediaTrackPrevious',forward=code===417||key==='MediaFastForward'||code===10233||key==='MediaTrackNext',caption=code===10221||key==='Caption',info=code===457||key==='Info';
-  const inToolbar=Boolean(active?.closest?.('.svBar,.svPopover')),inRange=active?.tagName==='INPUT'&&active.type==='range';
+  const inRange=active?.tagName==='INPUT'&&active.type==='range';
   const inStage=Boolean(active?.closest?.('.tvPlayerStage')),bodyFocus=active===document.body||active===document.documentElement;
   const playerContext=isTvFullscreen||inStage||bodyFocus;
   const overlay=rootRef.current?.querySelector('.svOverlay');
   const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
+  const inToolbar=Boolean(active?.closest?.('.svBar,.svPopover')&&!overlayHidden);
   const allowSeek=()=>{const now=Date.now();if(e.repeat&&now-seekRepeatAtRef.current<190)return false;seekRepeatAtRef.current=now;return true};
   if(key===' '&&!typing&&!active?.closest?.('.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
   if(key.toLowerCase()==='f'&&!typing){e.preventDefault();e.stopPropagation();toggleTvFullscreen();return}
