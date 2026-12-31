@@ -396,4 +396,4 @@
 .tvSeekCapsule{animation:tvSeekFade .85s ease both}
 .tvSeekCapsule b{animation:tvSeekPulse .65s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.tvApp *, .tvApp *::before,.tvApp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-@media(max-width:760px){.tvHome{padding:20px 16px}.tvOpenStreamRow{flex-wrap:wrap}.tvOpenStreamRow input{flex-basis:100%}.tvHomeMain{justify-content:flex-start;padding-top:16px}.tvPlayerStage.isActive.isCompact{padding:56px 16px 16px!important}.tvPlayerStage.isActive.isCompact .tvVideoWrap{width:calc(100vw - 32px)!important}}
+@media(max-width:760px){.tvHome{padding:20px 16px}.tvOpenStreamRow{flex-wrap:wrap}.tvOpenStreamRow input{flex-basis:100%}.tvHomeMain{justify-content:flex-start;padding-top:16px}.tvPlayerStage.isActive.isCompact{width:calc(100vw - 32px)!important;padding:0!important}.tvPlayerStage.isActive.isCompact .tvVideoWrap{width:100%!important}}
