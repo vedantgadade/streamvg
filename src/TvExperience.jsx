@@ -6,7 +6,21 @@ const HISTORY_KEY='streamvg-history';
 const posKey=url=>'streamvg-pos-'+url;
 const durationKey=url=>'streamvg-duration-'+url;
 const stamp=value=>{const d=new Date(value||Date.now());return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
-const titleOf=item=>{const raw=item?.title||item?.url||'Recent movie';try{const u=new URL(raw);return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}catch{return String(raw).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[._-]+/g,' ')}};
+const formatMovieTitle=item=>{
+ const raw=String(item?.title||item?.url||'').trim();
+ if(!raw)return 'Untitled Video';
+ let candidate='';
+ try{
+  const parsed=new URL(raw,location.origin);
+  candidate=parsed.searchParams.get('filename')||parsed.pathname.split('/').filter(Boolean).pop()||'';
+ }catch{
+  const filename=raw.match(/[?&]filename=([^&#]+)/i);
+  candidate=filename?filename[1]:raw.split(/[?#]/,1)[0].split('/').filter(Boolean).pop()||'';
+ }
+ try{candidate=decodeURIComponent(candidate.replace(/\+/g,' '))}catch{}
+ candidate=String(candidate).split(/[?#]/,1)[0].replace(/\.(?:mkv|mp4|m4v|mov|webm|avi|wmv|flv|ts|m2ts|mts|mpeg|mpg|3gp|ogv|ogm|vob|rm|rmvb|m3u8|mpd)$/i,'').replace(/[._]+/g,' ').replace(/\s+/g,' ').trim();
+ return candidate||'Untitled Video';
+};
 
 export default function TvExperience({
  videoRef,audioARef,audioBRef,source,setSource,url,setUrl,load,playing,time,duration,history,setHistory,
@@ -38,6 +52,8 @@ export default function TvExperience({
  useEffect(()=>{const v=videoRef.current;if(!v)return;let last=0;const save=(force=false)=>{if(source&&(force||Date.now()-last>10000)){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));last=Date.now()}catch{}}};const tick=()=>save(false),leave=()=>save(true);v.addEventListener('timeupdate',tick);window.addEventListener('pagehide',leave);return()=>{leave();v.removeEventListener('timeupdate',tick);window.removeEventListener('pagehide',leave)}},[source,videoRef]);
  useEffect(()=>{focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')},[isPlayer,focusFirst]);
  useEffect(()=>{if(!remoteSession)return;setQrBusy(true);},[remoteSession]);
+ const remoteStartedRef=useRef(false);
+ useEffect(()=>{if(!remoteSession&&!remoteStartedRef.current){remoteStartedRef.current=true;startRemote?.()}},[remoteSession,startRemote]);
  useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{});const box=rootRef.current;try{if(box&&!document.fullscreenElement)box.requestFullscreen?.()}catch{}};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
 
  useEffect(()=>{const onKey=e=>{
@@ -71,13 +87,13 @@ export default function TvExperience({
   <audio ref={audioARef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <audio ref={audioBRef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <div className="tvHome" hidden={isPlayer}>
-   <header className="tvHeader"><div className="tvBrand"><span>SV</span><b>StreamVG</b><strong>TV</strong></div><div className="tvHeaderActions"><span>App Version {version}</span><button data-tv-focus onClick={checkUpdates}>Check for Updates</button><button data-tv-focus onClick={()=>{localStorage.removeItem(HISTORY_KEY);setHistory([]);setRemoteMessage('History cleared.')}}>Clear History</button></div></header>
+   <header className="tvHeader"><div className="tvBrand"><span>SV</span><b>StreamVG</b><strong>TV</strong></div><div className="tvHeaderActions"><span>App Version {version}</span>{remoteMessage==='StreamVG TV is up to date.'&&<span className="tvHeaderStatus">StreamVG TV is up to date.</span>}<button data-tv-focus onClick={checkUpdates}>Check for Updates</button><button data-tv-focus onClick={()=>{localStorage.removeItem(HISTORY_KEY);setHistory([]);setRemoteMessage('History cleared.')}}>Clear History</button></div></header>
    {update&&<button className="tvUpdate" data-tv-focus data-tv-start onClick={saveAndUpdate}>Update Available (v{update.version}) — Update Now</button>}
    <main className="tvHomeMain"><div className="tvHeroCards">
-    <section className="tvCard tvRemoteCard" data-tv-focus tabIndex={0} role="button" onClick={startRemote}><div className="tvCardEyebrow">PHONE REMOTE</div><h1>Pair your phone</h1><p>Scan the code and send a video link to this TV.</p>{remoteSession?<><img className="tvQr" src={'https://api.qrserver.com/v1/create-qr-code/?size=250x250&margin=10&data='+encodeURIComponent(location.origin+'/?remote='+remoteSession)} alt="Phone remote QR"/><b className="tvPairCode">{remoteSession}</b><p>{remoteMessage||'Waiting for your phone…'}</p></>:<><div className="tvQrPlaceholder">TV</div><button className="tvPrimary" data-tv-focus data-tv-start onClick={e=>{e.stopPropagation();startRemote()}}>Create Phone QR Code</button><p>{remoteMessage||'Connect your phone to this TV.'}</p></>}</section>
+    <section className="tvCard tvRemoteCard"><div className="tvCardEyebrow">PHONE REMOTE</div><h1>Pair your phone</h1><p>Scan the code and send a video link to this TV.</p>{remoteSession?<><img className="tvQr" src={'https://api.qrserver.com/v1/create-qr-code/?size=250x250&margin=10&data='+encodeURIComponent(location.origin+'/?remote='+remoteSession)} alt="Phone remote QR"/><b className="tvPairCode">{remoteSession}</b><p>{remoteMessage.startsWith('Ready.')||remoteMessage.startsWith('Creating')?remoteMessage:'Waiting for your phone…'}</p></>:<><div className="tvQrPlaceholder">TV</div><p>{remoteMessage.startsWith('Creating')||remoteMessage.startsWith('Could not create')?remoteMessage:'Creating your phone remote…'}</p></>}<button className="tvRefreshQr" data-tv-focus onClick={startRemote}>Refresh QR</button></section>
     <section className="tvCard tvUrlCard"><div className="tvCardEyebrow">WATCH ANYTHING</div><h1>Play a Video URL</h1><p>Paste a video or stream link.</p><input ref={urlRef} data-tv-focus data-tv-home-url value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com/movie.mp4" inputMode="url"/><div className="tvUrlActions"><button className="tvPrimary" data-tv-focus onClick={()=>playUrl(url)}>Play</button><button data-tv-focus onClick={()=>setUrl('')}>Clear</button></div><p className="tvHint">{engine||'Ready for MP4, MKV, HLS and DASH links'}</p></section>
    </div>
-   <section className="tvShelf"><div className="tvShelfHeading"><h2>Continue Watching / Recent Movies</h2><span>{recent.length}/10</span></div><div className="tvShelfRow">{recent.length?recent.map(item=><button className="tvRecent" data-tv-focus key={item.url} onClick={()=>historyPlay(item)}><b>{titleOf(item)}</b><small>{stamp(item.at)} · {item._pos? 'Resume '+fmt(item._pos):'Start movie'}</small><span className="tvProgress"><i style={{width:item._pct+'%'}}/></span></button>):<div className="tvEmpty">Your recent movies will appear here.</div>}</div></section>
+   <section className="tvShelf"><div className="tvShelfHeading"><h2>Continue Watching / Recent Movies</h2><span>{recent.length}/10</span></div><div className="tvShelfRow">{recent.length?recent.map(item=><button className="tvRecent" data-tv-focus key={item.url} onFocus={e=>e.currentTarget.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})} onClick={()=>historyPlay(item)}><b>{formatMovieTitle(item)}</b><small>{stamp(item.at)} · {item._pos? 'Resume '+fmt(item._pos):'Start movie'}</small><span className="tvProgress"><i style={{width:item._pct+'%'}}/></span></button>):<div className="tvEmpty">Your recent movies will appear here.</div>}</div></section>
    </main>
   </div>
   {isPlayer&&<div className="tvPlayer">
