@@ -390,7 +390,7 @@
 .tvPlayerStage .svMenuValue{min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px!important}
 .tvPlayerStage .svTabBar button{min-height:28px!important;font-size:11px!important}
 .tvPlayerStage .svClose{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important}
-.tvPlayerStage .svIconButton:focus,.tvPlayerStage .svPopover button:focus,.tvPlayerStage .svPopover input:focus{outline:2px solid #8d8aff!important;outline-offset:2px!important;background:rgba(109,106,248,.2)!important;box-shadow:none!important;transform:none!important}
+.tvPlayerStage button:focus,.tvPlayerStage input:focus{outline:2px solid #8d8aff!important;outline-offset:2px!important;background:rgba(109,106,248,.2)!important;box-shadow:none!important;transform:none!important}
 .tvPlayerStage .svCenterPlay:focus,.tvPlayerStage .svCenterPlay:focus-visible{background:rgba(109,106,248,.2)!important;box-shadow:none!important}
 .tvPlayerStage .svPopover button:focus{border-radius:6px}
 .tvSeekCapsule{animation:tvSeekFade .85s ease both}
