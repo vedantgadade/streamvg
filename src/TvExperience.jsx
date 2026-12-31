@@ -117,7 +117,7 @@ export default function TvExperience({
   }
   if(typing&&!(inRange&&(left||right))&&(left||right||!(up||down)))return;
   if(inRange&&(left||right))return;
-  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&(left||right)&&!rootRef.current?.querySelector('.tvVideoWrap .svPopover')){
+  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&(left||right)&&(overlayHidden||videoRef.current?.paused)&&!rootRef.current?.querySelector('.tvVideoWrap .svPopover')){
    e.preventDefault();e.stopPropagation();if(allowSeek())doSeek(left?-10:10,false);return;
   }
   if(isPlayer&&!drawer&&playerContext&&!inToolbar&&(up||down)&&(overlayHidden||videoRef.current?.paused)){
