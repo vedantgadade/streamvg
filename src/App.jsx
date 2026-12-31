@@ -319,7 +319,7 @@ export default function App(){
   quickBootCleanupRef.current?.();quickBootCleanupRef.current=null;
   primeAudioElements();
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
-  if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', '?url='+encodeURIComponent(original));return}}
+  if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', tvMode?'/tv?url='+encodeURIComponent(original):'?url='+encodeURIComponent(original));return}}
   if(isTeraBox(input)){try{playable=await resolveUrl(input)}catch{setEngine('TeraBox • No playable media found');alert('StreamVG could not resolve this TeraBox video.');return}}else{try{playable=await resolveUrl(input)}catch{setEngine('Resolver • No playable media found');alert('StreamVG could not find a playable video from this URL.');return}}
   tvFallbackRef.current.url=playable;
   destroy();setSourceQuality({resolution:'—',codec:'—',bitrate:'—'});localFileRef.current=null;localStreamsRef.current=[];localAudioCache.current.clear();localSubtitleCache.current.clear();setMkvStatus('');setSource(original);setLevels([]);setLevel(-1);setResume(null);
