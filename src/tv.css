@@ -240,7 +240,7 @@
 @keyframes tvSeekFade{0%{opacity:0;transform:translateY(-50%) scale(.92)}12%,72%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(.98)}}
 
 /* Keep pointer input on the shared player controls, not the transparent TV shell. */
-.tvApp .tvVideoWrap{z-index:100000!important}
+.tvApp .tvVideoWrap{z-index:auto!important}
 .tvApp .tvPlayer{pointer-events:auto!important}
 .tvApp .tvPlayer iframe,.tvApp .tvPlayer .tvBackHome{pointer-events:auto!important}
 
@@ -291,3 +291,6 @@
 .tvApp .tvSeekCapsule>span small{font-size:15px;font-weight:600;color:rgba(255,255,255,.78);letter-spacing:.03em}
 .tvApp .tvSeekCapsule>b{animation:tvSeekPulse .65s ease-in-out infinite alternate}
 @keyframes tvSeekPulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.12)}}
+
+.tvApp .tvPlayerStage .tvEmbed{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important}
+.tvApp .tvPlayerStage .tvBackHome{z-index:40!important}
