@@ -256,7 +256,7 @@
 }
 .tvApp .tvPlayerStage.tvPlayerBox{
  position:relative!important;inset:auto!important;transform:none!important;width:100%!important;
- max-width:920px!important;height:auto!important;max-height:none!important;aspect-ratio:16/9!important;
+ max-width:920px!important;height:auto!important;max-height:none!important;aspect-ratio:16/9!important;box-sizing:border-box!important;
  margin:0 auto!important;padding:0!important;background:#000!important;border-radius:10px!important;
  border:1px solid rgba(255,255,255,.08)!important;overflow:visible!important;display:block!important;
 }
