@@ -29,7 +29,7 @@ export default function TvExperience({
  soundMode,setSoundMode,updateAudioDelay,audioDelay,subStyle,setSubStyle,
  speed,setSpeed,videoFit,setVideoFit,cinema,setCinema,ambient,setAmbient,adjustSubtitleDelay,
  remoteSession,setRemoteSession,remoteMessage,setRemoteMessage,startRemote,
- localPlay,localFileRef,localInputRef,localFileName,unlockAudio,soundSupported,volume,muted,setPlayerVolume,bassLevel,setBassLevel,vocalLevel,setVocalLevel,trebleLevel,setTrebleLevel,soundExtreme,setSoundExtreme,resetSound,theater,setTheater,fullscreenTheatre,cycleVideoFit,levels,level,setLevel,canChangeQuality,qualityOptions,hlsRef,dashRef,chapters,fitHud,pendingAudioTrack,pendingCaptionTrack,statusToast,subFileRef,onAudioTrackHover,onAudioMenuOpen,onSubtitleMenuOpen,
+ localPlay,localFileRef,localInputRef,localFileName,unlockAudio,soundSupported,volume,muted,setPlayerVolume,bassLevel,setBassLevel,vocalLevel,setVocalLevel,trebleLevel,setTrebleLevel,soundExtreme,setSoundExtreme,resetSound,theater,setTheater,fullscreenTheatre,cycleVideoFit,levels,level,setLevel,canChangeQuality,qualityOptions,hlsRef,dashRef,chapters,fitHud,pendingAudioTrack,pendingCaptionTrack,statusToast,subFileRef,addSubtitle,onAudioTrackHover,onAudioMenuOpen,onSubtitleMenuOpen,
  sourceQuality,engine,remoteSubTrackRef,VlcSubtitleOverlay,subtitle,embedSrc,AmbientHalo,PlayerControlsOverlay,playerControlsProps
 }){
  const rootRef=useRef(null),urlRef=useRef(null),hideTimer=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null);
@@ -93,6 +93,7 @@ export default function TvExperience({
   </div>{embedSrc&&<iframe className="tvEmbed" src={embedSrc} title="StreamVG video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>}{isPlayer&&controls&&<button className="tvBackHome" data-tv-focus onClick={goHome}>Back to Home</button>}</div>
   <audio ref={audioARef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <audio ref={audioBRef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
+  <input ref={subFileRef} hidden type="file" accept=".srt,.vtt" onChange={e=>{const f=e.target.files?.[0];if(f)addSubtitle?.(f);e.target.value=''}}/>
   <div className="tvHome" hidden={isPlayer}>
    <header className="tvHeader"><div className="tvBrand"><span>SV</span><b>StreamVG</b><strong>TV</strong></div><div className="tvHeaderActions"><button data-tv-focus onClick={startRemote}><QrCode/> Phone remote</button><span>App Version {version}</span>{remoteMessage==='StreamVG TV is up to date.'&&<span className="tvHeaderStatus">StreamVG TV is up to date.</span>}<button data-tv-focus onClick={checkUpdates}>Check for Updates</button><button data-tv-focus onClick={()=>{localStorage.removeItem(HISTORY_KEY);setHistory([]);setRemoteMessage('History cleared.')}}>Clear History</button></div></header>
    {update&&<button className="tvUpdate" data-tv-focus data-tv-start onClick={saveAndUpdate}>Update Available (v{update.version}) — Update Now</button>}
