@@ -247,11 +247,38 @@
 
 
 /* Shared StreamVG player on /tv — scoped to the TV route only. */
-.tvApp .tvPlayerStage{display:none}
-.tvApp .tvPlayerStage.isActive{
+.tvApp .tvPlayerStage{display:none!important}
+.tvApp .tvPlayerStage.tvPlayerFullscreen{
  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
- background:#000!important;z-index:100000!important;display:block!important;pointer-events:auto!important;
+ z-index:100000!important;background:#000!important;border-radius:0!important;border:0!important;
+ display:block!important;pointer-events:auto!important;overflow:hidden!important;
+}
+.tvApp .tvPlayerStage.tvPlayerBox{
+ position:relative!important;inset:auto!important;transform:none!important;width:100%!important;
+ max-width:920px!important;height:auto!important;max-height:none!important;aspect-ratio:16/9!important;
+ margin:0 auto!important;padding:0!important;background:#000!important;border-radius:10px!important;
+ border:1px solid rgba(255,255,255,.08)!important;overflow:visible!important;display:block!important;
+}
+.tvApp .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap,
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ aspect-ratio:auto!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important;
+}
+.tvApp .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap>video.svVideoFit{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;display:block!important;object-fit:contain!important;
+}
+.tvApp .tvPlayerStage.tvPlayerBox .tvVideoWrap>video.svVideoFit{
+ position:static!important;inset:auto!important;width:100%!important;height:100%!important;
+ max-width:100%!important;max-height:100%!important;display:block!important;object-fit:contain!important;
+}
+.tvApp .tvPlayerStage.tvPlayerFullscreen .tvEmbed,
+.tvApp .tvPlayerStage.tvPlayerBox .tvEmbed{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;aspect-ratio:auto!important;transform:none!important;
+ border:0!important;border-radius:0!important;overflow:hidden!important;
 }
 .tvApp .tvPlayerStage .videoWrap.tvVideoWrap{
  position:relative!important;inset:auto!important;width:100%!important;height:100%!important;
@@ -369,11 +396,15 @@
 .tvApp .tvRemoteModal .remoteClose{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;border:0!important;background:transparent!important}
 @keyframes tvModalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 .tvPlayerStage{background:#08090c!important}
-.tvPlayerStage.isActive{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;display:block!important;z-index:100000!important;transition:width .2s ease,height .2s ease,border-radius .2s ease,transform .2s ease}
-.tvPlayerStage.isActive.isCompact{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;inset:auto!important;transform:translate(-50%,-50%)!important;display:block!important;width:min(920px,calc(100vw - 48px))!important;max-width:920px!important;height:auto!important;aspect-ratio:16/9!important;margin:0!important;padding:0!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.08)!important;overflow:hidden!important;background:#000!important}
-.tvPlayerStage.isActive.isCompact .tvVideoWrap{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important}
-.tvPlayerStage.isActive.isCompact .tvVideoWrap>video.svVideoFit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
-.tvPlayerStage.isActive.isCompact .tvEmbed{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;transform:none!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+.tvPlayerStage.tvPlayerFullscreen,.tvPlayerStage.tvPlayerBox{transition:width .2s ease,height .2s ease,border-radius .2s ease,transform .2s ease}
+.tvHome{min-height:100vh;height:auto;overflow-y:auto;overflow-x:hidden}
+.tvHome.tvHomeFullscreen{display:none!important}
+.tvShelfHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tvShelfActions{display:flex;align-items:center;gap:10px}
+.tvShelfActions span{font-size:12px;color:#818694;white-space:nowrap}
+.tvHome .tvShelfActions .tvClearHistory{min-height:30px;height:30px;padding:0 11px;background:#191c24;border:1px solid rgba(255,255,255,.08);border-radius:7px;color:#c3c6d0;font-size:11px;font-weight:550;transition:background .15s ease,border-color .15s ease}
+.tvHome .tvShelfActions .tvClearHistory:disabled{opacity:.35;cursor:default}
+.tvHome .tvShelfActions .tvClearHistory:focus{outline:2px solid #8d8aff;outline-offset:2px;box-shadow:0 0 0 4px rgba(109,106,248,.22)}
 .tvPlayerStage .tvBackHomeBtn{position:absolute!important;top:14px!important;right:18px!important;left:auto!important;z-index:40!important;min-height:0!important;padding:7px 13px!important;font-size:12px!important;font-weight:600!important;border-radius:8px!important;background:rgba(12,14,20,.72)!important;border:1px solid rgba(255,255,255,.14)!important;color:#f2f4f8!important;transition:opacity 210ms ease!important}
 .tvPlayerStage .svTitle{padding:16px 150px 28px 20px!important;text-align:left!important;transition:opacity 210ms ease!important}
 .tvPlayerStage .svTitle span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
