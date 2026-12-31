@@ -225,7 +225,7 @@
 
 /* Dedicated /tv full-bleed player. These rules never affect the regular website. */
 .tvApp .tvPlayer{position:fixed;inset:0;z-index:100001;background:#000;pointer-events:auto;overflow:hidden}
-.tvApp .tvVideoWrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#000!important}
+.tvApp .tvVideoWrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;overflow:visible!important;background:#000!important}
 .tvApp .tvVideoWrap>.svVideoFit{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;background:#000}
 .tvApp .tvVideoWrap>.svFit-fill{object-fit:fill!important}
 .tvApp .tvVideoWrap>.svFit-zoom{object-fit:cover!important}
@@ -286,3 +286,8 @@
 .tvApp .tvRemoteModal p,.tvApp .tvRemoteModal small{font-size:16px!important;line-height:1.45!important}
 .tvApp .tvRemoteModal .secondary{width:100%!important;margin:8px 0!important}
 .tvApp .tvRemoteModal .remoteClose:focus,.tvApp .tvRemoteModal [data-tv-focus]:focus{z-index:8!important}
+
+.tvApp .tvSeekCapsule>span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tvApp .tvSeekCapsule>span small{font-size:15px;font-weight:600;color:rgba(255,255,255,.78);letter-spacing:.03em}
+.tvApp .tvSeekCapsule>b{animation:tvSeekPulse .65s ease-in-out infinite alternate}
+@keyframes tvSeekPulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.12)}}
