@@ -83,7 +83,13 @@ export default function TvExperience({
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
  const saveAndUpdate=()=>{localStorage.setItem(VERSION_KEY,update.version);setVersion(update.version);location.href='/tv?v='+encodeURIComponent(update.version)};
  return <div className="tvApp" ref={rootRef}>
-  <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} style={{display:isPlayer&&!embedSrc?'block':'none'}} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
+  <div className="videoWrap tvVideoWrap" hidden={!isPlayer||!!embedSrc} style={{'--vlc-sub-scale':subStyle?.scale||1,'--vlc-sub-bottom':(subStyle?.bottom||3.5)+'%'}}>
+   <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
+   {ambient&&AmbientHalo&&<AmbientHalo videoRef={videoRef}/>}
+   {VlcSubtitleOverlay&&<VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls} embedSrc={embedSrc}/>}
+   {seekHud&&<div className={'tvSeekCapsule '+(seekHud.dir<0?'tvSeekLeft':'tvSeekRight')}><b>{seekHud.dir<0?'«':'»'}</b><span>{seekHud.seconds}s</span></div>}
+   {PlayerControlsOverlay&&<PlayerControlsOverlay {...playerControlsProps} videoRef={videoRef} onControlsVisibilityChange={setControls}/>}
+  </div>
   <audio ref={audioARef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <audio ref={audioBRef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <div className="tvHome" hidden={isPlayer}>
@@ -97,13 +103,7 @@ export default function TvExperience({
    </main>
   </div>
   {isPlayer&&<div className="tvPlayer">
-   {embedSrc?<iframe className="tvEmbed" src={embedSrc} title="StreamVG video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>:<div className="videoWrap tvVideoWrap" style={{'--vlc-sub-scale':subStyle?.scale||1,'--vlc-sub-bottom':(subStyle?.bottom||3.5)+'%'}}>
-    <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
-    {ambient&&AmbientHalo&&<AmbientHalo videoRef={videoRef}/>}
-    {VlcSubtitleOverlay&&<VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls} embedSrc={embedSrc}/>}
-    {seekHud&&<div className={'tvSeekCapsule '+(seekHud.dir<0?'tvSeekLeft':'tvSeekRight')}><b>{seekHud.dir<0?'«':'»'}</b><span>{seekHud.seconds}s</span></div>}
-    {PlayerControlsOverlay&&<PlayerControlsOverlay {...playerControlsProps} videoRef={videoRef} onControlsVisibilityChange={setControls}/>}
-   </div>}
+   {embedSrc&&<iframe className="tvEmbed" src={embedSrc} title="StreamVG video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>}
    {controls&&<button className="tvBackHome" data-tv-focus onClick={goHome}>Back to Home</button>}
   </div>}
   {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
