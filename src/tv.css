@@ -152,7 +152,7 @@
 .tvExitShade{position:absolute;inset:0;z-index:100010;background:rgba(0,0,0,.75);display:grid;place-items:center}
 .tvExitModal{width:min(560px,80vw);padding:35px;background:#11141b;border:1px solid #383d4a;border-radius:20px;text-align:center;box-shadow:0 20px 80px #000}
 .tvExitModal h2{font-size:30px;margin:0 0 25px}.tvExitModal>div{display:flex;justify-content:center;gap:18px}
-@media(max-height:720px){.tvApp{padding:2.5vh 3vw}.tvHome{gap:2vh}.tvHeroCards{height:52vh;min-height:290px}.tvCard{padding:2vh 2vw}.tvQr,.tvQrPlaceholder{width:17vh;height:17vh}.tvCard p{font-size:17px}.tvShelfRow{min-height:90px}.tvRecent{min-height:90px!important}.tvButtons button{min-height:48px;padding:8px 12px;font-size:16px}}
+@media(max-height:720px){.tvApp{padding:2.5vh 3vw}.tvHome{gap:2vh}.tvHeroCards{height:52vh;min-height:290px}.tvCard{padding:2vh 2vw}.tvQr,.tvQrPlaceholder{width:17vh;height:17vh}.tvCard p{font-size:22px}.tvShelfRow{min-height:90px}.tvRecent{min-height:90px!important}.tvButtons button{min-height:54px;padding:8px 12px;font-size:22px}}
 
 .tvEmbed{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:100000;background:#000}
 .tvSubtitleLayer{position:absolute;inset:0;z-index:100002;pointer-events:none}
