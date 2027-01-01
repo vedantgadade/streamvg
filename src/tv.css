@@ -620,3 +620,7 @@ html.tvAvplayFullscreen,body.tvAvplayFullscreen,#root.tvAvplayFullscreen,.tvApp.
 .tvApp .svScrubPreviewMeta{max-width:260px}
 @keyframes tvScrubShimmer{to{background-position:-220% 0}}
 @keyframes tvScrubLoadingPulse{50%{opacity:.35}}
+
+/* Keep TV scene preview above the timeline without clipping. */
+.tvApp .svScrub,.tvApp .svBottomScrim{overflow:visible!important}
+.tvApp .svScrubPreviewFrame img{display:block;width:260px;height:146px;object-fit:cover;border-radius:6px;background:#0c0e14}
