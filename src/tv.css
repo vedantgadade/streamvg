@@ -592,3 +592,6 @@ html.tvAvplayActive,body.tvAvplayActive,#root.tvAvplayActive,.tvApp.tvAvplayActi
 .tvApp.tvAvplayActive .tvHeader,.tvApp.tvAvplayActive .tvOpenStream,.tvApp.tvAvplayActive .tvShelf,.tvApp.tvAvplayActive .tvPlayerStageHeader{position:relative;z-index:2}
 .tvApp.tvAvplayActive .tvPlayerSection,.tvApp.tvAvplayActive .tvPlayerAuraWrap{position:relative;z-index:1;isolation:auto!important}
 .tvApp.tvAvplayActive .tvPlayerStage.tvPlayerFullscreen{box-shadow:none!important;background:transparent!important;isolation:auto!important}
+
+/* Fullscreen AVPlay must not inherit page isolation layers. */
+html.tvAvplayFullscreen,body.tvAvplayFullscreen,#root.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen .tvHome.tvHomeFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap{background:transparent!important;isolation:auto!important}
