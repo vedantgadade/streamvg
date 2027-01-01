@@ -51,6 +51,34 @@ function getVideoContentType(targetUrl, upstreamContentType) {
     : null;
 }
 
+function getDataTransferContentType(targetUrl, upstreamContentType) {
+  const pathname = new URL(targetUrl).pathname.toLowerCase();
+  const extensionTypes = {
+    ".mkv": "video/x-matroska",
+    ".mp4": "video/mp4",
+    ".m4v": "video/x-m4v",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".avi": "video/x-msvideo",
+    ".mpeg": "video/mpeg",
+    ".mpg": "video/mpeg",
+    ".ts": "video/mp2t",
+    ".ogv": "video/ogg",
+    ".3gp": "video/3gpp",
+    ".wmv": "video/x-ms-wmv",
+    ".flv": "video/x-flv",
+  };
+  const extension = Object.keys(extensionTypes).find((value) =>
+    pathname.endsWith(value),
+  );
+
+  return extension
+    ? extensionTypes[extension]
+    : upstreamContentType?.toLowerCase().startsWith("video/")
+      ? upstreamContentType
+      : "application/octet-stream";
+}
+
 export async function onRequest({ request }) {
   const method = request.method.toUpperCase();
 
@@ -97,8 +125,10 @@ export async function onRequest({ request }) {
   const isMega =
     hostname === "userstorage.mega.co.nz" ||
     hostname.endsWith(".userstorage.mega.co.nz");
+  const isDataTransfer =
+    hostname === "datatransfer.to" || hostname.endsWith(".datatransfer.to");
 
-  if (!isGofile && !isMega) {
+  if (!isGofile && !isMega && !isDataTransfer) {
     return new Response("Host not allowed", {
       status: 400,
       headers: responseHeaders(),
@@ -126,6 +156,12 @@ export async function onRequest({ request }) {
       if (retryAuthorization) {
         headers.set("Authorization", `Bearer ${token}`);
       }
+    } else if (isDataTransfer) {
+      headers = new Headers({
+        "User-Agent": USER_AGENT,
+        Accept: "*/*",
+      });
+      if (range) headers.set("Range", range);
     } else {
       headers = new Headers(upstreamHeaders);
     }
@@ -161,6 +197,11 @@ export async function onRequest({ request }) {
         upstream = await fetchUpstream(refreshedToken, true);
       }
 
+    } else {
+      upstream = await fetchUpstream(null);
+    }
+
+    if (isGofile || isDataTransfer) {
       const upstreamContentType = upstream.headers.get("Content-Type");
       const normalizedContentType = (upstreamContentType || "").toLowerCase();
       if (
@@ -170,7 +211,8 @@ export async function onRequest({ request }) {
       ) {
         return new Response(
           JSON.stringify({
-            error: "Gofile upstream rejected request",
+            error: "Upstream rejected request",
+            host: hostname,
             status: upstream.status,
             contentType: upstreamContentType,
           }),
@@ -180,8 +222,6 @@ export async function onRequest({ request }) {
           },
         );
       }
-    } else {
-      upstream = await fetchUpstream(null);
     }
 
     const resHeaders = responseHeaders();
@@ -191,10 +231,9 @@ export async function onRequest({ request }) {
     }
     resHeaders.set("Accept-Ranges", "bytes");
 
-    const contentType = getVideoContentType(
-      targetUrl,
-      upstream.headers.get("Content-Type"),
-    );
+    const contentType = isDataTransfer
+      ? getDataTransferContentType(targetUrl, upstream.headers.get("Content-Type"))
+      : getVideoContentType(targetUrl, upstream.headers.get("Content-Type"));
     if (contentType) resHeaders.set("Content-Type", contentType);
 
     return new Response(method === "HEAD" ? null : upstream.body, {

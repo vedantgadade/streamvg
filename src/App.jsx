@@ -10,7 +10,7 @@ import TvExperience from './TvExperience.jsx';
 import {isTizenBridge,postAvplay,mapAvplayTracks} from './tizenAvplay.js';
 
 const normalizeUrlScheme=raw=>String(raw??'').replace(/^(https?):\/\//i,scheme=>scheme.toLowerCase());
-const isSpecialDirectHost=raw=>{try{const hostname=new URL(raw).hostname.toLowerCase();return hostname==='gofile.io'||hostname.endsWith('.gofile.io')||hostname==='userstorage.mega.co.nz'||hostname.endsWith('.userstorage.mega.co.nz')}catch{return false}};
+const isSpecialDirectHost=raw=>{try{const hostname=new URL(raw).hostname.toLowerCase();return hostname==='gofile.io'||hostname.endsWith('.gofile.io')||hostname==='userstorage.mega.co.nz'||hostname.endsWith('.userstorage.mega.co.nz')||hostname==='datatransfer.to'||hostname.endsWith('.datatransfer.to')}catch{return false}};
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const HIST='streamvg-history';
 const clock=s=>{if(!Number.isFinite(s))return'0:00';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
