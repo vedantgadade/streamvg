@@ -3,7 +3,8 @@ export function isTizenBridge(){
  try{
   const query=new URLSearchParams(location.search).get('tizenBridge')==='1';
   if(query){try{sessionStorage.setItem('streamvg-tizen-bridge','1')}catch{}}
-  return query||sessionStorage.getItem('streamvg-tizen-bridge')==='1';
+  let stored=false;try{stored=sessionStorage.getItem('streamvg-tizen-bridge')==='1'}catch{}
+  return query||stored;
  }catch{return false}
 }
 export function postAvplay(payload){
