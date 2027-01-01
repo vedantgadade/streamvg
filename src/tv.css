@@ -451,12 +451,12 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 .tvApp .tvPlayerStage{isolation:isolate}
 .tvApp .tvIdlePlayer{opacity:1;transform:translateY(0) scale(1);transition:opacity 420ms cubic-bezier(.22,1,.36,1),transform 420ms cubic-bezier(.22,1,.36,1)}
 .tvApp .tvIdlePlayer.tvIdlePlayerOut{opacity:0;transform:translateY(-5px) scale(.97);pointer-events:none}
-.tvApp .tvPlayerStage.tvPlayerLaunching .tvVideoWrap,
-.tvApp .tvPlayerStage.tvPlayerLaunching .tvEmbed{animation:tvPlayerAwaken .42s cubic-bezier(.22,1,.36,1) both}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvVideoWrap,
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvEmbed{animation:tvPlayerAwaken .42s cubic-bezier(.22,1,.36,1) both}
 @keyframes tvPlayerAwaken{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
-.tvApp .tvPlayerStage.tvPlayerLaunching::after{content:"";position:absolute;inset:0;z-index:45;pointer-events:none;border:1px solid rgba(141,138,255,.55);box-shadow:inset 0 0 28px rgba(109,106,248,.16),0 0 22px rgba(109,106,248,.22);animation:tvPlayerEdgeGlow .85s ease-out both}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen)::after{content:"";position:absolute;inset:0;z-index:45;pointer-events:none;border:1px solid rgba(141,138,255,.55);box-shadow:inset 0 0 28px rgba(109,106,248,.16),0 0 22px rgba(109,106,248,.22);animation:tvPlayerEdgeGlow .85s ease-out both}
 @keyframes tvPlayerEdgeGlow{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-.tvApp .tvPlayerStage.tvPlayerLaunching .tvVideoWrap::before{content:"";position:absolute;z-index:34;top:0;left:0;right:0;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(109,106,248,.85),rgba(34,211,238,.85),transparent);transform:scaleX(.15);transform-origin:left;opacity:0;animation:tvPlayerLoadingSweep .78s ease-out both}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvVideoWrap::before{content:"";position:absolute;z-index:34;top:0;left:0;right:0;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(109,106,248,.85),rgba(34,211,238,.85),transparent);transform:scaleX(.15);transform-origin:left;opacity:0;animation:tvPlayerLoadingSweep .78s ease-out both}
 @keyframes tvPlayerLoadingSweep{0%{opacity:0;transform:scaleX(.08)}18%{opacity:.9}85%{opacity:.55;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 .tvApp .tvRemoteOverlay.tvRemotePhase-opening{animation:tvRemoteBackdropIn .22s ease-out both}
 .tvApp .tvRemoteOverlay.tvRemotePhase-open{opacity:1;animation:none}
@@ -490,8 +490,8 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 @keyframes tvCheckDraw{to{stroke-dashoffset:0}}
 .tvApp .tvReceiveText{text-align:center;color:#d8d9ff!important;font-size:14px!important;font-weight:650}
 @media (prefers-reduced-motion:reduce){
- .tvApp .tvOpenStream.tvStreamAccepted,.tvApp .tvPlayerStage.tvPlayerLaunching::after,.tvApp .tvPlayerStage.tvPlayerLaunching .tvVideoWrap::before,
- .tvApp .tvPlayerStage.tvPlayerLaunching .tvVideoWrap,.tvApp .tvPlayerStage.tvPlayerLaunching .tvEmbed,
+ .tvApp .tvOpenStream.tvStreamAccepted,.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen)::after,.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvVideoWrap::before,
+ .tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvVideoWrap,.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen) .tvEmbed,
  .tvApp .tvRemoteOverlay.tvRemotePhase-opening,.tvApp .tvRemoteOverlay.tvRemotePhase-closing,
  .tvApp .tvRemotePhase-opening .tvRemoteModal,.tvApp .tvRemotePhase-closing .tvRemoteModal,
  .tvApp .tvQrScannerFrame::after,.tvApp .tvSuccessRing,.tvApp .tvReceiveSuccess svg path{animation:none!important}
