@@ -535,3 +535,21 @@ header{position:relative!important;top:auto!important;background:rgba(6,7,13,.96
 .playerCard:fullscreen,.playerCard:-webkit-full-screen,.playerCard.isShellFullscreen{position:fixed!important;inset:0!important;z-index:900!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;transition:none!important;animation:none!important}
 .playerCard:fullscreen .videoWrap,.playerCard:-webkit-full-screen .videoWrap,.playerCard.isShellFullscreen .videoWrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
 .playerCard:fullscreen .videoWrap video,.playerCard:-webkit-full-screen .videoWrap video,.playerCard.isShellFullscreen .videoWrap video{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;transform:none!important}
+
+/* Phone remote: instant TV receipt confirmation. */
+.remoteReceiveCard{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:22px;padding:24px 18px 18px;border:1px solid rgba(16,185,129,.34);border-radius:18px;background:linear-gradient(155deg,rgba(16,185,129,.12),rgba(11,15,23,.96) 52%);animation:remoteReceiveScaleIn .36s cubic-bezier(.2,.85,.25,1) both}
+.remoteReceiveCheck{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 14px;border:1px solid rgba(16,185,129,.5);border-radius:50%;background:rgba(16,185,129,.16);box-shadow:0 0 0 7px rgba(16,185,129,.06),0 10px 30px rgba(16,185,129,.12);animation:remoteCheckPop .42s cubic-bezier(.2,.9,.25,1.2) both}
+.remoteReceiveCheck svg{width:38px;height:38px;fill:none;stroke:#10b981;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:54;stroke-dashoffset:54;animation:remoteCheckDraw .42s .12s ease forwards}
+.remoteReceiveCard h2{margin:0 0 8px;color:#ecfdf5;font-size:22px;font-weight:750;letter-spacing:-.45px}
+.remoteReceiveCard>p{max-width:330px;margin:0 0 20px;color:#b9c9c8;font-size:14px;line-height:1.55}
+.remoteReceiveCard .remoteCloseButton{width:100%;justify-content:center;min-height:48px;background:linear-gradient(135deg,#10b981,#059669);border-color:rgba(16,185,129,.65);color:#03130e;font-weight:750;box-shadow:0 8px 22px rgba(16,185,129,.16)}
+.remoteCloseNote{display:block;margin:10px 0 0;color:#b9c9c8;font-size:12px;line-height:1.45}
+.remoteSendAnother{margin-top:13px;padding:9px 14px;border:0;background:transparent;color:#aab8c9;font-size:13px;font-weight:600;cursor:pointer}
+.remoteSendAnother:hover{color:#ecfdf5}
+.remoteStatus-sending{color:#cbd5e1}
+.remoteStatus-sent{border:1px solid rgba(16,185,129,.25);background:rgba(16,185,129,.09);color:#a7f3d0}
+.remoteStatus-error{border:1px solid rgba(248,113,113,.24);background:rgba(248,113,113,.08);color:#fecaca}
+@keyframes remoteReceiveScaleIn{from{opacity:0;transform:translateY(10px) scale(.965)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes remoteCheckPop{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@keyframes remoteCheckDraw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.remoteReceiveCard,.remoteReceiveCheck,.remoteReceiveCheck svg{animation:none}.remoteReceiveCheck svg{stroke-dashoffset:0}}
