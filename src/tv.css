@@ -604,3 +604,14 @@ html.tvAvplayFullscreen,body.tvAvplayFullscreen,#root.tvAvplayFullscreen,.tvApp.
 .tvApp [data-tv-timeline]:focus .svScrubPlayed,.tvApp [data-tv-timeline].tvFocused .svScrubPlayed{height:6px!important}
 .tvApp [data-tv-timeline]:focus .svScrubPlayed,.tvApp [data-tv-timeline].tvFocused .svScrubPlayed{background:#8d8aff!important}
 .tvApp [data-tv-timeline]:focus .svScrubThumb,.tvApp [data-tv-timeline].tvFocused .svScrubThumb{width:15px!important;height:15px!important;opacity:1!important;transform:translate(-50%,-50%)!important;background:#fff!important;box-shadow:0 0 0 4px rgba(141,138,255,.35)!important}
+
+
+/* TV scene thumbnails: fixed 16:9 frame, edge-safe placement, no timeline glow. */
+.tvApp .svScrubPreview{width:260px;max-width:calc(100vw - 280px);gap:6px}
+.tvApp .svScrubPreviewFrame{position:relative;width:260px;height:146px;max-width:100%;flex:0 0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#090b10;box-shadow:0 12px 34px rgba(0,0,0,.72)}
+.tvApp .svScrubPreviewFrame img{display:block;width:100%;height:100%;object-fit:cover}
+.tvApp .svScrubPreviewShimmer{width:100%;height:100%;background:linear-gradient(105deg,#0b0d12 20%,#1b202a 38%,#0b0d12 58%);background-size:220% 100%;animation:tvScrubShimmer 1.15s linear infinite}
+.tvApp .svScrubPreviewLoading{position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#a9a7ff;box-shadow:0 0 8px rgba(169,167,255,.8);animation:tvScrubLoadingPulse .9s ease-in-out infinite}
+.tvApp .svScrubPreviewMeta{max-width:260px}
+@keyframes tvScrubShimmer{to{background-position:-220% 0}}
+@keyframes tvScrubLoadingPulse{50%{opacity:.35}}

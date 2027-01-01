@@ -2,7 +2,8 @@ import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {isTizenBridge,postAvplay} from './tizenAvplay.js';
 import {QrCode,Upload,X,Menu,RefreshCw,Trash2,Maximize} from 'lucide-react';
 
-const VERSION='1.0.9';
+const VERSION='1.0.10';
+const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const VERSION_KEY='streamvg-tv-version';
 const HISTORY_KEY='streamvg-history';
 const posKey=url=>'streamvg-pos-'+url;
@@ -33,15 +34,45 @@ export default function TvExperience({
  localPlay,localFileRef,localInputRef,localFileName,unlockAudio,soundSupported,volume,muted,setPlayerVolume,bassLevel,setBassLevel,vocalLevel,setVocalLevel,trebleLevel,setTrebleLevel,soundExtreme,setSoundExtreme,resetSound,theater,setTheater,fullscreenTheatre,cycleVideoFit,levels,level,setLevel,canChangeQuality,qualityOptions,hlsRef,dashRef,chapters,fitHud,pendingAudioTrack,pendingCaptionTrack,statusToast,subFileRef,addSubtitle,onAudioTrackHover,onAudioMenuOpen,onSubtitleMenuOpen,
  sourceQuality,engine,remoteSubTrackRef,VlcSubtitleOverlay,subtitle,embedSrc,setEmbedSrc,AmbientHalo,PlayerControlsOverlay,playerControlsProps
 }){
- const rootRef=useRef(null),tvHomeRef=useRef(null),urlRef=useRef(null),tvShellRef=useRef(null),playerSectionRef=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null),focusedElRef=useRef(null);
+ const rootRef=useRef(null),tvHomeRef=useRef(null),urlRef=useRef(null),tvShellRef=useRef(null),playerSectionRef=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null),focusedElRef=useRef(null),lastPlayerFocusRef=useRef(false),restSeekRef=useRef({dir:0,taps:0,anchor:0,target:0,lastAt:0,timer:null}),restSeekHudTimerRef=useRef(null),thumbCacheRef=useRef(new Map()),thumbAbortRef=useRef(null),thumbDebounceRef=useRef(null);
  const [drawer,setDrawer]=useState(''),[controls,setControls]=useState(true),[exitOpen,setExitOpen]=useState(false),[seekHud,setSeekHud]=useState(''),[update,setUpdate]=useState(null),[version,setVersion]=useState(()=>localStorage.getItem(VERSION_KEY)||VERSION),[qrBusy,setQrBusy]=useState(false),[isTvFullscreen,setIsTvFullscreen]=useState(false),[updateStatus,setUpdateStatus]=useState('Checking…');
- const [clock,setClock]=useState(0),[timelineScrub,setTimelineScrub]=useState({active:false,time:0}),[subtitleDelay,setSubtitleDelay]=useState(0),[videoRatio,setVideoRatio]=useState(16/9),[urlEditing,setUrlEditing]=useState(false),[playerLaunchAnim,setPlayerLaunchAnim]=useState(false),[streamAccepted,setStreamAccepted]=useState(false),[remotePhase,setRemotePhase]=useState('closed'),[displaySession,setDisplaySession]=useState('');
+ const [clock,setClock]=useState(0),[timelineScrub,setTimelineScrub]=useState({active:false,time:0}),[subtitleDelay,setSubtitleDelay]=useState(0),[videoRatio,setVideoRatio]=useState(16/9),[urlEditing,setUrlEditing]=useState(false),[playerLaunchAnim,setPlayerLaunchAnim]=useState(false),[streamAccepted,setStreamAccepted]=useState(false),[remotePhase,setRemotePhase]=useState('closed'),[displaySession,setDisplaySession]=useState(''),[scrubThumbUrl,setScrubThumbUrl]=useState(''),[scrubThumbLoading,setScrubThumbLoading]=useState(false);
  const seekAccumRef=useRef({dir:0,seconds:0,at:0}),seekRepeatAtRef=useRef(0),avplayActiveRef=useRef(avplayActive),avplayTimeRef=useRef(avplayTime),avplayDurationRef=useRef(avplayDuration),timelineScrubRef=useRef({active:false,time:0}),timelineStepRef=useRef({dir:0,count:0,at:0}),timelineLiveAtRef=useRef(0),timelineLiveTimerRef=useRef(null),timelineCommitTimerRef=useRef(null),timelineClearTimerRef=useRef(null),tvFullscreenRef=useRef(isTvFullscreen),controlsRef=useRef(controls),launchTimerRef=useRef(null),streamAcceptedTimerRef=useRef(null),remotePhaseTimerRef=useRef(null),remoteCloseDelayRef=useRef(280),remoteReceiveHandledRef=useRef(''),remotePhaseGenerationRef=useRef(0),focusPlayerAfterRemoteRef=useRef(false),remotePhaseRef=useRef(remotePhase),urlEditingRef=useRef(urlEditing),isPlayerRef=useRef(Boolean(source));
- tvFullscreenRef.current=isTvFullscreen;controlsRef.current=controls;remotePhaseRef.current=remotePhase;urlEditingRef.current=urlEditing;avplayActiveRef.current=avplayActive;avplayTimeRef.current=avplayTime;avplayDurationRef.current=avplayDuration;
+ tvFullscreenRef.current=isTvFullscreen;if(isTvFullscreen)lastPlayerFocusRef.current=true;controlsRef.current=controls;remotePhaseRef.current=remotePhase;urlEditingRef.current=urlEditing;avplayActiveRef.current=avplayActive;avplayTimeRef.current=avplayTime;avplayDurationRef.current=avplayDuration;
  const isPlayer=Boolean(source);isPlayerRef.current=isPlayer;
  const title=useMemo(()=>formatMovieTitle({title:source||url}),[source,url]);
 
 
+ useEffect(()=>{
+  setScrubThumbUrl('');setScrubThumbLoading(false);
+  return()=>{
+   clearTimeout(thumbDebounceRef.current);thumbAbortRef.current?.abort();clearTimeout(restSeekRef.current.timer);clearTimeout(restSeekHudTimerRef.current);
+   for(const url of thumbCacheRef.current.values())URL.revokeObjectURL(url);
+   thumbCacheRef.current.clear();
+  };
+ },[source]);
+ useEffect(()=>{
+  if(!timelineScrub.active||!/^https?:/i.test(String(source||''))){setScrubThumbLoading(false);return}
+  const seconds=Math.round(Number(timelineScrub.time)||0),key=String(seconds);
+  const cached=thumbCacheRef.current.get(key);
+  if(cached){setScrubThumbUrl(cached);setScrubThumbLoading(false);return}
+  thumbAbortRef.current?.abort();
+  const controller=new AbortController();thumbAbortRef.current=controller;
+  setScrubThumbLoading(true);
+  clearTimeout(thumbDebounceRef.current);
+  thumbDebounceRef.current=setTimeout(async()=>{
+   try{
+    const response=await fetch(API_BASE+'/api/remote-thumb?url='+encodeURIComponent(source)+'&t='+seconds,{signal:controller.signal});
+    if(!response.ok)throw new Error('Thumbnail request failed');
+    const blob=await response.blob();if(controller.signal.aborted)return;
+    const objectUrl=URL.createObjectURL(blob),cache=thumbCacheRef.current;
+    cache.set(key,objectUrl);
+    while(cache.size>40){const oldest=cache.keys().next().value;URL.revokeObjectURL(cache.get(oldest));cache.delete(oldest)}
+    setScrubThumbUrl(objectUrl);setScrubThumbLoading(false);
+   }catch(error){if(!controller.signal.aborted)setScrubThumbLoading(false)}
+  },160);
+  return()=>{clearTimeout(thumbDebounceRef.current);controller.abort()};
+ },[source,timelineScrub.active,timelineScrub.time]);
  const setTvFocus=useCallback(el=>{
   const previous=focusedElRef.current;
   if(previous&&previous!==el)previous.classList?.remove('tvFocused');
@@ -50,6 +81,7 @@ export default function TvExperience({
    try{el.focus({preventScroll:true})}catch{try{el.focus?.()}catch{}}
   }
   focusedElRef.current=el||null;
+  if(el?.closest?.('.tvPlayerStage')||tvFullscreenRef.current)lastPlayerFocusRef.current=true;
  },[]);
  const focusables=()=>{
   const root=rootRef.current;if(!root)return[];
@@ -86,7 +118,7 @@ export default function TvExperience({
  },[setTvFocus]);
  const syncMouseFocus=useCallback(e=>{
   const target=e.target?.closest?.('[data-tv-focus],.svOverlay button,.svOverlay input,.svPopover button,.svPopover input');
-  if(target&&rootRef.current?.contains(target)&&!target.disabled)setTvFocus(target);
+  if(target&&rootRef.current?.contains(target)&&!target.disabled){if(target.closest?.('.tvPlayerStage')||tvFullscreenRef.current)lastPlayerFocusRef.current=true;setTvFocus(target)}
  },[setTvFocus]);
  const scrollToPlayer=useCallback(()=>{requestAnimationFrame(()=>playerSectionRef.current?.scrollIntoView?.({behavior:'smooth',block:'center',inline:'nearest'}))},[]);
  const beginPlayerLaunch=useCallback((accepted=false)=>{clearTimeout(launchTimerRef.current);clearTimeout(streamAcceptedTimerRef.current);setPlayerLaunchAnim(true);setStreamAccepted(Boolean(accepted));if(accepted)streamAcceptedTimerRef.current=setTimeout(()=>setStreamAccepted(false),450);scrollToPlayer();launchTimerRef.current=setTimeout(()=>setPlayerLaunchAnim(false),650)},[scrollToPlayer]);
@@ -148,6 +180,46 @@ export default function TvExperience({
   const urlArrowExit=active===urlRef.current&&urlEditingRef.current&&(up||down||(left&&urlRef.current.selectionStart===0)||(right&&urlRef.current.selectionEnd===urlRef.current.value.length));
   const isActivelyTyping = active === urlRef.current ? urlEditingRef.current : ((active?.tagName === 'INPUT' && active.type !== 'range') || active?.tagName === 'TEXTAREA' || Boolean(active?.isContentEditable));
   const typing=isActivelyTyping;
+  if(tracked?.closest?.('.tvPlayerStage')||isTvFullscreen)lastPlayerFocusRef.current=true;
+  const inRestMode=isPlayer&&!drawer&&!modal&&!popover&&!menu&&!exitModal&&overlayHidden&&(isTvFullscreen||lastPlayerFocusRef.current);
+  if(inRestMode){
+   if(up||down){e.preventDefault();e.stopPropagation();clearTimeout(restSeekRef.current.timer);restSeekRef.current.timer=null;showControls(true);return}
+   if(enter){e.preventDefault();e.stopPropagation();clearTimeout(restSeekRef.current.timer);restSeekRef.current.timer=null;togglePlayback();return}
+   if(left||right){
+    e.preventDefault();e.stopPropagation();
+    const now=Date.now(),dir=left?-1:1,previous=restSeekRef.current,same=previous.dir===dir&&now-previous.lastAt<=650;
+    const taps=same?previous.taps+1:1,anchor=same?previous.anchor:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);
+    const mediaDuration=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);
+    const target=Math.max(0,Math.min(mediaDuration||Infinity,anchor+dir*taps*10));
+    clearTimeout(previous.timer);
+    if(taps>=4||e.repeat){
+     restSeekRef.current={dir,taps,anchor,target,lastAt:now,timer:null};
+     timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);
+     clearTimeout(timelineCommitTimerRef.current);clearTimeout(timelineClearTimerRef.current);
+     timelineStepRef.current={dir,count:0,at:now};setSeekHud('');
+     showControls(false);
+     const timeline=rootRef.current?.querySelector('[data-tv-timeline]');
+     if(timeline)setTvFocus(timeline);
+     timelineCommitTimerRef.current=setTimeout(()=>{
+      const pending=timelineScrubRef.current;if(!pending.active)return;
+      if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:pending.time*1000});else if(videoRef.current)videoRef.current.currentTime=pending.time;
+      timelineScrubRef.current={active:true,time:pending.time};setTimelineScrub(timelineScrubRef.current);
+      clearTimeout(timelineClearTimerRef.current);timelineClearTimerRef.current=setTimeout(()=>{timelineScrubRef.current={active:false,time:pending.time};setTimelineScrub(timelineScrubRef.current)},450);
+     },450);
+     return;
+    }
+    const timer=setTimeout(()=>{
+     const pending=restSeekRef.current;
+     if(pending.dir!==dir||pending.target!==target)return;
+     if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;
+     pending.timer=null;
+    },380);
+    restSeekRef.current={dir,taps,anchor,target,lastAt:now,timer};
+    setSeekHud({dir,seconds:taps*10,target});
+    clearTimeout(restSeekHudTimerRef.current);restSeekHudTimerRef.current=setTimeout(()=>setSeekHud(''),850);
+    return;
+   }
+  }
   if((left||right||up||down)&&!current){setTvFocus(candidates[0]);return}
   const exit=code===10182||key==='Exit';
   if(exit){if(bridgeDetected&&isTizenBridge()){e.preventDefault();e.stopPropagation();postAvplay({type:'avplay:exitApp'});return}try{const app=window.tizen?.application?.getCurrentApplication?.();if(typeof app?.exit==='function'){e.preventDefault();e.stopPropagation();app.exit()}}catch{}return}
@@ -188,10 +260,10 @@ export default function TvExperience({
    else{return}
   }
   if(isActivelyTyping && !(inRange && (left || right)) && !urlArrowExit) return;
-  const commitTimeline=(keepVisible=true)=>{const pending=timelineScrubRef.current;if(!pending.active)return;clearTimeout(timelineCommitTimerRef.current);clearTimeout(timelineLiveTimerRef.current);const target=pending.time;if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;timelineLiveAtRef.current=Date.now();timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);timelineClearTimerRef.current=setTimeout(()=>{timelineScrubRef.current={active:false,time:target};setTimelineScrub(timelineScrubRef.current)},keepVisible?550:0)};
+  const commitTimeline=(keepVisible=true)=>{const pending=timelineScrubRef.current;if(!pending.active)return;clearTimeout(timelineCommitTimerRef.current);clearTimeout(timelineLiveTimerRef.current);const target=pending.time;if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);timelineClearTimerRef.current=setTimeout(()=>{timelineScrubRef.current={active:false,time:target};setTimelineScrub(timelineScrubRef.current)},keepVisible?450:0)};
   if(current?.matches?.('[data-tv-timeline]')){
-   if(left||right){e.preventDefault();e.stopPropagation();wakeToolbar();const now=Date.now(),dir=left?-1:1,prev=timelineStepRef.current,count=prev.dir===dir&&now-prev.at<=450?prev.count+1:1;timelineStepRef.current={dir,count,at:now};const step=count<=3?5:count<=8?10:count<=15?20:count<=24?30:60;const d=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);const t=timelineScrubRef.current.active?timelineScrubRef.current.time:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);const target=Math.max(0,Math.min(d||Infinity,t+dir*step));timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);clearTimeout(timelineCommitTimerRef.current);timelineCommitTimerRef.current=setTimeout(()=>commitTimeline(true),180);if(!timelineLiveAtRef.current||now-timelineLiveAtRef.current>=320){if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;timelineLiveAtRef.current=now}else{clearTimeout(timelineLiveTimerRef.current);timelineLiveTimerRef.current=setTimeout(()=>{const latest=timelineScrubRef.current;if(!latest.active)return;if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:latest.time*1000});else if(videoRef.current)videoRef.current.currentTime=latest.time;timelineLiveAtRef.current=Date.now()},Math.max(0,320-(now-timelineLiveAtRef.current)))}return}
-   if(up||down){commitTimeline(false);timelineStepRef.current={dir:0,count:0,at:0};timelineScrubRef.current={active:false,time:timelineScrubRef.current.time};setTimelineScrub(timelineScrubRef.current)}
+   if(left||right){e.preventDefault();e.stopPropagation();wakeToolbar();const now=Date.now(),dir=left?-1:1,prev=timelineStepRef.current,count=prev.dir===dir&&now-prev.at<=450?prev.count+1:1;timelineStepRef.current={dir,count,at:now};const step=count<=3?5:count<=8?10:count<=15?20:count<=24?30:60;const d=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);const t=timelineScrubRef.current.active?timelineScrubRef.current.time:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);const target=Math.max(0,Math.min(d||Infinity,t+dir*step));timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);clearTimeout(timelineCommitTimerRef.current);timelineCommitTimerRef.current=setTimeout(()=>commitTimeline(true),450);return}
+   if(up||down){timelineStepRef.current={dir:0,count:0,at:0}}
    if(enter){e.preventDefault();e.stopPropagation();commitTimeline(true);return}
   }
   if(inRange&&(left||right))return;
@@ -275,7 +347,7 @@ export default function TvExperience({
         <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
         {VlcSubtitleOverlay&&<VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls} embedSrc={embedSrc} avplayActive={avplayActive} avplaySubtitle={avplaySubtitle}/>}
         {seekHud&&<div className={'tvSeekCapsule '+(seekHud.dir<0?'tvSeekLeft':'tvSeekRight')}><b>{seekHud.dir<0?'«':'»'}</b><span>{seekHud.seconds}s<small>{fmt(seekHud.target)}</small></span></div>}
-        {isPlayer&&PlayerControlsOverlay&&<PlayerControlsOverlay {...playerControlsProps} tvScrubTime={timelineScrub.active?timelineScrub.time:null} remoteCinema={isTvFullscreen} fullscreenTheatre={toggleTvFullscreen} onAudioTrackHover={onAudioTrackHover} onAudioMenuOpen={onAudioMenuOpen} onSubtitleMenuOpen={onSubtitleMenuOpen} videoRef={videoRef} duration={duration} avplayActive={avplayActive} avplayTime={avplayTime} avplayDuration={avplayDuration} avplayPlaying={avplayPlaying} fitHud={fitHud} chapters={chapters} pendingAudioTrack={pendingAudioTrack} pendingCaptionTrack={pendingCaptionTrack} statusToast={statusToast} tvMode subFileRef={subFileRef} onAvplayPlayPause={()=>postAvplay({type:avplayPlaying?'avplay:pause':'avplay:play'})} onAvplaySeek={ms=>postAvplay({type:'avplay:seek',ms})} levels={levels} level={level} setLevel={setLevel} canChangeQuality={canChangeQuality} qualityOptions={qualityOptions} hlsRef={hlsRef} dashRef={dashRef} bassLevel={bassLevel} setBassLevel={setBassLevel} vocalLevel={vocalLevel} setVocalLevel={setVocalLevel} trebleLevel={trebleLevel} setTrebleLevel={setTrebleLevel} soundExtreme={soundExtreme} setSoundExtreme={setSoundExtreme} onResetSound={resetSound} soundSupported={soundSupported} unlockAudio={unlockAudio} volume={volume} muted={muted} setPlayerVolume={setPlayerVolume} onCycleVideoFit={cycleVideoFit} mediaTitle={localFileName||source||url} onControlsVisibilityChange={setControls}/>}
+        {isPlayer&&PlayerControlsOverlay&&<PlayerControlsOverlay {...playerControlsProps} tvScrubTime={timelineScrub.active?timelineScrub.time:null} tvScrubThumb={scrubThumbUrl} tvScrubThumbLoading={scrubThumbLoading} remoteCinema={isTvFullscreen} fullscreenTheatre={toggleTvFullscreen} onAudioTrackHover={onAudioTrackHover} onAudioMenuOpen={onAudioMenuOpen} onSubtitleMenuOpen={onSubtitleMenuOpen} videoRef={videoRef} duration={duration} avplayActive={avplayActive} avplayTime={avplayTime} avplayDuration={avplayDuration} avplayPlaying={avplayPlaying} fitHud={fitHud} chapters={chapters} pendingAudioTrack={pendingAudioTrack} pendingCaptionTrack={pendingCaptionTrack} statusToast={statusToast} tvMode subFileRef={subFileRef} onAvplayPlayPause={()=>postAvplay({type:avplayPlaying?'avplay:pause':'avplay:play'})} onAvplaySeek={ms=>postAvplay({type:'avplay:seek',ms})} levels={levels} level={level} setLevel={setLevel} canChangeQuality={canChangeQuality} qualityOptions={qualityOptions} hlsRef={hlsRef} dashRef={dashRef} bassLevel={bassLevel} setBassLevel={setBassLevel} vocalLevel={vocalLevel} setVocalLevel={setVocalLevel} trebleLevel={trebleLevel} setTrebleLevel={setTrebleLevel} soundExtreme={soundExtreme} setSoundExtreme={setSoundExtreme} onResetSound={resetSound} soundSupported={soundSupported} unlockAudio={unlockAudio} volume={volume} muted={muted} setPlayerVolume={setPlayerVolume} onCycleVideoFit={cycleVideoFit} mediaTitle={localFileName||source||url} onControlsVisibilityChange={setControls}/>}
        </div>
        {embedSrc&&<iframe className="tvEmbed" src={embedSrc} title="StreamVG video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>}
        {isPlayer&&isTvFullscreen&&<button className="tvBackHomeBtn" data-tv-focus tabIndex={0} onClick={goHome} style={{opacity:controls?1:0,pointerEvents:controls?'auto':'none'}}>Back to Home</button>}
