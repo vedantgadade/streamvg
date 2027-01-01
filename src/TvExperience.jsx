@@ -94,7 +94,7 @@ export default function TvExperience({
   const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
   const inToolbar=Boolean(active?.closest?.('.svBar,.svPopover')&&!overlayHidden);
   const allowSeek=()=>{const now=Date.now();if(e.repeat&&now-seekRepeatAtRef.current<190)return false;seekRepeatAtRef.current=now;return true};
-  if(key===' '&&!typing&&!active?.closest?.('.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
+  if(key===' '&&!typing&&!active?.closest?.('button,input,[role=button],.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
   if(key.toLowerCase()==='f'&&!typing){e.preventDefault();e.stopPropagation();toggleTvFullscreen();return}
   if(mediaPlayPause||mediaPlay||mediaPause||mediaStop||rewind||forward||caption||info){
    e.stopPropagation();
@@ -107,7 +107,7 @@ export default function TvExperience({
    if(info){e.preventDefault();showControls(true);return}
   }
   if(back){
-   if(active===urlRef.current&&urlEditing){e.preventDefault();e.stopPropagation();setUrlEditing(false);urlRef.current?.blur?.();return}
+   if(active===urlRef.current){e.preventDefault();e.stopPropagation();setUrlEditing(false);urlRef.current?.blur?.();return}
    if(typing&&key==='Backspace')return;
    e.stopPropagation();e.preventDefault();
    if(remoteSession){setRemoteSession('');return}
@@ -115,7 +115,7 @@ export default function TvExperience({
    if(popoverClose){popoverClose.click();return}
    if(drawer){closeDrawer();return}
    if(isPlayer&&isTvFullscreen){if(!overlayHidden){hideControls();return}toggleTvFullscreen();return}
-   if(exitOpen){setExitOpen(false);focusFirst('[data-tv-home-url]');return}
+   if(exitOpen){setExitOpen(false);focusFirst('[data-tv-start]');return}
    setExitOpen(true);focusFirst('[data-tv-exit-stay]');return;
   }
   if(active===urlRef.current){
@@ -158,7 +158,7 @@ export default function TvExperience({
  const quality=videoRef.current?.videoWidth>=3800?'4K':videoRef.current?.videoWidth>=1900?'1080p':videoRef.current?.videoWidth?videoRef.current.videoWidth+'p':'—';
  const buffer=(()=>{const v=videoRef.current;if(!v||!v.duration)return 0;let end=0;for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.5)end=Math.max(end,v.buffered.end(i));return Math.max(0,Math.min(100,(end-v.currentTime)/Math.max(1,v.duration-v.currentTime)*100))})();
  const fmt=s=>{s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=Math.floor(s%60);return String(h)+':'+String(m).padStart(2,'0')+':'+String(z).padStart(2,'0')};
- const playUrl=value=>{load(value)};
+ const playUrl=value=>{setUrlEditing(false);urlRef.current?.blur?.();load(value)};
  const historyPlay=item=>{setUrl(item.url);playUrl(item.url)};
  const clearHistory=()=>{try{localStorage.removeItem(HISTORY_KEY)}catch{}setHistory([]);setRemoteMessage('History cleared.')};
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
@@ -206,6 +206,6 @@ export default function TvExperience({
    <section className="tvDrawerSection"><h3>About</h3><p className="tvAboutText">A native stream and local media player supporting MP4, MKV, HLS and DASH, with easy phone pairing.</p></section>
   </aside></div>}
   {remoteSession&&<div className="remoteOverlay tvRemoteOverlay"><div className="remoteModal tvRemoteModal"><button className="remoteClose" data-tv-focus onClick={()=>setRemoteSession('')} aria-label="Close"><X/></button><span className="eyebrow"><i/> STREAMVG PHONE REMOTE</span><h2>Scan to control this TV</h2><p>Open your phone camera and scan this QR code. Paste a video link on your phone and tap Play on TV.</p><img className="remoteQr" src={'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data='+encodeURIComponent(location.origin+'/?remote='+remoteSession)} alt="Scan to open StreamVG phone remote"/><div className="remoteStatus">{remoteMessage}</div><button className="secondary" data-tv-focus onClick={()=>navigator.clipboard?.writeText(location.origin+'/?remote='+remoteSession)}>Copy phone remote link</button><small>This one-time connection expires after 15 minutes.</small></div></div>}
-  {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
+  {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
  </div>;
 }
