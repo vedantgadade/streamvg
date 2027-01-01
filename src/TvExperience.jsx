@@ -34,7 +34,7 @@ export default function TvExperience({
 }){
  const rootRef=useRef(null),tvHomeRef=useRef(null),urlRef=useRef(null),tvShellRef=useRef(null),playerSectionRef=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null);
  const [drawer,setDrawer]=useState(''),[controls,setControls]=useState(true),[exitOpen,setExitOpen]=useState(false),[seekHud,setSeekHud]=useState(''),[update,setUpdate]=useState(null),[version,setVersion]=useState(()=>localStorage.getItem(VERSION_KEY)||VERSION),[qrBusy,setQrBusy]=useState(false),[isTvFullscreen,setIsTvFullscreen]=useState(false),[updateStatus,setUpdateStatus]=useState('Checking…');
- const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0),[videoRatio,setVideoRatio]=useState(16/9);
+ const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0),[videoRatio,setVideoRatio]=useState(16/9),[urlEditing,setUrlEditing]=useState(false);
  const seekAccumRef=useRef({dir:0,seconds:0,at:0}),seekRepeatAtRef=useRef(0),tvFullscreenRef=useRef(isTvFullscreen),controlsRef=useRef(controls);
  tvFullscreenRef.current=isTvFullscreen;controlsRef.current=controls;
  const isPlayer=Boolean(source);
@@ -47,7 +47,7 @@ export default function TvExperience({
    if(!el.getClientRects().length||el.closest('.svOverlay.svHidden .svBottomScrim,.svOverlay.svHidden .svTitle,[hidden]'))return false;
    for(let node=el;node&&node!==root.parentElement;node=node.parentElement){
     const style=getComputedStyle(node);
-    if(style.display==='none'||style.visibility==='hidden'||!(parseFloat(style.opacity)>0)||style.pointerEvents==='none'||node.hidden)return false;
+    if(style.display==='none'||style.visibility==='hidden'||style.pointerEvents==='none'||node.hidden)return false;
     if(node===root)break;
    }
    return true;
@@ -60,7 +60,7 @@ export default function TvExperience({
  useEffect(()=>{let wasNative=Boolean(document.fullscreenElement||document.webkitFullscreenElement);const sync=()=>{const now=Boolean(document.fullscreenElement||document.webkitFullscreenElement);if(wasNative&&!now){setIsTvFullscreen(false);scrollToPlayer()}wasNative=now};document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync);return()=>{document.removeEventListener('fullscreenchange',sync);document.removeEventListener('webkitfullscreenchange',sync)}},[scrollToPlayer]);
  const showControls=useCallback((focus=false)=>{const overlay=rootRef.current?.querySelector('.svOverlay');if(overlay){overlay.style.opacity='';overlay.style.pointerEvents='';overlay.dispatchEvent(new Event('pointermove',{bubbles:true}))}setControls(true);if(focus)focusFirst('[data-tv-play]')},[focusFirst]);
  const hideControls=useCallback(()=>{const overlay=rootRef.current?.querySelector('.svOverlay');if(overlay){overlay.style.opacity='0';overlay.style.pointerEvents='none'}setControls(false);document.activeElement?.blur?.()},[]);
- const goHome=useCallback(()=>{const v=videoRef.current;if(v){try{if(source){localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0))}v.pause()}catch{}}for(const audio of [audioARef.current,audioBRef.current]){if(!audio)continue;try{audio.pause();audio.removeAttribute('src');audio.load()}catch{}}setIsTvFullscreen(false);const nativeFullscreen=document.fullscreenElement||document.webkitFullscreenElement;if(nativeFullscreen){try{if(document.exitFullscreen)document.exitFullscreen();else document.webkitExitFullscreen?.()}catch{}}setDrawer('');setExitOpen(false);setEmbedSrc?.('');setSource('');try{window.history.replaceState({},'','/tv')}catch{}requestAnimationFrame(()=>tvHomeRef.current?.scrollTo?.({top:0,behavior:'smooth'}));focusFirst('[data-tv-home-url]')},[audioARef,audioBRef,focusFirst,source,videoRef,setEmbedSrc,setSource]);
+ const goHome=useCallback(()=>{const v=videoRef.current;if(v){try{if(source){localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0))}v.pause()}catch{}}for(const audio of [audioARef.current,audioBRef.current]){if(!audio)continue;try{audio.pause();audio.removeAttribute('src');audio.load()}catch{}}setIsTvFullscreen(false);const nativeFullscreen=document.fullscreenElement||document.webkitFullscreenElement;if(nativeFullscreen){try{if(document.exitFullscreen)document.exitFullscreen();else document.webkitExitFullscreen?.()}catch{}}setDrawer('');setExitOpen(false);setEmbedSrc?.('');setSource('');try{window.history.replaceState({},'','/tv')}catch{}requestAnimationFrame(()=>tvHomeRef.current?.scrollTo?.({top:0,behavior:'smooth'}));focusFirst('[data-tv-start]')},[audioARef,audioBRef,focusFirst,source,videoRef,setEmbedSrc,setSource]);
  const doSeek=useCallback((delta,reveal=true)=>{const v=videoRef.current;if(!v)return;const max=Number.isFinite(v.duration)?v.duration:Infinity;v.currentTime=Math.max(0,Math.min(max,(v.currentTime||0)+delta));const dir=delta<0?-1:1,now=Date.now(),prev=seekAccumRef.current,seconds=prev.dir===dir&&now-prev.at<=900?prev.seconds+Math.abs(delta):Math.abs(delta);seekAccumRef.current={dir,seconds,at:now};setSeekHud({dir,seconds,target:v.currentTime});clearTimeout(seekTimer.current);seekTimer.current=setTimeout(()=>{setSeekHud('');seekAccumRef.current={dir:0,seconds:0,at:0}},850);if(reveal)showControls(false)},[showControls,videoRef]);
  const togglePlayback=useCallback(()=>{const v=videoRef.current;if(!v)return;if(v.paused)v.play().catch(()=>{});else v.pause()},[videoRef]);
  const openDrawer=name=>{setDrawer(name);setControls(true);focusFirst('[data-tv-drawer-start]')};
@@ -73,7 +73,8 @@ export default function TvExperience({
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>setClock(v.currentTime||0);v.addEventListener('timeupdate',tick);v.addEventListener('loadedmetadata',tick);return()=>{v.removeEventListener('timeupdate',tick);v.removeEventListener('loadedmetadata',tick)}},[source,videoRef]);
  useEffect(()=>{if(!source)return;const v=videoRef.current;if(!v)return;const saved=Number(localStorage.getItem(posKey(source))||0);if(saved>10){const apply=()=>{if(!Number.isFinite(v.duration)||saved<v.duration-30)v.currentTime=saved;v.removeEventListener('loadedmetadata',apply)};if(v.readyState>=1)apply();else{v.addEventListener('loadedmetadata',apply);return()=>v.removeEventListener('loadedmetadata',apply)}}},[source,videoRef]);
  useEffect(()=>{const v=videoRef.current;if(!v)return;let last=0;const save=(force=false)=>{if(source&&(force||Date.now()-last>10000)){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));last=Date.now()}catch{}}};const tick=()=>save(false),leave=()=>save(true);v.addEventListener('timeupdate',tick);window.addEventListener('pagehide',leave);return()=>{leave();v.removeEventListener('timeupdate',tick);window.removeEventListener('pagehide',leave)}},[source,videoRef]);
- useEffect(()=>{focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')},[isPlayer,focusFirst]);
+ useEffect(()=>{try{window.focus()}catch{}},[]);
+ useEffect(()=>{focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')},[isPlayer,focusFirst]);
  useEffect(()=>{if(!remoteSession)return;setQrBusy(true);focusFirst('.tvRemoteModal .remoteClose')},[remoteSession,focusFirst]);
  useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{})};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
 
@@ -83,8 +84,8 @@ export default function TvExperience({
   const code=e.keyCode||e.which,key=e.key||'';
   const exit=code===10182||key==='Exit';
   if(exit){try{const app=window.tizen?.application?.getCurrentApplication?.();if(typeof app?.exit==='function'){e.preventDefault();e.stopPropagation();app.exit()}}catch{}return}
-  const back=code===10009||code===461||key==='Escape'||key==='Backspace'||key==='Back'||key==='BrowserBack';
-  const left=key==='ArrowLeft'||code===37,right=key==='ArrowRight'||code===39,up=key==='ArrowUp'||code===38,down=key==='ArrowDown'||code===40,enter=key==='Enter'||code===13;
+  const back=code===10009||code===461||key==='Escape'||key==='Return'||key==='XF86Back'||key==='Backspace'||key==='Back'||key==='BrowserBack';
+  const left=key==='ArrowLeft'||key==='Left'||code===37,right=key==='ArrowRight'||key==='Right'||code===39,up=key==='ArrowUp'||key==='Up'||code===38,down=key==='ArrowDown'||key==='Down'||code===40,enter=key==='Enter'||code===13;
   const mediaPlayPause=code===10252||key==='MediaPlayPause',mediaPlay=code===415||key==='MediaPlay',mediaPause=code===19||key==='MediaPause',mediaStop=code===413||key==='MediaStop',rewind=code===412||key==='MediaRewind'||code===10232||key==='MediaTrackPrevious',forward=code===417||key==='MediaFastForward'||code===10233||key==='MediaTrackNext',caption=code===10221||key==='Caption',info=code===457||key==='Info';
   const inRange=active?.tagName==='INPUT'&&active.type==='range';
   const inStage=Boolean(active?.closest?.('.tvPlayerStage')),bodyFocus=active===document.body||active===document.documentElement;
@@ -93,7 +94,7 @@ export default function TvExperience({
   const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
   const inToolbar=Boolean(active?.closest?.('.svBar,.svPopover')&&!overlayHidden);
   const allowSeek=()=>{const now=Date.now();if(e.repeat&&now-seekRepeatAtRef.current<190)return false;seekRepeatAtRef.current=now;return true};
-  if(key===' '&&!typing&&!active?.closest?.('.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
+  if(key===' '&&!typing&&!active?.closest?.('button,input,[role=button],.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
   if(key.toLowerCase()==='f'&&!typing){e.preventDefault();e.stopPropagation();toggleTvFullscreen();return}
   if(mediaPlayPause||mediaPlay||mediaPause||mediaStop||rewind||forward||caption||info){
    e.stopPropagation();
@@ -106,6 +107,7 @@ export default function TvExperience({
    if(info){e.preventDefault();showControls(true);return}
   }
   if(back){
+   if(active===urlRef.current){e.preventDefault();e.stopPropagation();setUrlEditing(false);urlRef.current?.blur?.();return}
    if(typing&&key==='Backspace')return;
    e.stopPropagation();e.preventDefault();
    if(remoteSession){setRemoteSession('');return}
@@ -113,8 +115,12 @@ export default function TvExperience({
    if(popoverClose){popoverClose.click();return}
    if(drawer){closeDrawer();return}
    if(isPlayer&&isTvFullscreen){if(!overlayHidden){hideControls();return}toggleTvFullscreen();return}
-   if(exitOpen){setExitOpen(false);focusFirst('[data-tv-home-url]');return}
+   if(exitOpen){setExitOpen(false);focusFirst('[data-tv-start]');return}
    setExitOpen(true);focusFirst('[data-tv-exit-stay]');return;
+  }
+  if(active===urlRef.current){
+   if(!urlEditing){if(left||right||up||down){e.preventDefault();e.stopPropagation()}if(enter){e.preventDefault();e.stopPropagation();setUrlEditing(true);urlRef.current?.focus?.()}return}
+   if(up||down||(left&&urlRef.current.selectionStart===0)||(right&&urlRef.current.selectionEnd===urlRef.current.value.length)){e.preventDefault();e.stopPropagation();setUrlEditing(false);urlRef.current.blur();return}
   }
   if(typing&&!(inRange&&(left||right))&&(left||right||!(up||down)))return;
   if(inRange&&(left||right))return;
@@ -124,7 +130,7 @@ export default function TvExperience({
   if(isPlayer&&!drawer&&playerContext&&!inToolbar&&(up||down)&&(overlayHidden||videoRef.current?.paused)){
    e.preventDefault();e.stopPropagation();showControls(true);return;
   }
-  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&enter&&(overlayHidden||videoRef.current?.paused)){
+  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&!active?.closest?.('button,[role=button],input')&&enter&&(overlayHidden||videoRef.current?.paused)){
    e.preventDefault();e.stopPropagation();togglePlayback();return;
   }
   if(left||right||up||down){
@@ -139,11 +145,11 @@ export default function TvExperience({
    else if(isPlayer&&isTvFullscreen)candidates=candidates.filter(el=>el.closest('.svOverlay')||el.classList.contains('tvBackHomeBtn'));
    if(!candidates.length)return;
    if(!current||!candidates.includes(current)){const first=candidates.find(el=>el.matches('[data-tv-play]'))||candidates[0];first.focus({preventScroll:true});return}
-   const a=current.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bestScore=Infinity;
-   for(const el of candidates){if(el===current)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,dx=x-cx,dy=y-cy;if((left&&dx>=-2)||(right&&dx<=2)||(up&&dy>=-2)||(down&&dy<=2))continue;const primary=left||right?Math.abs(dx):Math.abs(dy),secondary=left||right?Math.abs(dy):Math.abs(dx),score=primary+secondary*1.8+(secondary>primary?secondary*1.5:0);if(score<bestScore){bestScore=score;best=el}}
-   if(best){best.focus({preventScroll:true});if(best.closest?.('.tvRecent'))best.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}return;
+   const a=current.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bestScore=Infinity,fallback=null,fallbackScore=Infinity;
+   for(const el of candidates){if(el===current)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,dx=x-cx,dy=y-cy,half=left?dx < -2:right?dx > 2:up?dy < -2:dy > 2;if(!half)continue;const primary=left||right?Math.abs(dx):Math.abs(dy),secondary=left||right?Math.abs(dy):Math.abs(dx),score=primary+secondary*1.8+(secondary>primary?secondary*1.5:0),distance=Math.hypot(dx,dy);if(score<bestScore){bestScore=score;best=el}if(distance<fallbackScore){fallbackScore=distance;fallback=el}}
+   best=best||fallback;if(best){best.focus({preventScroll:true});if(best.closest?.('.tvRecent'))best.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}return;
   }
-  if(enter){e.preventDefault();e.stopPropagation();const target=active?.closest?.('[data-tv-focus]')||active;if(target?.matches?.('button,[role=button]'))target.click()}
+  if(enter){const target=active?.closest?.('[data-tv-focus]')||active;if(target?.matches?.('button,[role=button]')){e.preventDefault();e.stopPropagation();target.click()}}
  };window.addEventListener('keydown',onKey,true);return()=>window.removeEventListener('keydown',onKey,true)},[controls,drawer,exitOpen,isPlayer,isTvFullscreen,remoteSession,setRemoteSession,toggleTvFullscreen,doSeek,togglePlayback,showControls,hideControls,goHome,focusFirst,closeDrawer,videoRef]);
  const enterPlay=async()=>{const v=videoRef.current;try{await v?.play?.()}catch{}showControls(false)};
  const recent=(history||[]).slice(0,10).map(item=>{const p=Number(localStorage.getItem(posKey(item.url))||0),d=Number(localStorage.getItem(durationKey(item.url))||0);return {...item,_pos:p,_duration:d,_pct:d?Math.max(0,Math.min(100,p/d*100)):0}});
@@ -152,7 +158,7 @@ export default function TvExperience({
  const quality=videoRef.current?.videoWidth>=3800?'4K':videoRef.current?.videoWidth>=1900?'1080p':videoRef.current?.videoWidth?videoRef.current.videoWidth+'p':'—';
  const buffer=(()=>{const v=videoRef.current;if(!v||!v.duration)return 0;let end=0;for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.5)end=Math.max(end,v.buffered.end(i));return Math.max(0,Math.min(100,(end-v.currentTime)/Math.max(1,v.duration-v.currentTime)*100))})();
  const fmt=s=>{s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=Math.floor(s%60);return String(h)+':'+String(m).padStart(2,'0')+':'+String(z).padStart(2,'0')};
- const playUrl=value=>{load(value)};
+ const playUrl=value=>{setUrlEditing(false);urlRef.current?.blur?.();load(value)};
  const historyPlay=item=>{setUrl(item.url);playUrl(item.url)};
  const clearHistory=()=>{try{localStorage.removeItem(HISTORY_KEY)}catch{}setHistory([]);setRemoteMessage('History cleared.')};
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
@@ -164,18 +170,20 @@ export default function TvExperience({
   <div ref={tvHomeRef} className={"tvHome"+(isPlayer&&isTvFullscreen?" tvHomeFullscreen":"")}>
    <header className="tvHeader">
     <div className="tvBrandGroup"><button className="tvMenuButton" data-tv-focus aria-label="Open menu" onClick={()=>openDrawer('menu')}><Menu/></button><div className="tvBrand"><span>SV</span><b>StreamVG</b><strong>TV</strong>{update&&<i className="tvUpdateDot"/>}</div></div>
-    <div className="tvHeaderActions"><button className="tvRemoteButton" data-tv-focus onClick={startRemote}><QrCode/> Phone remote</button></div>
+    <div className="tvHeaderActions"><button className="tvRemoteButton" data-tv-focus data-tv-start onClick={startRemote}><QrCode/> Phone remote</button></div>
    </header>
    <main className="tvHomeMain">
     <section className="tvOpenStream"><div className="tvOpenStreamLabel">Open stream</div><div className="tvOpenStreamRow">
-     <input ref={urlRef} data-tv-focus data-tv-home-url value={url} onChange={e=>setUrl(e.target.value)} onPaste={e=>{const pasted=String(e.clipboardData?.getData('text')||'').trim();if(!/^https?:\/\//i.test(pasted))return;try{const parsed=new URL(pasted);if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')return;e.preventDefault();setUrl(pasted);load(pasted)}catch{}}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();playUrl(url)}}} placeholder="Paste a stream address" inputMode="url"/>
+     <input ref={urlRef} data-tv-focus data-tv-home-url readOnly={!urlEditing} onClick={()=>setUrlEditing(true)} value={url} onChange={e=>setUrl(e.target.value)} onPaste={e=>{const pasted=String(e.clipboardData?.getData('text')||'').trim();if(!/^https?:\/\//i.test(pasted))return;try{const parsed=new URL(pasted);if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')return;e.preventDefault();setUrl(pasted);load(pasted)}catch{}}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(!urlEditing)setUrlEditing(true);else playUrl(url)}}} placeholder="Paste a stream address" inputMode="url"/>
      <button className="tvPrimary" data-tv-focus onClick={()=>playUrl(url)}>Play</button><button className="tvLocalButton" data-tv-focus onClick={()=>{unlockAudio?.();localInputRef?.current?.click()}}><Upload/> Local</button><button className="tvClearButton" data-tv-focus onClick={()=>setUrl('')}>Clear</button>
     </div><input ref={localInputRef} hidden type="file" accept="video/*,audio/*,.mkv,.mp4,.webm,.mov,.avi,.flv,.ts,.m2ts,.mts,.mpeg,.mpg,.wmv,.asf,.vob,.ogm,.ogv,.rm,.rmvb,.3gp,.3g2" onChange={e=>{const file=e.target.files?.[0];if(file){localPlay?.(file)}e.target.value=''}}/></section>
-    <section className={"tvPlayerSection"+(cinema&&!isTvFullscreen?" tvCinemaWide":"")} ref={playerSectionRef} hidden={!isPlayer} style={{"--tv-video-ratio":videoRatio}}>
-     {!isTvFullscreen&&<div className="tvPlayerStageHeader"><div className="tvStageHeadingText"><span>NOW PLAYING</span><b title={title}>{title}</b></div><button type="button" className="tvClosePlayer" data-tv-focus onClick={goHome}><X size={15}/>Close</button></div>}
+     <section className="tvShelf"><div className="tvShelfHeading"><h2>Continue watching</h2><div className="tvShelfActions"><span>{recent.length}/10</span><button type="button" data-tv-focus className="tvClearHistory" disabled={!recent.length} onClick={clearHistory}>Clear History</button></div></div><div className="tvShelfRow">{recent.length?recent.map(item=><button className="tvRecent" data-tv-focus key={item.url} onFocus={e=>e.currentTarget.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})} onClick={()=>historyPlay(item)}><b>{formatMovieTitle(item)}</b><small>{stamp(item.at)} · {item._pos?'Resume '+fmt(item._pos):'Start movie'}</small><span className="tvProgress"><i style={{width:item._pct+'%'}}/></span></button>):<div className="tvEmpty"><b>Nothing played yet</b><small>Your recent streams will appear here.</small></div>}</div></section>
+    <section className={"tvPlayerSection"+(cinema&&!isTvFullscreen?" tvCinemaWide":"")} ref={playerSectionRef} style={{"--tv-video-ratio":videoRatio}}>
+     {isPlayer&&!isTvFullscreen&&<div className="tvPlayerStageHeader"><div className="tvStageHeadingText"><span>NOW PLAYING</span><b title={title}>{title}</b></div><button type="button" className="tvClosePlayer" data-tv-focus onClick={goHome}><X size={15}/>Close</button></div>}
      <div className="tvPlayerAuraWrap">
       {ambient&&!isTvFullscreen&&AmbientHalo&&<AmbientHalo videoRef={videoRef}/>}
-      <div ref={tvShellRef} className={"tvPlayerStage"+(isPlayer?(isTvFullscreen?" tvPlayerFullscreen":" tvPlayerBox"):"")}>
+      <div ref={tvShellRef} className={"tvPlayerStage"+(isPlayer&&isTvFullscreen?" tvPlayerFullscreen":" tvPlayerBox")}>
+       {!isPlayer&&<div className="tvIdlePlayer"><b>StreamVG</b><span>Scan Phone remote or paste a stream URL to start playing</span></div>}
        <div className="videoWrap tvVideoWrap" hidden={!!embedSrc} style={{'--vlc-sub-scale':subStyle?.scale||1,'--vlc-sub-bottom':(subStyle?.bottom||3.5)+'%'}}>
         <video ref={videoRef} className={'svVideoFit svFit-'+(videoFit||'fit')} playsInline preload="auto" referrerPolicy="no-referrer">{subtitle&&<track key={subtitle} kind="subtitles" src={subtitle} default={captionTrack>=0}/>}</video>
         {VlcSubtitleOverlay&&<VlcSubtitleOverlay videoRef={videoRef} trackRef={remoteSubTrackRef} captionTrack={captionTrack} lifted={controls} embedSrc={embedSrc}/>}
@@ -187,7 +195,6 @@ export default function TvExperience({
       </div>
      </div>
     </section>
-     <section className="tvShelf"><div className="tvShelfHeading"><h2>Continue watching</h2><div className="tvShelfActions"><span>{recent.length}/10</span><button type="button" data-tv-focus className="tvClearHistory" disabled={!recent.length} onClick={clearHistory}>Clear History</button></div></div><div className="tvShelfRow">{recent.length?recent.map(item=><button className="tvRecent" data-tv-focus key={item.url} onFocus={e=>e.currentTarget.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})} onClick={()=>historyPlay(item)}><b>{formatMovieTitle(item)}</b><small>{stamp(item.at)} · {item._pos?'Resume '+fmt(item._pos):'Start movie'}</small><span className="tvProgress"><i style={{width:item._pct+'%'}}/></span></button>):<div className="tvEmpty"><b>Nothing played yet</b><small>Your recent streams will appear here.</small></div>}</div></section>
    </main>
   </div>
   {drawer==='menu'&&<div className="tvMenuShade"><button className="tvMenuBackdrop" aria-label="Close menu" onClick={closeDrawer}/><aside className="tvMenuDrawer" role="dialog" aria-modal="true" aria-label="StreamVG TV menu">
@@ -199,6 +206,6 @@ export default function TvExperience({
    <section className="tvDrawerSection"><h3>About</h3><p className="tvAboutText">A native stream and local media player supporting MP4, MKV, HLS and DASH, with easy phone pairing.</p></section>
   </aside></div>}
   {remoteSession&&<div className="remoteOverlay tvRemoteOverlay"><div className="remoteModal tvRemoteModal"><button className="remoteClose" data-tv-focus onClick={()=>setRemoteSession('')} aria-label="Close"><X/></button><span className="eyebrow"><i/> STREAMVG PHONE REMOTE</span><h2>Scan to control this TV</h2><p>Open your phone camera and scan this QR code. Paste a video link on your phone and tap Play on TV.</p><img className="remoteQr" src={'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data='+encodeURIComponent(location.origin+'/?remote='+remoteSession)} alt="Scan to open StreamVG phone remote"/><div className="remoteStatus">{remoteMessage}</div><button className="secondary" data-tv-focus onClick={()=>navigator.clipboard?.writeText(location.origin+'/?remote='+remoteSession)}>Copy phone remote link</button><small>This one-time connection expires after 15 minutes.</small></div></div>}
-  {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-home-url]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
+  {exitOpen&&<div className="tvExitShade"><section className="tvExitModal"><h2>Exit StreamVG TV?</h2><div><button data-tv-focus data-tv-exit-stay onClick={()=>{setExitOpen(false);focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')}}>Stay</button><button data-tv-focus className="tvPrimary" onClick={()=>window.tizen?.application?.getCurrentApplication?.()?.exit?.()}>Exit</button></div></section></div>}
  </div>;
 }

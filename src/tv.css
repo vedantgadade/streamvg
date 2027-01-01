@@ -363,3 +363,35 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
     --tv-player-w:min(1360px,calc(100vw - 48px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)));
   }
 }
+
+/* Samsung 10-foot TV sizing and idle player placement (TV route only). */
+.tvApp .tvPlayerStage.tvPlayerBox{display:block!important;aspect-ratio:var(--tv-video-ratio,16 / 9)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;overflow:hidden!important}
+.tvApp .tvIdlePlayer{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#08090c;color:#f2f4f8;text-align:center;padding:24px}
+.tvApp .tvIdlePlayer b{font-size:clamp(20px,2vw,30px);font-weight:700}
+.tvApp .tvIdlePlayer span{font-size:clamp(12px,1.1vw,16px);color:#9297a4}
+.tvApp .tvPlayerSection{--tv-player-w:min(960px,calc(100vw - 80px),calc((100vh - 150px) * var(--tv-video-ratio,1.7777778)))}
+.tvApp .tvPlayerSection .tvPlayerStageHeader,.tvApp .tvPlayerSection .tvPlayerAuraWrap,.tvApp .tvPlayerSection .tvPlayerStage.tvPlayerBox{width:var(--tv-player-w)!important}
+.tvApp button:focus,.tvApp input:focus{outline:3px solid #8d8aff!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(109,106,248,.28)!important}
+@media (min-width:1400px){
+ .tvApp .tvHome{padding:28px 56px 40px;gap:22px}
+ .tvApp .tvHomeMain{max-width:min(1680px,100%);gap:22px}
+ .tvApp .tvHeader{height:74px;min-height:74px;flex-basis:74px}
+ .tvApp .tvMenuButton{width:50px;height:50px;min-height:50px}
+ .tvApp .tvBrand{font-size:26px}
+ .tvApp .tvHome .tvRemoteButton{height:48px;min-height:48px;padding:0 20px;font-size:17px}
+ .tvApp .tvRemoteButton svg{width:20px;height:20px}
+ .tvApp .tvOpenStreamLabel{font-size:16px}
+ .tvApp .tvOpenStreamRow input{height:56px;font-size:18px}
+ .tvApp .tvHome .tvOpenStreamRow button{height:54px;min-height:54px;padding:0 24px;font-size:17px}
+ .tvApp .tvShelfHeading h2{font-size:22px}
+ .tvApp .tvShelfActions span{font-size:15px}
+ .tvApp .tvHome .tvShelfActions .tvClearHistory{height:38px;min-height:38px;font-size:15px}
+ .tvApp .tvShelfRow{height:152px;min-height:152px;flex-basis:152px}
+ .tvApp .tvRecent{width:310px;min-width:310px;max-width:310px;height:152px;min-height:152px;max-height:152px;flex-basis:310px}
+ .tvApp .tvRecent b{font-size:17px}
+ .tvApp .tvRecent small{font-size:14px}
+ .tvApp .tvEmpty{padding:4px 0;font-size:15px}
+ .tvApp .tvEmpty small{font-size:13px}
+ .tvApp .tvPlayerSection{--tv-player-w:min(1160px,calc(100vw - 112px),calc(54vh * var(--tv-video-ratio,1.7777778)))}
+ .tvApp .tvPlayerSection.tvCinemaWide{--tv-player-w:min(1160px,calc(100vw - 112px),calc(54vh * var(--tv-video-ratio,1.7777778)))}
+}
