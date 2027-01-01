@@ -413,9 +413,9 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 /* TV-only cinema transitions: short, compositor-friendly and idle during playback. */
 .tvApp .tvOpenStream.tvStreamAccepted{animation:tvStreamAccepted .45s ease-out both}
 @keyframes tvStreamAccepted{
- 0%{transform:scale(1);border-color:rgba(255,255,255,.07);box-shadow:0 0 0 rgba(109,106,248,0)}
+ 0%{transform:none;border-color:rgba(255,255,255,.07);box-shadow:0 0 0 rgba(109,106,248,0)}
  38%{transform:scale(1.006);border-color:rgba(119,160,255,.9);box-shadow:0 0 0 2px rgba(109,106,248,.16),0 0 22px rgba(34,211,238,.12)}
- 100%{transform:scale(1);border-color:rgba(255,255,255,.07);box-shadow:0 0 0 rgba(109,106,248,0)}
+ 100%{transform:none;border-color:rgba(255,255,255,.07);box-shadow:0 0 0 rgba(109,106,248,0)}
 }
 .tvApp .tvPlayerStage{isolation:isolate}
 .tvApp .tvIdlePlayer{opacity:1;transform:translateY(0) scale(1);transition:opacity 420ms cubic-bezier(.22,1,.36,1),transform 420ms cubic-bezier(.22,1,.36,1)}
@@ -497,3 +497,83 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 .tvApp .tvOpenStream.tvStreamAccepted{animation:tvStreamAccepted .45s ease-out both}
 @media(prefers-reduced-motion:reduce){.tvApp .tvRemotePhase-opening .tvRemoteModal,.tvApp .tvRemotePhase-closing .tvRemoteModal,.tvApp .tvRemoteFlipInner,.tvApp .tvQrSkeleton b,.tvApp .tvQrSkeleton span,.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen){animation:none!important;transform:none!important;opacity:1!important}}
 
+
+
+/* 4K Samsung TV clarity: integer typography and high-contrast static surfaces. */
+.tvApp{
+  font-family:"One UI Sans","Inter",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  font-kerning:normal;
+  color:#f8fafc;
+  background:#07090e;
+}
+.tvApp .tvHome{background:#07090e;color:#f8fafc}
+.tvApp .tvOpenStream,.tvApp .tvRecent,.tvApp .tvMenuDrawer,.tvApp .tvExitModal,.tvApp .tvRemoteModal{background:#12151d}
+.tvApp button,.tvApp input{color:#f8fafc;border-color:rgba(255,255,255,.14)}
+.tvApp .tvOpenStreamRow input{background:#07090e;border:1px solid rgba(255,255,255,.14)}
+.tvApp .tvStageHeadingText>span,.tvApp .tvShelfActions span,.tvApp .tvRecent small,.tvApp .tvEmpty small,
+.tvApp .tvMetaRow,.tvApp .tvDrawerSection h3,.tvApp .tvDrawerStatus,.tvApp .tvShortcutList li,
+.tvApp .tvAboutText{color:#b4bccb}
+.tvApp .tvRecent b,.tvApp .tvStageHeadingText>b{color:#f8fafc}
+.tvApp svg{shape-rendering:geometricPrecision}
+.tvApp .tvRemoteModal .remoteQr{image-rendering:pixelated;image-rendering:crisp-edges}
+.tvApp .tvPlayerStage .tvVideoWrap>video.svFit-fit{transform:none!important;filter:none!important;opacity:1!important}
+.tvApp .tvRemoteOverlay{perspective:none}
+.tvApp .tvRemoteModal{transform:none;transform-style:flat;will-change:auto;backface-visibility:visible}
+.tvApp .tvRemoteOverlay.tvRemotePhase-opening{perspective:1200px}
+.tvApp .tvRemotePhase-opening .tvRemoteModal{transform-style:preserve-3d;backface-visibility:hidden}
+.tvApp .tvRemoteOverlay.tvRemotePhase-closing{perspective:1200px}
+.tvApp .tvRemotePhase-closing .tvRemoteModal{transform-style:preserve-3d;backface-visibility:hidden}
+.tvApp .tvRemoteOverlay.tvRemotePhase-open,.tvApp .tvRemoteOverlay.tvRemotePhase-received{perspective:none}
+.tvApp .tvRemotePhase-open .tvRemoteModal{transform:none!important;perspective:none;transform-style:flat;will-change:auto}
+.tvApp .tvRemotePhase-received .tvRemoteModal{perspective:none;transform-style:flat;will-change:auto}
+.tvApp .tvQrScannerFrame{transform:none}
+.tvApp .tvPlayerStage{transform:none;perspective:none;will-change:auto}
+.tvApp .tvPlayerStage:not(.tvPlayerLaunching){transform:none;perspective:none;will-change:auto}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen){perspective:1400px}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen){animation:tvPlayerStageAwaken 480ms cubic-bezier(.22,1,.36,1) both}
+@keyframes tvPlayerStageAwaken{
+  from{opacity:.25;transform:perspective(1400px) translate3d(0,28px,-60px) rotateX(9deg) scale(.95)}
+  to{opacity:1;transform:none}
+}
+@keyframes tvRemoteModal3DIn{
+  from{opacity:0;transform:translate3d(0,34px,-90px) rotateX(15deg) scale(.92)}
+  to{opacity:1;transform:none}
+}
+@media(min-width:1400px){
+ .tvApp{font-size:16px}
+ .tvApp .tvBrand{font-size:28px;font-weight:700}
+ .tvApp .tvBrand strong{font-size:13px;font-weight:700}
+ .tvApp .tvShelfHeading h2,.tvApp .tvDrawerHeader h2,.tvApp .tvExitModal h2,.tvApp .tvRemoteModal h2{font-size:24px;font-weight:600}
+ .tvApp .tvHome .tvRemoteButton,.tvApp .tvHome .tvOpenStreamRow button,.tvApp .tvMenuDrawer .tvDrawerAction,.tvApp .tvHome .tvShelfActions .tvClearHistory{font-size:18px;font-weight:600}
+ .tvApp .tvOpenStreamRow input,.tvApp .tvRecent b{font-size:19px;font-weight:600;line-height:1.35}
+ .tvApp .tvOpenStreamLabel,.tvApp .tvShelfActions span,.tvApp .tvRecent small,.tvApp .tvEmpty small,
+ .tvApp .tvStageHeadingText>span,.tvApp .tvClosePlayer,.tvApp .tvMetaRow,.tvApp .tvDrawerSection h3,
+ .tvApp .tvDrawerAction span,.tvApp .tvDrawerStatus,.tvApp .tvShortcutList li,.tvApp .tvAboutText,
+ .tvApp .tvRemoteModal p,.tvApp .tvRemoteModal small{font-size:15px;font-weight:500;color:#b4bccb}
+ .tvApp .tvBrand{font-size:28px}
+ .tvApp button,.tvApp input{border-color:rgba(255,255,255,.14)}
+ .tvApp button:focus-visible,.tvApp input:focus-visible,.tvApp .tvFocused{border-width:2px}
+ .tvApp .tvStageHeadingText>b{font-size:18px;color:#f8fafc}
+ .tvApp .tvPlayerStage .svTitle span{font-size:18px}
+ .tvApp .tvPlayerStage .svPopover{font-size:15px!important}
+ .tvApp .tvPlayerStage .svPopover button,.tvApp .tvPlayerStage .svPopover input,
+ .tvApp .tvPlayerStage .svPopover label,.tvApp .tvPlayerStage .svPopover small,
+ .tvApp .tvPlayerStage .svTrackRow,.tvApp .tvPlayerStage .svMenuRow,
+ .tvApp .tvPlayerStage .svActionRow,.tvApp .tvPlayerStage .svToggleRow{font-size:14px!important}
+ .tvApp .tvPlayerStage .svTrackRow>small,.tvApp .tvPlayerStage .svMenuValue,
+ .tvApp .tvPlayerStage .svTabBar button{font-size:14px!important}
+ .tvApp .tvPlayerStage .vlcSubOverlay{ text-shadow:0 2px 4px rgba(0,0,0,.9) }
+ .tvApp .tvIdlePlayer b{font-size:30px}
+ .tvApp .tvIdlePlayer span{font-size:16px;color:#b4bccb}
+}
+
+/* Settled UI layers must not keep a compositor transform or 3D context. */
+.tvApp .tvHome,.tvApp .tvHomeMain,.tvApp .tvOpenStream,.tvApp .tvRecent,
+.tvApp .tvRemoteModal,.tvApp .tvPlayerSection,.tvApp .tvPlayerStage{
+ transform:none;perspective:none;will-change:auto;
+}
+.tvApp .tvRemotePhase-open .tvRemoteModal,.tvApp .tvRemotePhase-received .tvRemoteModal{
+ transform:none;perspective:none;transform-style:flat;will-change:auto;
+}
