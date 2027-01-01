@@ -73,7 +73,8 @@ export default function TvExperience({
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>setClock(v.currentTime||0);v.addEventListener('timeupdate',tick);v.addEventListener('loadedmetadata',tick);return()=>{v.removeEventListener('timeupdate',tick);v.removeEventListener('loadedmetadata',tick)}},[source,videoRef]);
  useEffect(()=>{if(!source)return;const v=videoRef.current;if(!v)return;const saved=Number(localStorage.getItem(posKey(source))||0);if(saved>10){const apply=()=>{if(!Number.isFinite(v.duration)||saved<v.duration-30)v.currentTime=saved;v.removeEventListener('loadedmetadata',apply)};if(v.readyState>=1)apply();else{v.addEventListener('loadedmetadata',apply);return()=>v.removeEventListener('loadedmetadata',apply)}}},[source,videoRef]);
  useEffect(()=>{const v=videoRef.current;if(!v)return;let last=0;const save=(force=false)=>{if(source&&(force||Date.now()-last>10000)){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));last=Date.now()}catch{}}};const tick=()=>save(false),leave=()=>save(true);v.addEventListener('timeupdate',tick);window.addEventListener('pagehide',leave);return()=>{leave();v.removeEventListener('timeupdate',tick);window.removeEventListener('pagehide',leave)}},[source,videoRef]);
- useEffect(()=>{try{window.focus()}catch{}focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')},[isPlayer,focusFirst]);
+ useEffect(()=>{try{window.focus()}catch{}},[]);
+ useEffect(()=>{focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')},[isPlayer,focusFirst]);
  useEffect(()=>{if(!remoteSession)return;setQrBusy(true);focusFirst('.tvRemoteModal .remoteClose')},[remoteSession,focusFirst]);
  useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{})};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
 
@@ -129,7 +130,7 @@ export default function TvExperience({
   if(isPlayer&&!drawer&&playerContext&&!inToolbar&&(up||down)&&(overlayHidden||videoRef.current?.paused)){
    e.preventDefault();e.stopPropagation();showControls(true);return;
   }
-  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&enter&&(overlayHidden||videoRef.current?.paused)){
+  if(isPlayer&&!drawer&&playerContext&&!inToolbar&&!active?.closest?.('button,[role=button],input')&&enter&&(overlayHidden||videoRef.current?.paused)){
    e.preventDefault();e.stopPropagation();togglePlayback();return;
   }
   if(left||right||up||down){
