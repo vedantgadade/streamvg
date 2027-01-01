@@ -10,6 +10,7 @@ import { mkdir, unlink, readdir, rm } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
+import { Readable } from 'node:stream';
 
 const execFileAsync=promisify(execFile);
 const app=express();
@@ -553,6 +554,80 @@ app.get('/api/proxy',allowApi,async(req,res)=>{
   res.setHeader('Access-Control-Allow-Origin','*');if(r.body){for await(const chunk of r.body)res.write(chunk)}res.end();
  }catch{res.status(502).send('Proxy error')}
 });
+
+
+
+// Isolated direct-stream proxy for Gofile and MEGA userstorage links only.
+let gofileGuestToken = '', gofileGuestTokenAt = 0, gofileGuestTokenPromise = null;
+const GOFILE_TOKEN_TTL = 30 * 60 * 1000;
+const chromeStreamUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const getGofileGuestToken = async (forceRefresh = false) => {
+ if (!forceRefresh && gofileGuestToken && Date.now() - gofileGuestTokenAt < GOFILE_TOKEN_TTL) return gofileGuestToken;
+ if (gofileGuestTokenPromise) return gofileGuestTokenPromise;
+ gofileGuestTokenPromise = (async () => {
+  const response = await fetch('https://api.gofile.io/accounts', { method: 'POST', headers: { 'User-Agent': chromeStreamUserAgent, Accept: 'application/json' } });
+  if (!response.ok) throw new Error('Could not get a Gofile guest token.');
+  const token = (await response.json())?.data?.token;
+  if (!token || typeof token !== 'string') throw new Error('Gofile did not return a guest token.');
+  gofileGuestToken = token; gofileGuestTokenAt = Date.now(); return token;
+ })();
+ try { return await gofileGuestTokenPromise; } finally { gofileGuestTokenPromise = null; }
+};
+const sendRemoteHostResponse = (upstream, target, req, res) => {
+ if (upstream.status !== 200 && upstream.status !== 206) { if (upstream.body) upstream.body.cancel().catch(() => {}); return res.sendStatus(upstream.status || 502); }
+ const extension = target.pathname.toLowerCase().match(/\.(mkv|mp4|webm|mov)$/)?.[1];
+ const types = { mkv: 'video/x-matroska', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+ const upstreamType = upstream.headers.get('content-type') || '';
+ const contentType = (extension && types[extension]) || (upstreamType.toLowerCase().startsWith('video/') ? upstreamType : '');
+ res.status(upstream.status);
+ for (const name of ['content-length', 'content-range']) { const value = upstream.headers.get(name); if (value) res.setHeader(name, value); }
+ res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+ if (contentType) res.setHeader('Content-Type', contentType);
+ res.removeHeader('Content-Disposition');
+ if (req.method === 'HEAD') { if (upstream.body) upstream.body.cancel().catch(() => {}); return res.end(); }
+ if (!upstream.body) return res.end();
+ Readable.fromWeb(upstream.body).on('error', error => { if (!res.destroyed) res.destroy(error); }).pipe(res);
+};
+const remoteHostStream = async (req, res) => {
+ const raw = String(req.query.url || '').trim();
+ if (!raw || raw.length > 8192) return res.status(400).send('A valid host URL is required.');
+ let target;
+ try { target = new URL(raw.replace(/^(https?):\/\//i, scheme => scheme.toLowerCase())); } catch { return res.status(400).send('Invalid URL.'); }
+ if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) return res.status(400).send('URL not allowed.');
+ const hostname = target.hostname.toLowerCase();
+ const isGofile = hostname === 'gofile.io' || hostname.endsWith('.gofile.io');
+ const isMega = hostname === 'userstorage.mega.co.nz' || hostname.endsWith('.userstorage.mega.co.nz');
+ if (!isGofile && !isMega) return res.status(400).send('Host not allowed.');
+ res.setHeader('Access-Control-Allow-Origin', '*');
+ res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, Content-Type');
+ res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+ res.setHeader('Cache-Control', 'no-store');
+ const controller = new AbortController();
+ const abortUpstream = () => { if (!res.writableEnded && !controller.signal.aborted) controller.abort(); };
+ req.on('close', abortUpstream); res.on('close', abortUpstream);
+ try {
+  const headers = { 'User-Agent': chromeStreamUserAgent };
+  if (req.headers.range) headers.Range = req.headers.range;
+  if (isGofile) {
+   headers.Cookie = 'accountToken=' + await getGofileGuestToken();
+   headers.Referer = 'https://gofile.io/'; headers.Origin = 'https://gofile.io';
+   let upstream = await fetch(target, { method: req.method, headers, redirect: 'follow', signal: controller.signal });
+   if (upstream.status === 401 || upstream.status === 403) {
+    headers.Cookie = 'accountToken=' + await getGofileGuestToken(true);
+    upstream = await fetch(target, { method: req.method, headers, redirect: 'follow', signal: controller.signal });
+   }
+   return sendRemoteHostResponse(upstream, target, req, res);
+  }
+  headers.Accept = '*/*';
+  const upstream = await fetch(target, { method: req.method, headers, redirect: 'follow', signal: controller.signal });
+  return sendRemoteHostResponse(upstream, target, req, res);
+ } catch (error) {
+  if (controller.signal.aborted || res.destroyed) return;
+  if (!res.headersSent) res.status(502).send('Host stream request failed.'); else res.destroy(error);
+ }
+};
+app.get('/api/remote-host-stream', remoteHostStream);
+app.head('/api/remote-host-stream', remoteHostStream);
 
 app.use(express.static(root));
 app.use((req,res,next)=>{if(req.method==='GET')return res.sendFile(path.join(root,'index.html'));next()});
