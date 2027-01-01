@@ -603,8 +603,8 @@ const remoteHostStream = async (req, res) => {
  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
  res.setHeader('Cache-Control', 'no-store');
  const controller = new AbortController();
- const abortUpstream = () => { if (!res.writableEnded && !controller.signal.aborted) controller.abort(); };
- req.on('close', abortUpstream); res.on('close', abortUpstream);
+ req.on('close', () => { if (!req.complete && !controller.signal.aborted) controller.abort(); });
+ res.on('close', () => { if (!res.writableEnded && !controller.signal.aborted) controller.abort(); });
  try {
   const headers = { 'User-Agent': chromeStreamUserAgent };
   if (req.headers.range) headers.Range = req.headers.range;
