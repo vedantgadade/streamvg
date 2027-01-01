@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {isTizenBridge,postAvplay} from './tizenAvplay.js';
 import {QrCode,Upload,X,Menu,RefreshCw,Trash2,Maximize} from 'lucide-react';
 
-const VERSION='1.0.10';
+const VERSION='1.0.11';
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const VERSION_KEY='streamvg-tv-version';
 const HISTORY_KEY='streamvg-history';
@@ -137,7 +137,7 @@ export default function TvExperience({
  const closeDrawer=()=>{setDrawer('');showControls(true);focusFirst(isPlayer?'[data-tv-play]':'.tvMenuButton')};
  const checkUpdates=useCallback(async()=>{try{const r=await fetch('/tv-version.json?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Update check failed');const d=await r.json();const latest=String(d.version||VERSION);const newer=latest.split('.').map(Number),current=version.split('.').map(Number);const isNewer=(()=>{for(let i=0;i<Math.max(newer.length,current.length);i++){const a=newer[i]||0,b=current[i]||0;if(a!==b)return a>b}return false})();setUpdate(isNewer?{version:latest,notes:d.notes||''}:null);setUpdateStatus(isNewer?'Update available':'Up to date');if(!isNewer)setRemoteMessage('StreamVG TV is up to date.')}catch{setUpdateStatus('Could not check for updates right now.');setRemoteMessage('Could not check for updates right now.')}},[version,setRemoteMessage]);
  useEffect(()=>{try{if(!localStorage.getItem(VERSION_KEY))localStorage.setItem(VERSION_KEY,VERSION)}catch{}checkUpdates();},[checkUpdates]);
- useEffect(()=>{const html=document.documentElement,body=document.body,root=document.getElementById('root'),app=rootRef.current,home=tvHomeRef.current;const nodes=[html,body,root,app,home].filter(Boolean);const old=nodes.map(n=>({n,width:n.style.width,height:n.style.height,minHeight:n.style.minHeight,overflow:n.style.overflow,margin:n.style.margin,padding:n.style.padding,background:n.style.background}));const fullscreen=isPlayer&&isTvFullscreen;nodes.forEach(n=>{n.style.width='100vw';n.style.height=fullscreen?'100vh':'auto';n.style.minHeight=fullscreen?'100vh':'100%';n.style.overflow=fullscreen?'hidden':(n===app?'visible':'auto');n.style.margin='0';n.style.padding=fullscreen?'0':'';n.style.background=fullscreen?'#000':'#08090c'});return()=>old.forEach(x=>{x.n.style.width=x.width;x.n.style.height=x.height;x.n.style.minHeight=x.minHeight;x.n.style.overflow=x.overflow;x.n.style.margin=x.margin;x.n.style.padding=x.padding;x.n.style.background=x.background})},[isPlayer,isTvFullscreen]);
+ useEffect(()=>{const html=document.documentElement,body=document.body,root=document.getElementById('root'),app=rootRef.current,home=tvHomeRef.current;const nodes=[html,body,root,app].filter(Boolean);const old=nodes.map(n=>({n,width:n.style.width,height:n.style.height,minHeight:n.style.minHeight,overflow:n.style.overflow,margin:n.style.margin,padding:n.style.padding,background:n.style.background}));const oldHome=home?{width:home.style.width,height:home.style.height,minHeight:home.style.minHeight,overflowY:home.style.overflowY,overflowX:home.style.overflowX}:null;const fullscreen=isPlayer&&isTvFullscreen;nodes.forEach(n=>{n.style.width='100%';n.style.height='100%';n.style.minHeight='100%';n.style.overflow='hidden';n.style.margin='0';n.style.padding='0';n.style.background=fullscreen?'#000':'#08090c'});if(home){home.style.width='100%';home.style.height='100%';home.style.minHeight='100%';home.style.overflowY=fullscreen?'hidden':'auto';home.style.overflowX='hidden'}return()=>{old.forEach(x=>{x.n.style.width=x.width;x.n.style.height=x.height;x.n.style.minHeight=x.minHeight;x.n.style.overflow=x.overflow;x.n.style.margin=x.margin;x.n.style.padding=x.padding;x.n.style.background=x.background});if(home&&oldHome){home.style.width=oldHome.width;home.style.height=oldHome.height;home.style.minHeight=oldHome.minHeight;home.style.overflowY=oldHome.overflowY;home.style.overflowX=oldHome.overflowX}}},[isPlayer,isTvFullscreen]);
  
  useEffect(()=>{const v=videoRef.current;if(!v)return;const updateRatio=()=>{if(v.videoWidth>0&&v.videoHeight>0)setVideoRatio(v.videoWidth/v.videoHeight)};v.addEventListener('loadedmetadata',updateRatio);v.addEventListener('resize',updateRatio);if(source)updateRatio();else setVideoRatio(16/9);return()=>{v.removeEventListener('loadedmetadata',updateRatio);v.removeEventListener('resize',updateRatio)}},[source,videoRef]);
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>setClock(v.currentTime||0);v.addEventListener('timeupdate',tick);v.addEventListener('loadedmetadata',tick);return()=>{v.removeEventListener('timeupdate',tick);v.removeEventListener('loadedmetadata',tick)}},[source,videoRef]);
@@ -166,7 +166,7 @@ export default function TvExperience({
   const modal=rootRef.current?.querySelector('.tvRemoteModal'),popover=rootRef.current?.querySelector('.tvVideoWrap .svPopover'),menu=rootRef.current?.querySelector('.tvMenuDrawer'),exitModal=rootRef.current?.querySelector('.tvExitModal');
   const overlay=rootRef.current?.querySelector('.svOverlay');
   const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
-  if(tracked?.closest?.('.tvPlayerStage'))overlay?.dispatchEvent(new Event('pointermove',{bubbles:true}));
+  if(!overlayHidden&&tracked?.closest?.('.tvPlayerStage'))overlay?.dispatchEvent(new Event('pointermove',{bubbles:true}));
   const inToolbar=Boolean(scopeActive?.closest?.('.svBar,.svPopover')&&!overlayHidden);
   let candidates=focusables();
   if(modal)candidates=candidates.filter(el=>modal.contains(el));
@@ -182,12 +182,14 @@ export default function TvExperience({
   const typing=isActivelyTyping;
   if(tracked?.closest?.('.tvPlayerStage')||isTvFullscreen)lastPlayerFocusRef.current=true;
   const inRestMode=isPlayer&&!drawer&&!modal&&!popover&&!menu&&!exitModal&&overlayHidden&&(isTvFullscreen||lastPlayerFocusRef.current);
+  const restRewind=code===412||key==='MediaRewind'||code===10232||key==='MediaTrackPrevious';
+  const restForward=code===417||key==='MediaFastForward'||code===10233||key==='MediaTrackNext';
   if(inRestMode){
    if(up||down){e.preventDefault();e.stopPropagation();clearTimeout(restSeekRef.current.timer);restSeekRef.current.timer=null;showControls(true);return}
    if(enter){e.preventDefault();e.stopPropagation();clearTimeout(restSeekRef.current.timer);restSeekRef.current.timer=null;togglePlayback();return}
-   if(left||right){
+   if(left||right||restRewind||restForward){
     e.preventDefault();e.stopPropagation();
-    const now=Date.now(),dir=left?-1:1,previous=restSeekRef.current,same=previous.dir===dir&&now-previous.lastAt<=650;
+    const now=Date.now(),dir=(left||restRewind)?-1:1,previous=restSeekRef.current,same=previous.dir===dir&&now-previous.lastAt<=650;
     const taps=same?previous.taps+1:1,anchor=same?previous.anchor:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);
     const mediaDuration=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);
     const target=Math.max(0,Math.min(mediaDuration||Infinity,anchor+dir*taps*10));
@@ -213,7 +215,7 @@ export default function TvExperience({
      if(pending.dir!==dir||pending.target!==target)return;
      if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;
      pending.timer=null;
-    },380);
+    },680);
     restSeekRef.current={dir,taps,anchor,target,lastAt:now,timer};
     setSeekHud({dir,seconds:taps*10,target});
     clearTimeout(restSeekHudTimerRef.current);restSeekHudTimerRef.current=setTimeout(()=>setSeekHud(''),850);
@@ -228,7 +230,7 @@ export default function TvExperience({
   const inStage=Boolean(active?.closest?.('.tvPlayerStage')),bodyFocus=active===document.body||active===document.documentElement;
   const playerContext=isTvFullscreen||inStage||bodyFocus;
   const wakeToolbar=()=>{const stageOverlay=rootRef.current?.querySelector('.tvVideoWrap .svOverlay');stageOverlay?.dispatchEvent(new Event('pointermove',{bubbles:true}))};
-  if(inStage&&(left||right||up||down||enter))wakeToolbar();
+  if(!overlayHidden&&inStage&&(left||right||up||down||enter))wakeToolbar();
   const allowSeek=()=>{const now=Date.now();if(e.repeat&&now-seekRepeatAtRef.current<190)return false;seekRepeatAtRef.current=now;return true};
   if(key===' '&&!typing&&!active?.closest?.('button,input,[role=button],.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
   if(key.toLowerCase()==='f'&&!typing){e.preventDefault();e.stopPropagation();toggleTvFullscreen();return}
