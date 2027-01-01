@@ -108,18 +108,30 @@ export default function TvExperience({
  useEffect(()=>{const keys=['MediaPlayPause','MediaPlay','MediaPause','MediaStop','MediaRewind','MediaFastForward','MediaTrackPrevious','MediaTrackNext','Info','Caption'];let registered=[];const input=window.tizen?.tvinputdevice;try{if(input?.registerKeyBatch){try{input.registerKeyBatch(keys);registered=keys.slice()}catch{for(const key of keys){try{input.registerKey?.(key);registered.push(key)}catch{}}}}else{for(const key of keys){try{input?.registerKey?.(key);if(input?.registerKey)registered.push(key)}catch{}}}}catch{}return()=>{try{if(registered.length===keys.length&&input?.unregisterKeyBatch){input.unregisterKeyBatch(keys)}else{for(const key of registered)try{input?.unregisterKey?.(key)}catch{}}}catch{for(const key of registered)try{input?.unregisterKey?.(key)}catch{}}}},[]);
  useEffect(()=>{const onKey=e=>{try{
   const code=e.keyCode||e.which,key=e.key||'';
-  const active=(focusedElRef.current&&rootRef.current?.contains(focusedElRef.current)?focusedElRef.current:document.activeElement),typing=active?.tagName==='INPUT'||active?.tagName==='TEXTAREA'||active?.isContentEditable;
+  const tracked=focusedElRef.current&&rootRef.current?.contains(focusedElRef.current)?focusedElRef.current:null;
+  const scopeActive=tracked||document.activeElement;
+  const left=code===37||key==='ArrowLeft'||key==='Left',up=code===38||key==='ArrowUp'||key==='Up',right=code===39||key==='ArrowRight'||key==='Right',down=code===40||key==='ArrowDown'||key==='Down',enter=code===13||key==='Enter'||key==='Return';
+  const modal=rootRef.current?.querySelector('.tvRemoteModal'),popover=rootRef.current?.querySelector('.tvVideoWrap .svPopover'),menu=rootRef.current?.querySelector('.tvMenuDrawer'),exitModal=rootRef.current?.querySelector('.tvExitModal');
+  const overlay=rootRef.current?.querySelector('.svOverlay');
+  const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
+  const inToolbar=Boolean(scopeActive?.closest?.('.svBar,.svPopover')&&!overlayHidden);
+  let candidates=focusables();
+  if(modal)candidates=candidates.filter(el=>modal.contains(el));
+  else if(popover)candidates=candidates.filter(el=>popover.contains(el));
+  else if(inToolbar&&scopeActive?.closest?.('.svBar'))candidates=candidates.filter(el=>el.closest('.svBar'));
+  else if(menu)candidates=candidates.filter(el=>menu.contains(el));
+  else if(exitModal)candidates=candidates.filter(el=>exitModal.contains(el));
+  else if(isPlayer&&isTvFullscreen)candidates=candidates.filter(el=>el.closest('.svOverlay')||el.classList.contains('tvBackHomeBtn'));
+  const current=(focusedElRef.current&&candidates.includes(focusedElRef.current))?focusedElRef.current:(candidates.includes(document.activeElement)?document.activeElement:null);
+  const active=current||document.activeElement,typing=active?.tagName==='INPUT'||active?.tagName==='TEXTAREA'||active?.isContentEditable;
+  if((left||right||up||down)&&!current){setTvFocus(candidates[0]);return}
   const exit=code===10182||key==='Exit';
   if(exit){try{const app=window.tizen?.application?.getCurrentApplication?.();if(typeof app?.exit==='function'){e.preventDefault();e.stopPropagation();app.exit()}}catch{}return}
   const back=code===10009||code===461||code===27||key==='Escape'||key==='XF86Back'||key==='Backspace'||key==='Back'||key==='BrowserBack';
-  const left=code===37||key==='ArrowLeft'||key==='Left',up=code===38||key==='ArrowUp'||key==='Up',right=code===39||key==='ArrowRight'||key==='Right',down=code===40||key==='ArrowDown'||key==='Down',enter=code===13||key==='Enter'||key==='Return';
   const mediaPlayPause=code===10252||key==='MediaPlayPause',mediaPlay=code===415||key==='MediaPlay',mediaPause=code===19||key==='MediaPause',mediaStop=code===413||key==='MediaStop',rewind=code===412||key==='MediaRewind'||code===10232||key==='MediaTrackPrevious',forward=code===417||key==='MediaFastForward'||code===10233||key==='MediaTrackNext',caption=code===10221||key==='Caption',info=code===457||key==='Info';
   const inRange=active?.tagName==='INPUT'&&active.type==='range';
   const inStage=Boolean(active?.closest?.('.tvPlayerStage')),bodyFocus=active===document.body||active===document.documentElement;
   const playerContext=isTvFullscreen||inStage||bodyFocus;
-  const overlay=rootRef.current?.querySelector('.svOverlay');
-  const overlayHidden=!controls||!overlay||overlay.classList.contains('svHidden')||overlay.style.opacity==='0';
-  const inToolbar=Boolean(active?.closest?.('.svBar,.svPopover')&&!overlayHidden);
   const allowSeek=()=>{const now=Date.now();if(e.repeat&&now-seekRepeatAtRef.current<190)return false;seekRepeatAtRef.current=now;return true};
   if(key===' '&&!typing&&!active?.closest?.('button,input,[role=button],.svBar,.svPopover')){e.preventDefault();e.stopPropagation();togglePlayback();return}
   if(key.toLowerCase()==='f'&&!typing){e.preventDefault();e.stopPropagation();toggleTvFullscreen();return}
@@ -162,17 +174,6 @@ export default function TvExperience({
   }
   if(left||right||up||down){
    e.preventDefault();e.stopPropagation();
-   const modal=rootRef.current?.querySelector('.tvRemoteModal'),popover=rootRef.current?.querySelector('.tvVideoWrap .svPopover'),menu=rootRef.current?.querySelector('.tvMenuDrawer'),exitModal=rootRef.current?.querySelector('.tvExitModal');
-   let candidates=focusables();
-   if(modal)candidates=candidates.filter(el=>modal.contains(el));
-   else if(popover)candidates=candidates.filter(el=>popover.contains(el));
-   else if(inToolbar&&active?.closest?.('.svBar'))candidates=candidates.filter(el=>el.closest('.svBar'));
-   else if(menu)candidates=candidates.filter(el=>menu.contains(el));
-   else if(exitModal)candidates=candidates.filter(el=>exitModal.contains(el));
-   else if(isPlayer&&isTvFullscreen)candidates=candidates.filter(el=>el.closest('.svOverlay')||el.classList.contains('tvBackHomeBtn'));
-   if(!candidates.length){if(!isPlayer){const homeStart=rootRef.current?.querySelector('[data-tv-start]');if(homeStart&&!homeStart.disabled)setTvFocus(homeStart)}return}
-   const current=(focusedElRef.current&&candidates.includes(focusedElRef.current))?focusedElRef.current:(candidates.includes(document.activeElement)?document.activeElement:null);
-   if(!current){setTvFocus(candidates[0]);return}
    const a=current.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bestScore=Infinity,fallback=null,fallbackScore=Infinity;
    for(const el of candidates){if(el===current)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,dx=x-cx,dy=y-cy,half=left?dx < -2:right?dx > 2:up?dy < -2:dy > 2;if(!half)continue;const primary=left||right?Math.abs(dx):Math.abs(dy),secondary=left||right?Math.abs(dy):Math.abs(dx),score=primary+secondary*1.8+(secondary>primary?secondary*1.5:0),distance=Math.hypot(dx,dy);if(score<bestScore){bestScore=score;best=el}if(distance<fallbackScore){fallbackScore=distance;fallback=el}}
    best=best||fallback;if(best){setTvFocus(best);if(best.closest?.('.tvRecent'))best.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}return;
