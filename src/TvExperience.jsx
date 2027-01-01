@@ -202,6 +202,13 @@ export default function TvExperience({
   if(isPlayer&&!drawer&&playerContext&&!inToolbar&&!active?.closest?.('button,[role=button],input')&&enter&&(overlayHidden||videoRef.current?.paused)){
    e.preventDefault();e.stopPropagation();togglePlayback();return;
   }
+  if((modal||popover||menu||exitModal)&&(left||right||up||down)){
+   e.preventDefault();e.stopPropagation();
+   const box=current.getBoundingClientRect(),cx=box.left+box.width/2,cy=box.top+box.height/2;
+   let best=null,scoreBest=Infinity;
+   for(const el of candidates){if(el===current)continue;const r=el.getBoundingClientRect(),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy;if(left&&dx>=-2||right&&dx<=2||up&&dy>=-2||down&&dy<=2)continue;const primary=left||right?Math.abs(dx):Math.abs(dy),secondary=left||right?Math.abs(dy):Math.abs(dx),score=primary+secondary*1.8;if(score<scoreBest){scoreBest=score;best=el}}
+   if(best)setTvFocus(best);return;
+  }
   if(left||right||up||down){
    e.preventDefault();e.stopPropagation();
    const compactRows=['.tvHeader [data-tv-focus]','.tvOpenStream [data-tv-focus]','.tvShelf .tvRecent, .tvShelf .tvClearHistory','.tvPlayerStageHeader [data-tv-focus], .tvPlayerStageHeader button','.tvPlayerStage .svCenterPlay','.tvPlayerStage [data-tv-timeline]','.tvPlayerStage .svBar button'];
