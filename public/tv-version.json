@@ -1,4 +1,4 @@
 {
-  "version": "1.0.6",
-  "notes": "Compact player remote navigation, one-tap fullscreen, and TV toolbar wake fixes"
+  "version": "1.0.7",
+  "notes": "Samsung Tizen native AVPlay bridge with direct hardware playback"
 }
