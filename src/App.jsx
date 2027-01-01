@@ -350,7 +350,12 @@ export default function App(){
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
   if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', tvMode?(tizenBridge?'/tv?tizenBridge=1&url='+encodeURIComponent(original):'/tv?url='+encodeURIComponent(original)):'?url='+encodeURIComponent(original));return}}
   if(isTeraBox(input)){try{playable=await resolveUrl(input)}catch{setEngine('TeraBox • No playable media found');alert('StreamVG could not resolve this TeraBox video.');return}}else{try{playable=await resolveUrl(input)}catch{setEngine('Resolver • No playable media found');alert('StreamVG could not find a playable video from this URL.');return}}
-  if (isSpecialDirectHost(playable)) { playable = API_BASE + '/api/remote-host-stream?url=' + encodeURIComponent(playable); }
+  if (isSpecialDirectHost(playable)) {
+    const hostProxyBase = typeof window !== 'undefined' && /^https?:\/\/([a-z0-9-]+\.)?streamvg\.pages\.dev$/i.test(window.location.origin)
+      ? window.location.origin
+      : API_BASE;
+    playable = hostProxyBase + '/api/remote-host-stream?url=' + encodeURIComponent(playable);
+  }
   tvFallbackRef.current.url=playable;
   if(tvMode&&tizenBridge&&tizenAvplayReady&&!opts.skipAvplay&&!String(original).startsWith('blob:')&&!isYouTube(original)){
    destroy();try{if(video.current){video.current.pause();video.current.removeAttribute('src');video.current.load()}}catch{}
