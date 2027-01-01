@@ -454,3 +454,32 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
  .tvApp .tvIdlePlayer{transition:none!important}
  .tvApp .tvIdlePlayer.tvIdlePlayerOut{opacity:0;transform:none}
 }
+
+/* Refined TV-only 3D scanner and player launch transitions. */
+.tvApp .tvRemoteOverlay{z-index:100050;perspective:1200px;opacity:1;visibility:visible;pointer-events:auto;transition:opacity 220ms ease-out}
+.tvApp .tvRemoteOverlay.tvRemotePhase-opening{opacity:1;visibility:visible;pointer-events:auto;animation:tvRemoteBackdropIn 220ms ease-out both}
+.tvApp .tvRemoteOverlay.tvRemotePhase-open,.tvApp .tvRemoteOverlay.tvRemotePhase-received{opacity:1;visibility:visible;pointer-events:auto;animation:none}
+.tvApp .tvRemoteOverlay.tvRemotePhase-closing{opacity:1;visibility:visible;pointer-events:none;animation:tvRemoteBackdropOut 280ms cubic-bezier(.4,0,.2,1) both}
+.tvApp .tvRemoteModal{transform-style:preserve-3d;backface-visibility:hidden}
+.tvApp .tvRemotePhase-opening .tvRemoteModal{animation:tvRemoteModal3DIn 340ms cubic-bezier(.22,1,.36,1) both}
+.tvApp .tvRemotePhase-open .tvRemoteModal,.tvApp .tvRemotePhase-received .tvRemoteModal{opacity:1;visibility:visible;transform:translate3d(0,0,0) rotateX(0deg) scale(1);animation:none}
+.tvApp .tvRemotePhase-closing .tvRemoteModal{animation:tvRemoteModal3DOut 280ms cubic-bezier(.4,0,.2,1) both}
+@keyframes tvRemoteModal3DIn{from{opacity:0;transform:translate3d(0,34px,-90px) rotateX(15deg) scale(.92)}to{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) scale(1)}}
+@keyframes tvRemoteModal3DOut{from{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) scale(1)}to{opacity:0;transform:translate3d(0,44px,-110px) rotateX(-14deg) scale(.88)}}
+.tvApp .tvQrScannerFrame{transform:translate3d(0,0,0);box-shadow:0 0 0 1px rgba(141,138,255,.25),0 0 30px rgba(34,211,238,.09)}
+.tvApp .tvQrSkeleton{height:276px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#101522,#17172b 55%,#101522);border:1px solid rgba(141,138,255,.45);border-radius:8px}
+.tvApp .tvQrSkeleton b{color:#a9a7ff;font-size:28px;letter-spacing:.16em;text-shadow:0 0 22px rgba(109,106,248,.8);animation:tvQrPulse 1.2s ease-in-out infinite}
+.tvApp .tvQrSkeleton span{position:absolute;width:210px;height:210px;border:1px solid rgba(141,138,255,.18);border-radius:12px;animation:tvQrPulse 1.5s ease-in-out infinite}
+.tvApp .tvQrSkeleton span:nth-child(2){width:170px;height:170px;animation-delay:.18s}
+.tvApp .tvQrSkeleton span:nth-child(3){width:130px;height:130px;animation-delay:.36s}
+@keyframes tvQrPulse{50%{opacity:.35;transform:scale(.96)}}
+.tvApp .tvRemoteFlip{perspective:1000px;min-height:310px;display:grid;place-items:center}
+.tvApp .tvRemoteFlipInner{position:relative;width:100%;min-height:310px;transform-style:preserve-3d;animation:tvRemoteCardFlip 520ms cubic-bezier(.22,1,.36,1) both}
+.tvApp .tvRemoteFlipFace{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden}
+.tvApp .tvRemoteFlipBack{transform:rotateY(180deg);background:radial-gradient(circle at 50% 48%,rgba(16,185,129,.14),transparent 62%)}
+@keyframes tvRemoteCardFlip{0%{transform:rotateY(0) scale(.96)}70%{transform:rotateY(188deg) scale(1.025)}100%{transform:rotateY(180deg) scale(1)}}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen){animation:tvPlayerStageAwaken 480ms cubic-bezier(.22,1,.36,1) both}
+@keyframes tvPlayerStageAwaken{from{opacity:.25;transform:perspective(1400px) translate3d(0,28px,-60px) rotateX(9deg) scale(.95)}to{opacity:1;transform:perspective(1400px) translate3d(0,0,0) rotateX(0deg) scale(1)}}
+.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen)::after{animation:tvPlayerEdgeGlow .65s ease-out both}
+.tvApp .tvOpenStream.tvStreamAccepted{animation:tvStreamAccepted .45s ease-out both}
+@media(prefers-reduced-motion:reduce){.tvApp .tvRemotePhase-opening .tvRemoteModal,.tvApp .tvRemotePhase-closing .tvRemoteModal,.tvApp .tvRemoteFlipInner,.tvApp .tvQrSkeleton b,.tvApp .tvQrSkeleton span,.tvApp .tvPlayerStage.tvPlayerLaunching:not(.tvPlayerFullscreen){animation:none!important;transform:none!important;opacity:1!important}}
