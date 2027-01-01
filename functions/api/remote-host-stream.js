@@ -27,9 +27,9 @@ async function getGofileGuestToken(forceRefresh = false) {
     throw new Error(`Gofile guest token request failed (${tokenResponse.status})`);
   }
 
-  const payload = await tokenResponse.json();
-  const token = payload?.data?.token || payload?.token;
-  if (typeof token !== "string" || !token) {
+  const json = await tokenResponse.json();
+  const token = json?.data?.token;
+  if (typeof token !== "string" || token.trim().length === 0) {
     throw new Error("Gofile did not return a guest account token");
   }
 
@@ -113,14 +113,22 @@ export async function onRequest({ request }) {
   const range = request.headers.get("Range");
   if (range) upstreamHeaders.set("Range", range);
 
-  if (isGofile) {
-    upstreamHeaders.set("Referer", "https://gofile.io/");
-    upstreamHeaders.set("Origin", "https://gofile.io");
-  }
-
-  const fetchUpstream = async (token) => {
-    const headers = new Headers(upstreamHeaders);
-    if (isGofile && token) headers.set("Cookie", `accountToken=${token}`);
+  const fetchUpstream = async (token, retryAuthorization = false) => {
+    let headers;
+    if (isGofile) {
+      headers = new Headers({
+        Cookie: `accountToken=${token}`,
+        Referer: "https://gofile.io/",
+        "User-Agent": USER_AGENT,
+        Accept: "*/*",
+      });
+      if (range) headers.set("Range", range);
+      if (retryAuthorization) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+    } else {
+      headers = new Headers(upstreamHeaders);
+    }
 
     return fetch(targetUrl, {
       method,
@@ -136,11 +144,41 @@ export async function onRequest({ request }) {
       const token = await getGofileGuestToken();
       upstream = await fetchUpstream(token);
 
-      if (upstream.status === 401 || upstream.status === 403) {
+      const isRejectedGofileResponse = (response) => {
+        const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+        return (
+          response.status === 401 ||
+          response.status === 403 ||
+          contentType.startsWith("text/html") ||
+          contentType.startsWith("application/json")
+        );
+      };
+
+      if (isRejectedGofileResponse(upstream)) {
         cachedGuestToken = null;
         guestTokenExpiresAt = 0;
         const refreshedToken = await getGofileGuestToken(true);
-        upstream = await fetchUpstream(refreshedToken);
+        upstream = await fetchUpstream(refreshedToken, true);
+      }
+
+      const upstreamContentType = upstream.headers.get("Content-Type") || "";
+      const normalizedContentType = upstreamContentType.toLowerCase();
+      if (
+        !upstream.ok ||
+        normalizedContentType.startsWith("text/html") ||
+        normalizedContentType.startsWith("application/json")
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: "Gofile upstream rejected request",
+            status: upstream.status,
+            contentType: upstreamContentType,
+          }),
+          {
+            status: 502,
+            headers: responseHeaders({ "Content-Type": "application/json" }),
+          },
+        );
       }
     } else {
       upstream = await fetchUpstream(null);
