@@ -582,3 +582,16 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 .tvApp .tvRemotePhase-open .tvRemoteModal,.tvApp .tvRemotePhase-received .tvRemoteModal{
  transform:none;perspective:none;transform-style:flat;will-change:auto;
 }
+
+
+/* Samsung Tizen AVPlay hardware-plane transparent cutout (TV bridge only). */
+html.tvAvplayActive,body.tvAvplayActive,#root.tvAvplayActive,.tvApp.tvAvplayActive,.tvApp.tvAvplayActive .tvHome,.tvApp.tvAvplayActive .tvPlayerStage,.tvApp.tvAvplayActive .tvPlayerStage .tvVideoWrap{background:transparent!important}
+.tvApp.tvAvplayActive .tvPlayerStage{isolation:auto!important}
+.tvApp.tvAvplayActive .tvPlayerStage video{opacity:0!important;pointer-events:none!important}
+.tvApp.tvAvplayActive .tvPlayerStage.tvPlayerBox{box-shadow:0 0 0 3000px #08090c!important;position:relative;z-index:2}
+.tvApp.tvAvplayActive .tvHeader,.tvApp.tvAvplayActive .tvOpenStream,.tvApp.tvAvplayActive .tvShelf,.tvApp.tvAvplayActive .tvPlayerStageHeader{position:relative;z-index:2}
+.tvApp.tvAvplayActive .tvPlayerSection,.tvApp.tvAvplayActive .tvPlayerAuraWrap{position:relative;z-index:1;isolation:auto!important}
+.tvApp.tvAvplayActive .tvPlayerStage.tvPlayerFullscreen{box-shadow:none!important;background:transparent!important;isolation:auto!important}
+
+/* Fullscreen AVPlay must not inherit page isolation layers. */
+html.tvAvplayFullscreen,body.tvAvplayFullscreen,#root.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen .tvHome.tvHomeFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap{background:transparent!important;isolation:auto!important}
