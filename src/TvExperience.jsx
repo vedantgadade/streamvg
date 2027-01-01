@@ -90,7 +90,7 @@ export default function TvExperience({
   const target=Math.max(0,Math.min(durationValue||Infinity,raw)),seconds=Math.max(0,Math.min(durationValue||Infinity,Math.round(target/bucketSize)*bucketSize));
   latestScrubTargetRef.current=target;thumbPrefetchRef.current={dir:stepInfo.dir||1,step:Math.max(1,Number(stepInfo.step)||5),fast};
   const key=String(seconds),cache=thumbCacheRef.current;
-  if(cache.has(key)){const cached=cache.get(key);cache.delete(key);cache.set(key,cached);displayedThumbSeqRef.current=++thumbRequestSeqRef.current;setScrubThumbUrl(cached);setScrubThumbLoading(false)}
+  if(cache.has(key)){const cached=cache.get(key);cache.delete(key);cache.set(key,cached);displayedThumbSeqRef.current=++thumbRequestSeqRef.current;setScrubThumbUrl(cached);setScrubThumbLoading(false);pumpThumbFetches()}
   else{
    let nearest=null,nearestDistance=Infinity;
    for(const [cachedKey,url] of cache){const distance=Math.abs(Number(cachedKey)-target);if(distance<=20&&distance<nearestDistance){nearest={url,key:cachedKey};nearestDistance=distance}}
@@ -302,7 +302,7 @@ export default function TvExperience({
   const commitTimeline=(keepVisible=true)=>{const pending=timelineScrubRef.current;if(!pending.active)return;clearTimeout(timelineCommitTimerRef.current);clearTimeout(timelineLiveTimerRef.current);const target=pending.time;if(Math.abs(target-lastMainSeekRef.current.time)>=1){if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:Math.floor(target*1000)});else if(videoRef.current)videoRef.current.currentTime=target;lastMainSeekRef.current={at:Date.now(),time:target}}if(wasPlayingBeforeScrubRef.current){wasPlayingBeforeScrubRef.current=false;setTimeout(()=>postAvplay({type:'avplay:play'}),120)}timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);timelineClearTimerRef.current=setTimeout(()=>{timelineScrubRef.current={active:false,time:target};setTimelineScrub(timelineScrubRef.current)},keepVisible?300:0)};
   if(current?.matches?.('[data-tv-timeline]')){
    if(left||right){e.preventDefault();e.stopPropagation();wakeToolbar();const now=Date.now(),dir=left?-1:1,prev=timelineStepRef.current,count=prev.dir===dir&&now-prev.at<=450?prev.count+1:1;const step=count<=3?5:count<=8?10:count<=15?20:count<=24?30:60;timelineStepRef.current={dir,count,at:now,step,fast:Boolean(e.repeat||step>=20)};if(avplayActiveRef.current&&avplayPlaying&&(count>=2||e.repeat)&&!wasPlayingBeforeScrubRef.current){wasPlayingBeforeScrubRef.current=true;postAvplay({type:'avplay:pause'})}const d=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);const t=timelineScrubRef.current.active?timelineScrubRef.current.time:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);const target=Math.max(0,Math.min(d||Infinity,t+dir*step));timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);clearTimeout(timelineCommitTimerRef.current);timelineCommitTimerRef.current=setTimeout(()=>commitTimeline(true),300);return}
-   if(up||down){timelineStepRef.current={dir:0,count:0,at:0}}
+   if(up||down){commitTimeline(false);timelineStepRef.current={dir:0,count:0,at:0}}
    if(enter){e.preventDefault();e.stopPropagation();commitTimeline(true);return}
   }
   if(inRange&&(left||right))return;
