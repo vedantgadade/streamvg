@@ -46,7 +46,7 @@ export default function TvExperience({
  useEffect(()=>{
   setScrubThumbUrl('');setScrubThumbLoading(false);
   return()=>{
-   clearTimeout(thumbDebounceRef.current);thumbAbortRef.current?.abort();
+   clearTimeout(thumbDebounceRef.current);thumbAbortRef.current?.abort();clearTimeout(restSeekRef.current.timer);clearTimeout(restSeekHudTimerRef.current);
    for(const url of thumbCacheRef.current.values())URL.revokeObjectURL(url);
    thumbCacheRef.current.clear();
   };
@@ -263,7 +263,7 @@ export default function TvExperience({
   const commitTimeline=(keepVisible=true)=>{const pending=timelineScrubRef.current;if(!pending.active)return;clearTimeout(timelineCommitTimerRef.current);clearTimeout(timelineLiveTimerRef.current);const target=pending.time;if(avplayActiveRef.current)postAvplay({type:'avplay:seek',ms:target*1000});else if(videoRef.current)videoRef.current.currentTime=target;timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);timelineClearTimerRef.current=setTimeout(()=>{timelineScrubRef.current={active:false,time:target};setTimelineScrub(timelineScrubRef.current)},keepVisible?450:0)};
   if(current?.matches?.('[data-tv-timeline]')){
    if(left||right){e.preventDefault();e.stopPropagation();wakeToolbar();const now=Date.now(),dir=left?-1:1,prev=timelineStepRef.current,count=prev.dir===dir&&now-prev.at<=450?prev.count+1:1;timelineStepRef.current={dir,count,at:now};const step=count<=3?5:count<=8?10:count<=15?20:count<=24?30:60;const d=avplayActiveRef.current?Number(avplayDurationRef.current)||0:(Number.isFinite(videoRef.current?.duration)?videoRef.current.duration:0);const t=timelineScrubRef.current.active?timelineScrubRef.current.time:(avplayActiveRef.current?Number(avplayTimeRef.current)||0:Number(videoRef.current?.currentTime)||0);const target=Math.max(0,Math.min(d||Infinity,t+dir*step));timelineScrubRef.current={active:true,time:target};setTimelineScrub(timelineScrubRef.current);clearTimeout(timelineClearTimerRef.current);clearTimeout(timelineCommitTimerRef.current);timelineCommitTimerRef.current=setTimeout(()=>commitTimeline(true),450);return}
-   if(up||down){commitTimeline(true);timelineStepRef.current={dir:0,count:0,at:0}}
+   if(up||down){timelineStepRef.current={dir:0,count:0,at:0}}
    if(enter){e.preventDefault();e.stopPropagation();commitTimeline(true);return}
   }
   if(inRange&&(left||right))return;
