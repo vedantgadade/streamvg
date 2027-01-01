@@ -341,7 +341,7 @@ export default function App(){
   userSeekedBeforeScanRef.current=false;
   proxyRetryRef.current=false;
   tvFallbackRef.current={proxyTried:false,remuxTried:false,url:input||''};
-  if(!input)return;setPreviewSource('');try{new URL(input)}catch{alert('Please enter a valid video URL.');return}
+  if(!input)return;if(avplayActiveRef.current)stopAvplay();setPreviewSource('');try{new URL(input)}catch{alert('Please enter a valid video URL.');return}
   quickBootCleanupRef.current?.();quickBootCleanupRef.current=null;
   primeAudioElements();
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
