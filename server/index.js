@@ -47,6 +47,8 @@ app.get('/api/remote/:code/status',(req,res)=>{remoteCors(req,res);const item=re
 
 const remoteMediaStore=new Map();
 const audioMuxGroups=new Map();
+const remoteThumbCache=new Map();
+const REMOTE_THUMB_CACHE_MAX=60;
 const REMOTE_MEDIA_TTL=30*60*1000;
 const isIndexedContainer=name=>/matroska|webm|mp4|mov|m4a|3gp/.test(String(name||''));
 const remoteMediaGet=token=>{const item=remoteMediaStore.get(token);if(!item||item.expires<Date.now()){remoteMediaStore.delete(token);return null}item.expires=Date.now()+REMOTE_MEDIA_TTL;return item};
@@ -90,6 +92,37 @@ app.post('/api/remote-media-session',async(req,res)=>{
   console.error('[REMOTE MEDIA SESSION ERROR]',err?.stack||String(err));
   res.status(422).json({error:message.includes('not allowed')?message:'Could not read tracks from this URL. The link may have expired or the server may not support this source.'});
  }
+});
+app.get('/api/remote-thumb',async(req,res)=>{
+ remoteCors(req,res);
+ const target=String(req.query.url||'').trim();
+ if(!target||target.length>8192)return res.status(400).json({error:'A valid media URL is required.'});
+ let parsed;try{parsed=new URL(target)}catch{return res.status(400).json({error:'Invalid media URL.'})}
+ if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||await blockedHost(parsed.hostname))return res.status(400).json({error:'This media URL is not allowed.'});
+ const rawTime=Number(req.query.t??0);
+ if(!Number.isFinite(rawTime)||rawTime<0||rawTime>86400)return res.status(400).json({error:'Invalid thumbnail time.'});
+ const seconds=Math.max(0,Math.min(rawTime,86400)),key=target+'|'+Math.round(seconds);
+ const cached=remoteThumbCache.get(key);
+ if(cached){remoteThumbCache.delete(key);remoteThumbCache.set(key,cached);res.setHeader('Content-Type','image/jpeg');res.setHeader('Cache-Control','public, max-age=3600');return res.end(cached)}
+ const args=['-hide_banner','-loglevel','error','-ss',String(seconds),'-i',target,'-frames:v','1','-vf','scale=320:-2','-q:v','6','-f','image2pipe','-vcodec','mjpeg','pipe:1'];
+ const ff=spawn('ffmpeg',args,{stdio:['ignore','pipe','ignore']});
+ const chunks=[];let total=0,settled=false;
+ const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};
+ const finishError=(status,message)=>{if(settled)return;settled=true;clearTimeout(timeout);stop();if(!res.headersSent)res.status(status).json({error:message});else if(!res.writableEnded)res.end()};
+ const timeout=setTimeout(()=>finishError(504,'Thumbnail extraction timed out.'),5000);
+ req.once('close',()=>{if(!res.writableEnded)finishError(499,'Thumbnail request was cancelled.')});
+ res.once('close',()=>{if(!res.writableEnded)finishError(499,'Thumbnail request was cancelled.')});
+ ff.stdout.on('data',chunk=>{if(settled)return;total+=chunk.length;if(total>2*1024*1024){finishError(502,'Thumbnail is too large.');return}chunks.push(chunk)});
+ ff.on('error',()=>finishError(502,'Thumbnail extraction failed.'));
+ ff.on('close',code=>{
+  if(settled)return;
+  clearTimeout(timeout);
+  if(code!==0||!chunks.length){finishError(502,'Could not extract a scene thumbnail.');return}
+  settled=true;const image=Buffer.concat(chunks);
+  remoteThumbCache.set(key,image);
+  while(remoteThumbCache.size>REMOTE_THUMB_CACHE_MAX)remoteThumbCache.delete(remoteThumbCache.keys().next().value);
+  res.status(200);res.setHeader('Content-Type','image/jpeg');res.setHeader('Cache-Control','public, max-age=3600');res.end(image);
+ });
 });
 app.get('/api/remote-audio-quick',async(req,res)=>{
  remoteCors(req,res);
