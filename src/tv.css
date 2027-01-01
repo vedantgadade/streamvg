@@ -595,3 +595,8 @@ html.tvAvplayActive,body.tvAvplayActive,#root.tvAvplayActive,.tvApp.tvAvplayActi
 
 /* Fullscreen AVPlay must not inherit page isolation layers. */
 html.tvAvplayFullscreen,body.tvAvplayFullscreen,#root.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen,.tvApp.tvAvplayFullscreen .tvHome.tvHomeFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen,.tvApp.tvAvplayFullscreen .tvPlayerStage.tvPlayerFullscreen .tvVideoWrap{background:transparent!important;isolation:auto!important}
+
+
+/* TV remote timeline focus: clear track outline and larger thumb. */
+.tvApp [data-tv-timeline]:focus,.tvApp [data-tv-timeline].tvFocused{outline:3px solid #a8a5ff!important;outline-offset:8px!important;box-shadow:0 0 0 6px rgba(109,106,248,.42),0 0 22px rgba(141,138,255,.72)!important;border-radius:8px}
+.tvApp [data-tv-timeline]:focus .svScrubThumb,.tvApp [data-tv-timeline].tvFocused .svScrubThumb{width:18px!important;height:18px!important;opacity:1!important;transform:translate(-50%,-50%) scale(1.15)!important;box-shadow:0 0 0 5px rgba(141,138,255,.3),0 0 18px rgba(255,255,255,.9)!important}
