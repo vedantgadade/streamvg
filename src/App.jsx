@@ -9,6 +9,8 @@ import PlayerControlsOverlay from './PlayerControlsOverlay.jsx';
 import TvExperience from './TvExperience.jsx';
 import {isTizenBridge,postAvplay,mapAvplayTracks} from './tizenAvplay.js';
 
+const normalizeUrlScheme=raw=>String(raw??'').replace(/^(https?):\/\//i,scheme=>scheme.toLowerCase());
+const isSpecialDirectHost=raw=>{try{const hostname=new URL(raw).hostname.toLowerCase();return hostname==='gofile.io'||hostname.endsWith('.gofile.io')||hostname==='userstorage.mega.co.nz'||hostname.endsWith('.userstorage.mega.co.nz')}catch{return false}};
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const HIST='streamvg-history';
 const clock=s=>{if(!Number.isFinite(s))return'0:00';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
@@ -337,6 +339,7 @@ export default function App(){
  const isDirectMedia=u=>{if(/^(blob:|data:)/i.test(u))return true;if(/\.(m3u8|mpd|mp4|webm|m4v|mov|ogv|ogg|mkv|ts|m2ts|avi|flv|wmv)(?:[?#]|$)/i.test(u))return true;try{const parsed=new URL(u),h=parsed.hostname.toLowerCase();if(isYouTube(u)||isTeraBox(u))return false;const decoded=decodeURIComponent(u);if(/[?&](?:x-amz-signature|x-amz-credential|googleaccessid|response-content-disposition)=/i.test(decoded))return true;if(/(?:filename\*?=|file=|name=)[^&;]*\.(?:mkv|mp4|m4v|mov|webm|m3u8|mpd|ts|avi|flv)/i.test(decoded))return true;if(/\.(r2\.cloudflarestorage\.com|amazonaws\.com|backblazeb2\.com|storage\.googleapis\.com)$/i.test(h))return true}catch{}return false};
  const resolveUrl=async input=>{if(isDirectMedia(input))return input;setResolving(true);try{let current=input;const seen=new Set();for(let depth=0;depth<6;depth++){if(seen.has(current))break;seen.add(current);const r=await fetch(API_BASE+'/api/resolve?url='+encodeURIComponent(current),{signal:AbortSignal.timeout(12000)});const d=await r.json();if(d.kind==='media'&&d.url)return d.url;const next=[...(d.links||[]),...(d.iframes||[])].find(x=>x&&!seen.has(x));if(!next)break;current=next}throw new Error('No playable media found')}catch(e){if(!isYouTube(input)&&!isTeraBox(input)&&/^https?:\/\//i.test(input))return input;throw e}finally{setResolving(false)}};
  const load=async(input=url,fromHistory=false,opts={})=>{
+  input=normalizeUrlScheme(String(input||'').trim());
   setRemoteCinema(false);setTheater(false);setCinema(false);if(!tvMode)document.body.style.overflow='';
   userSeekedBeforeScanRef.current=false;
   proxyRetryRef.current=false;
@@ -347,6 +350,7 @@ export default function App(){
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
   if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', tvMode?(tizenBridge?'/tv?tizenBridge=1&url='+encodeURIComponent(original):'/tv?url='+encodeURIComponent(original)):'?url='+encodeURIComponent(original));return}}
   if(isTeraBox(input)){try{playable=await resolveUrl(input)}catch{setEngine('TeraBox • No playable media found');alert('StreamVG could not resolve this TeraBox video.');return}}else{try{playable=await resolveUrl(input)}catch{setEngine('Resolver • No playable media found');alert('StreamVG could not find a playable video from this URL.');return}}
+  if (isSpecialDirectHost(playable)) { playable = API_BASE + '/api/remote-host-stream?url=' + encodeURIComponent(playable); }
   tvFallbackRef.current.url=playable;
   if(tvMode&&tizenBridge&&tizenAvplayReady&&!opts.skipAvplay&&!String(original).startsWith('blob:')&&!isYouTube(original)){
    destroy();try{if(video.current){video.current.pause();video.current.removeAttribute('src');video.current.load()}}catch{}
