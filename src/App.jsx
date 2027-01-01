@@ -112,7 +112,7 @@ export default function App(){
  const stopPhoneReceiptWatch=()=>{phoneStatusActiveRef.current=false;clearInterval(phoneStatusPollRef.current);clearTimeout(phoneStatusTimeoutRef.current);phoneStatusPollRef.current=null;phoneStatusTimeoutRef.current=null};
  const sourceRef=useRef(''),loadRef=useRef(null),avplayPositionKeyRef=useRef(''),lastUiTimeRef=useRef(0),lastPositionSaveAtRef=useRef(0);
  const remoteCode=new URLSearchParams(location.search).get('remote')||'';
- const stopAvplay=()=>{if(!tizenBridge)return;postAvplay({type:'avplay:stop'});avplayActiveRef.current=false;setAvplayActive(false);setAvplayPlaying(false);setAvplaySubtitle('');setCaptionTrack(-1)};
+ const stopAvplay=()=>{if(!tizenBridge)return;postAvplay({type:'avplay:stop'});avplayActiveRef.current=false;avplayPositionKeyRef.current='';sourceRef.current='';setAvplayActive(false);setAvplayPlaying(false);setAvplaySubtitle('');setCaptionTrack(-1);setCaptionTracks([])};
  useEffect(()=>{avplayActiveRef.current=avplayActive},[avplayActive]);
  useEffect(()=>{avplayReadyRef.current=tizenAvplayReady},[tizenAvplayReady]);
  useEffect(()=>{if(!avplayActive)return;postAvplay({type:'avplay:setSpeed',rate:speed});postAvplay({type:'avplay:setDisplayMode',mode:videoFit})},[avplayActive,speed,videoFit]);
