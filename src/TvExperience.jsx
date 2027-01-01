@@ -32,28 +32,55 @@ export default function TvExperience({
  localPlay,localFileRef,localInputRef,localFileName,unlockAudio,soundSupported,volume,muted,setPlayerVolume,bassLevel,setBassLevel,vocalLevel,setVocalLevel,trebleLevel,setTrebleLevel,soundExtreme,setSoundExtreme,resetSound,theater,setTheater,fullscreenTheatre,cycleVideoFit,levels,level,setLevel,canChangeQuality,qualityOptions,hlsRef,dashRef,chapters,fitHud,pendingAudioTrack,pendingCaptionTrack,statusToast,subFileRef,addSubtitle,onAudioTrackHover,onAudioMenuOpen,onSubtitleMenuOpen,
  sourceQuality,engine,remoteSubTrackRef,VlcSubtitleOverlay,subtitle,embedSrc,setEmbedSrc,AmbientHalo,PlayerControlsOverlay,playerControlsProps
 }){
- const rootRef=useRef(null),tvHomeRef=useRef(null),urlRef=useRef(null),tvShellRef=useRef(null),playerSectionRef=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null);
+ const rootRef=useRef(null),tvHomeRef=useRef(null),urlRef=useRef(null),tvShellRef=useRef(null),playerSectionRef=useRef(null),seekTimer=useRef(null),focusTimer=useRef(null),focusedElRef=useRef(null);
  const [drawer,setDrawer]=useState(''),[controls,setControls]=useState(true),[exitOpen,setExitOpen]=useState(false),[seekHud,setSeekHud]=useState(''),[update,setUpdate]=useState(null),[version,setVersion]=useState(()=>localStorage.getItem(VERSION_KEY)||VERSION),[qrBusy,setQrBusy]=useState(false),[isTvFullscreen,setIsTvFullscreen]=useState(false),[updateStatus,setUpdateStatus]=useState('Checking…');
  const [clock,setClock]=useState(0),[subtitleDelay,setSubtitleDelay]=useState(0),[videoRatio,setVideoRatio]=useState(16/9),[urlEditing,setUrlEditing]=useState(false);
  const seekAccumRef=useRef({dir:0,seconds:0,at:0}),seekRepeatAtRef=useRef(0),tvFullscreenRef=useRef(isTvFullscreen),controlsRef=useRef(controls);
  tvFullscreenRef.current=isTvFullscreen;controlsRef.current=controls;
  const isPlayer=Boolean(source);
  const title=useMemo(()=>formatMovieTitle({title:source||url}),[source,url]);
+ const setTvFocus=useCallback(el=>{
+  const previous=focusedElRef.current;
+  if(previous&&previous!==el)previous.classList?.remove('tvFocused');
+  if(el){
+   el.classList?.add('tvFocused');
+   try{el.focus({preventScroll:true})}catch{try{el.focus?.()}catch{}}
+  }
+  focusedElRef.current=el||null;
+ },[]);
  const focusables=()=>{
   const root=rootRef.current;if(!root)return[];
-  const candidates=Array.from(root.querySelectorAll('[data-tv-focus]:not([disabled]),.svOverlay button:not([disabled]),.svOverlay input:not([disabled]),.svPopover button:not([disabled]),.svPopover input:not([disabled])'));
+  const candidates=Array.from(root.querySelectorAll('[data-tv-focus],.svOverlay button,.svOverlay input,.svPopover button,.svPopover input'));
   if(tvFullscreenRef.current&&controlsRef.current)candidates.push(...Array.from(root.querySelectorAll('.tvBackHomeBtn')));
-  return candidates.filter(el=>{
-   if(!el.getClientRects().length||el.closest('.svOverlay.svHidden .svBottomScrim,.svOverlay.svHidden .svTitle,[hidden]'))return false;
-   for(let node=el;node&&node!==root.parentElement;node=node.parentElement){
-    const style=getComputedStyle(node);
-    if(style.display==='none'||style.visibility==='hidden'||style.pointerEvents==='none'||node.hidden)return false;
+  const visible=candidates.filter(el=>{
+   if(!el||el.disabled||!el.getClientRects?.().length)return false;
+   if(el.closest('.svOverlay.svHidden .svBottomScrim,.svOverlay.svHidden .svTitle,[hidden]'))return false;
+   let node=el;
+   while(node&&node.nodeType===1){
+    const style=window.getComputedStyle(node);
+    if(style.display==='none'||style.visibility==='hidden'||node.hidden)return false;
     if(node===root)break;
+    node=node.parentElement;
    }
    return true;
   });
+  return visible;
  };
- const focusFirst=useCallback((selector)=>{clearTimeout(focusTimer.current);focusTimer.current=setTimeout(()=>{const root=rootRef.current;const target=selector?root?.querySelector(selector):(root?.querySelector('[data-tv-start]')||focusables()[0]);if(target&&focusables().includes(target)){target.focus?.({preventScroll:true});if(target.closest?.('.tvRecent'))target.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}},80)},[]);
+ const focusFirst=useCallback((selector)=>{
+  clearTimeout(focusTimer.current);
+  focusTimer.current=setTimeout(()=>{
+   const root=rootRef.current;
+   const target=(selector?root?.querySelector(selector):null)||root?.querySelector('[data-tv-start]')||focusables()[0];
+   if(target&&!target.disabled&&focusables().includes(target)){
+    setTvFocus(target);
+    if(target.closest?.('.tvRecent'))target.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'});
+   }
+  },80)
+ },[setTvFocus]);
+ const syncMouseFocus=useCallback(e=>{
+  const target=e.target?.closest?.('[data-tv-focus],.svOverlay button,.svOverlay input,.svPopover button,.svPopover input');
+  if(target&&rootRef.current?.contains(target)&&!target.disabled)setTvFocus(target);
+ },[setTvFocus]);
  const scrollToPlayer=useCallback(()=>{requestAnimationFrame(()=>playerSectionRef.current?.scrollIntoView?.({behavior:'smooth',block:'center',inline:'nearest'}))},[]);
  const toggleTvFullscreen=useCallback(()=>{if(isTvFullscreen){setIsTvFullscreen(false);const nativeFullscreen=document.fullscreenElement||document.webkitFullscreenElement;if(nativeFullscreen){try{if(document.exitFullscreen)document.exitFullscreen();else document.webkitExitFullscreen?.()}catch{}}scrollToPlayer();return}setIsTvFullscreen(true);setControls(true);const el=tvShellRef.current;if(el?.requestFullscreen){try{const request=el.requestFullscreen();request?.catch?.(()=>{})}catch{}}else if(el?.webkitRequestFullscreen){try{el.webkitRequestFullscreen()}catch{}}requestAnimationFrame(()=>{const overlay=rootRef.current?.querySelector('.svOverlay');overlay?.dispatchEvent(new Event('pointermove',{bubbles:true}));focusFirst('[data-tv-play]')})},[isTvFullscreen,scrollToPlayer,focusFirst]);
  useEffect(()=>{if(!source||isTvFullscreen)return;urlRef.current?.blur?.();let timeoutId=0;const frameId=requestAnimationFrame(()=>{timeoutId=setTimeout(()=>playerSectionRef.current?.scrollIntoView?.({behavior:'smooth',block:'center',inline:'nearest'}),60)});return()=>{cancelAnimationFrame(frameId);clearTimeout(timeoutId)}},[source,isTvFullscreen]);
@@ -73,19 +100,19 @@ export default function TvExperience({
  useEffect(()=>{const v=videoRef.current;if(!v)return;const tick=()=>setClock(v.currentTime||0);v.addEventListener('timeupdate',tick);v.addEventListener('loadedmetadata',tick);return()=>{v.removeEventListener('timeupdate',tick);v.removeEventListener('loadedmetadata',tick)}},[source,videoRef]);
  useEffect(()=>{if(!source)return;const v=videoRef.current;if(!v)return;const saved=Number(localStorage.getItem(posKey(source))||0);if(saved>10){const apply=()=>{if(!Number.isFinite(v.duration)||saved<v.duration-30)v.currentTime=saved;v.removeEventListener('loadedmetadata',apply)};if(v.readyState>=1)apply();else{v.addEventListener('loadedmetadata',apply);return()=>v.removeEventListener('loadedmetadata',apply)}}},[source,videoRef]);
  useEffect(()=>{const v=videoRef.current;if(!v)return;let last=0;const save=(force=false)=>{if(source&&(force||Date.now()-last>10000)){try{localStorage.setItem(posKey(source),String(v.currentTime||0));localStorage.setItem(durationKey(source),String(v.duration||0));last=Date.now()}catch{}}};const tick=()=>save(false),leave=()=>save(true);v.addEventListener('timeupdate',tick);window.addEventListener('pagehide',leave);return()=>{leave();v.removeEventListener('timeupdate',tick);window.removeEventListener('pagehide',leave)}},[source,videoRef]);
- useEffect(()=>{try{window.focus()}catch{}},[]);
+ useEffect(()=>{const focusHome=()=>{try{window.focus()}catch{};const root=rootRef.current;const start=root?.querySelector('[data-tv-start]');const target=start&&!start.disabled?start:focusables()[0];if(target)setTvFocus(target)};focusHome();const retry=setTimeout(focusHome,250);return()=>clearTimeout(retry)},[setTvFocus]);
  useEffect(()=>{focusFirst(isPlayer?'[data-tv-play]':'[data-tv-start]')},[isPlayer,focusFirst]);
  useEffect(()=>{if(!remoteSession)return;setQrBusy(true);focusFirst('.tvRemoteModal .remoteClose')},[remoteSession,focusFirst]);
  useEffect(()=>{if(!source||!String(remoteMessage||'').startsWith('Link received'))return;const v=videoRef.current;if(!v)return;const start=()=>{v.play().catch(()=>{})};if(v.readyState>=1)start();else v.addEventListener('loadedmetadata',start,{once:true});return()=>v.removeEventListener('loadedmetadata',start)},[source,remoteMessage,videoRef]);
 
  useEffect(()=>{const keys=['MediaPlayPause','MediaPlay','MediaPause','MediaStop','MediaRewind','MediaFastForward','MediaTrackPrevious','MediaTrackNext','Info','Caption'];let registered=[];const input=window.tizen?.tvinputdevice;try{if(input?.registerKeyBatch){try{input.registerKeyBatch(keys);registered=keys.slice()}catch{for(const key of keys){try{input.registerKey?.(key);registered.push(key)}catch{}}}}else{for(const key of keys){try{input?.registerKey?.(key);if(input?.registerKey)registered.push(key)}catch{}}}}catch{}return()=>{try{if(registered.length===keys.length&&input?.unregisterKeyBatch){input.unregisterKeyBatch(keys)}else{for(const key of registered)try{input?.unregisterKey?.(key)}catch{}}}catch{for(const key of registered)try{input?.unregisterKey?.(key)}catch{}}}},[]);
- useEffect(()=>{const onKey=e=>{
-  const active=document.activeElement,typing=active?.tagName==='INPUT'||active?.tagName==='TEXTAREA'||active?.isContentEditable;
+ useEffect(()=>{const onKey=e=>{try{
   const code=e.keyCode||e.which,key=e.key||'';
+  const active=(focusedElRef.current&&rootRef.current?.contains(focusedElRef.current)?focusedElRef.current:document.activeElement),typing=active?.tagName==='INPUT'||active?.tagName==='TEXTAREA'||active?.isContentEditable;
   const exit=code===10182||key==='Exit';
   if(exit){try{const app=window.tizen?.application?.getCurrentApplication?.();if(typeof app?.exit==='function'){e.preventDefault();e.stopPropagation();app.exit()}}catch{}return}
-  const back=code===10009||code===461||key==='Escape'||key==='Return'||key==='XF86Back'||key==='Backspace'||key==='Back'||key==='BrowserBack';
-  const left=key==='ArrowLeft'||key==='Left'||code===37,right=key==='ArrowRight'||key==='Right'||code===39,up=key==='ArrowUp'||key==='Up'||code===38,down=key==='ArrowDown'||key==='Down'||code===40,enter=key==='Enter'||code===13;
+  const back=code===10009||code===461||code===27||key==='Escape'||key==='XF86Back'||key==='Backspace'||key==='Back'||key==='BrowserBack';
+  const left=code===37||key==='ArrowLeft'||key==='Left',up=code===38||key==='ArrowUp'||key==='Up',right=code===39||key==='ArrowRight'||key==='Right',down=code===40||key==='ArrowDown'||key==='Down',enter=code===13||key==='Enter'||key==='Return';
   const mediaPlayPause=code===10252||key==='MediaPlayPause',mediaPlay=code===415||key==='MediaPlay',mediaPause=code===19||key==='MediaPause',mediaStop=code===413||key==='MediaStop',rewind=code===412||key==='MediaRewind'||code===10232||key==='MediaTrackPrevious',forward=code===417||key==='MediaFastForward'||code===10233||key==='MediaTrackNext',caption=code===10221||key==='Caption',info=code===457||key==='Info';
   const inRange=active?.tagName==='INPUT'&&active.type==='range';
   const inStage=Boolean(active?.closest?.('.tvPlayerStage')),bodyFocus=active===document.body||active===document.documentElement;
@@ -119,7 +146,7 @@ export default function TvExperience({
    setExitOpen(true);focusFirst('[data-tv-exit-stay]');return;
   }
   if(active===urlRef.current){
-   if(!urlEditing){if(left||right||up||down){e.preventDefault();e.stopPropagation()}if(enter){e.preventDefault();e.stopPropagation();setUrlEditing(true);urlRef.current?.focus?.()}return}
+   if(!urlEditing){if(left||right||up||down){e.preventDefault();e.stopPropagation()}if(enter){e.preventDefault();e.stopPropagation();setUrlEditing(true);setTvFocus(urlRef.current)}return}
    if(up||down||(left&&urlRef.current.selectionStart===0)||(right&&urlRef.current.selectionEnd===urlRef.current.value.length)){e.preventDefault();e.stopPropagation();setUrlEditing(false);urlRef.current.blur();return}
   }
   if(typing&&!(inRange&&(left||right))&&(left||right||!(up||down)))return;
@@ -135,7 +162,7 @@ export default function TvExperience({
   }
   if(left||right||up||down){
    e.preventDefault();e.stopPropagation();
-   const current=active,modal=rootRef.current?.querySelector('.tvRemoteModal'),popover=rootRef.current?.querySelector('.tvVideoWrap .svPopover'),menu=rootRef.current?.querySelector('.tvMenuDrawer'),exitModal=rootRef.current?.querySelector('.tvExitModal');
+   const modal=rootRef.current?.querySelector('.tvRemoteModal'),popover=rootRef.current?.querySelector('.tvVideoWrap .svPopover'),menu=rootRef.current?.querySelector('.tvMenuDrawer'),exitModal=rootRef.current?.querySelector('.tvExitModal');
    let candidates=focusables();
    if(modal)candidates=candidates.filter(el=>modal.contains(el));
    else if(popover)candidates=candidates.filter(el=>popover.contains(el));
@@ -143,14 +170,15 @@ export default function TvExperience({
    else if(menu)candidates=candidates.filter(el=>menu.contains(el));
    else if(exitModal)candidates=candidates.filter(el=>exitModal.contains(el));
    else if(isPlayer&&isTvFullscreen)candidates=candidates.filter(el=>el.closest('.svOverlay')||el.classList.contains('tvBackHomeBtn'));
-   if(!candidates.length)return;
-   if(!current||!candidates.includes(current)){const first=candidates.find(el=>el.matches('[data-tv-play]'))||candidates[0];first.focus({preventScroll:true});return}
+   if(!candidates.length){if(!isPlayer){const homeStart=rootRef.current?.querySelector('[data-tv-start]');if(homeStart&&!homeStart.disabled)setTvFocus(homeStart)}return}
+   const current=(focusedElRef.current&&candidates.includes(focusedElRef.current))?focusedElRef.current:(candidates.includes(document.activeElement)?document.activeElement:null);
+   if(!current){setTvFocus(candidates[0]);return}
    const a=current.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bestScore=Infinity,fallback=null,fallbackScore=Infinity;
    for(const el of candidates){if(el===current)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,dx=x-cx,dy=y-cy,half=left?dx < -2:right?dx > 2:up?dy < -2:dy > 2;if(!half)continue;const primary=left||right?Math.abs(dx):Math.abs(dy),secondary=left||right?Math.abs(dy):Math.abs(dx),score=primary+secondary*1.8+(secondary>primary?secondary*1.5:0),distance=Math.hypot(dx,dy);if(score<bestScore){bestScore=score;best=el}if(distance<fallbackScore){fallbackScore=distance;fallback=el}}
-   best=best||fallback;if(best){best.focus({preventScroll:true});if(best.closest?.('.tvRecent'))best.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}return;
+   best=best||fallback;if(best){setTvFocus(best);if(best.closest?.('.tvRecent'))best.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'smooth'})}return;
   }
-  if(enter){const target=active?.closest?.('[data-tv-focus]')||active;if(target?.matches?.('button,[role=button]')){e.preventDefault();e.stopPropagation();target.click()}}
- };window.addEventListener('keydown',onKey,true);return()=>window.removeEventListener('keydown',onKey,true)},[controls,drawer,exitOpen,isPlayer,isTvFullscreen,remoteSession,setRemoteSession,toggleTvFullscreen,doSeek,togglePlayback,showControls,hideControls,goHome,focusFirst,closeDrawer,videoRef]);
+  if(enter){const candidates=focusables();const current=(focusedElRef.current&&candidates.includes(focusedElRef.current))?focusedElRef.current:(candidates.includes(document.activeElement)?document.activeElement:null);if(current===urlRef.current){e.preventDefault();e.stopPropagation();setUrlEditing(true);setTvFocus(urlRef.current);return}if(current?.matches?.('button,[role=button]')){e.preventDefault();e.stopPropagation();current.click()}}
+ }catch{}};document.addEventListener('keydown',onKey,true);return()=>document.removeEventListener('keydown',onKey,true)},[controls,drawer,exitOpen,isPlayer,isTvFullscreen,remoteSession,setRemoteSession,toggleTvFullscreen,doSeek,togglePlayback,showControls,hideControls,goHome,focusFirst,closeDrawer,videoRef]);
  const enterPlay=async()=>{const v=videoRef.current;try{await v?.play?.()}catch{}showControls(false)};
  const recent=(history||[]).slice(0,10).map(item=>{const p=Number(localStorage.getItem(posKey(item.url))||0),d=Number(localStorage.getItem(durationKey(item.url))||0);return {...item,_pos:p,_duration:d,_pct:d?Math.max(0,Math.min(100,p/d*100)):0}});
  const activeAudio=audioTracks.find(t=>t.i===audioTrack);
@@ -163,7 +191,7 @@ export default function TvExperience({
  const clearHistory=()=>{try{localStorage.removeItem(HISTORY_KEY)}catch{}setHistory([]);setRemoteMessage('History cleared.')};
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
  const saveAndUpdate=()=>{localStorage.setItem(VERSION_KEY,update.version);setVersion(update.version);location.href='/tv?v='+encodeURIComponent(update.version)};
- return <div className={"tvApp"+(isPlayer&&!isTvFullscreen?" tvAppCompact":"")} ref={rootRef}>
+ return <div className={"tvApp"+(isPlayer&&!isTvFullscreen?" tvAppCompact":"")} ref={rootRef} onMouseMove={syncMouseFocus} onClick={syncMouseFocus}>
   <audio ref={audioARef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <audio ref={audioBRef} crossOrigin="anonymous" preload="auto" aria-hidden="true" tabIndex={-1} style={{display:'none'}}/>
   <input ref={subFileRef} hidden type="file" accept=".srt,.vtt" onChange={e=>{const file=e.target.files?.[0];if(file)addSubtitle?.(file);e.target.value=''}}/>
