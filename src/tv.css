@@ -395,3 +395,11 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
  .tvApp .tvPlayerSection{--tv-player-w:min(1160px,calc(100vw - 112px),calc(54vh * var(--tv-video-ratio,1.7777778)))}
  .tvApp .tvPlayerSection.tvCinemaWide{--tv-player-w:min(1160px,calc(100vw - 112px),calc(54vh * var(--tv-video-ratio,1.7777778)))}
 }
+
+
+/* Tizen remote focus: keep the same clear ring for DOM focus and tracked focus. */
+.tvApp button:focus,.tvApp button.tvFocused,.tvApp input:focus,.tvApp input.tvFocused,.tvApp [role="button"]:focus,.tvApp [role="button"].tvFocused{
+  outline:3px solid #8d8aff!important;
+  outline-offset:3px!important;
+  box-shadow:0 0 0 6px rgba(109,106,248,.28)!important;
+}
