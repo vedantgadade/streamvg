@@ -417,14 +417,14 @@ body:has(.tvApp .tvPlayerStage.tvPlayerFullscreen),
 .tvApp .tvRemoteOverlay.tvRemotePhase-opening{animation:tvRemoteBackdropIn .22s ease-out both}
 .tvApp .tvRemoteOverlay.tvRemotePhase-open{opacity:1;animation:none}
 .tvApp .tvRemoteOverlay.tvRemotePhase-received{opacity:1;animation:none}
-.tvApp .tvRemoteOverlay.tvRemotePhase-closing{animation:tvRemoteBackdropOut .22s ease-in both;pointer-events:none}
+.tvApp .tvRemoteOverlay.tvRemotePhase-closing{animation:tvRemoteBackdropOut var(--tv-remote-close-ms,220ms) var(--tv-remote-close-ease,ease-in) both;pointer-events:none}
 .tvApp .tvRemotePhase-opening .tvRemoteModal{animation:tvRemoteModalIn .3s cubic-bezier(.22,1,.36,1) both}
 .tvApp .tvRemotePhase-open .tvRemoteModal,.tvApp .tvRemotePhase-received .tvRemoteModal{opacity:1;transform:translateY(0) scale(1);animation:none}
-.tvApp .tvRemotePhase-closing .tvRemoteModal{animation:tvRemoteModalOut .22s cubic-bezier(.4,0,1,1) both}
+.tvApp .tvRemotePhase-closing .tvRemoteModal{animation:tvRemoteModalOut var(--tv-remote-close-ms,220ms) var(--tv-remote-close-ease,cubic-bezier(.4,0,1,1)) both}
 @keyframes tvRemoteBackdropIn{from{opacity:0}to{opacity:1}}
 @keyframes tvRemoteBackdropOut{from{opacity:1}to{opacity:0}}
 @keyframes tvRemoteModalIn{from{opacity:0;transform:translateY(22px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes tvRemoteModalOut{from{opacity:1;transform:translateY(14px) scale(.95)}to{opacity:0;transform:translateY(28px) scale(.9)}}
+@keyframes tvRemoteModalOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:var(--tv-remote-close-transform,translateY(14px) scale(.95))}}
 .tvApp .tvQrScannerFrame{position:relative;width:276px;max-width:100%;margin:18px auto;padding:8px;background:#fff;isolation:isolate}
 .tvApp .tvQrScannerFrame .remoteQr{width:260px;height:260px;max-width:100%;margin:0}
 .tvApp .tvQrScannerFrame::before{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:
