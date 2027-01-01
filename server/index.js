@@ -581,7 +581,7 @@ const sendRemoteHostResponse = (upstream, target, req, res) => {
  const contentType = (extension && types[extension]) || (upstreamType.toLowerCase().startsWith('video/') ? upstreamType : '');
  res.status(upstream.status);
  for (const name of ['content-length', 'content-range']) { const value = upstream.headers.get(name); if (value) res.setHeader(name, value); }
- res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+ res.setHeader('Accept-Ranges', 'bytes');
  if (contentType) res.setHeader('Content-Type', contentType);
  res.removeHeader('Content-Disposition');
  if (req.method === 'HEAD') { if (upstream.body) upstream.body.cancel().catch(() => {}); return res.end(); }
