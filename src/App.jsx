@@ -73,7 +73,7 @@ export default function App(){
  const [volume,setVolume]=useState(1),[muted,setMuted]=useState(false),[soundMode,setSoundMode]=useState(()=>localStorage.getItem('streamvg-sound-mode')||'normal'),[bassLevel,setBassLevel]=useState(()=>Number(localStorage.getItem('streamvg-bass')||0)),[vocalLevel,setVocalLevel]=useState(()=>Number(localStorage.getItem('streamvg-vocal')||0)),[trebleLevel,setTrebleLevel]=useState(()=>Number(localStorage.getItem('streamvg-treble')||0)),[soundExtreme,setSoundExtreme]=useState(()=>localStorage.getItem('streamvg-sound-extreme')==='true'),[remoteCinema,setRemoteCinema]=useState(false);
  const [audioDelay,setAudioDelay]=useState(()=>Math.max(-2,Math.min(2,Number(localStorage.getItem('streamvg-audio-delay')||0)||0))),[tvPanel,setTvPanel]=useState(''),[activeAudioSlot,setActiveAudioSlot]=useState(0);
  const [pendingAudioTrack,setPendingAudioTrack]=useState(-1),[pendingCaptionTrack,setPendingCaptionTrack]=useState(-1),[statusToast,setStatusToast]=useState('');
- const [tizenAvplayReady,setTizenAvplayReady]=useState(false),[avplayActive,setAvplayActive]=useState(false),[avplayTime,setAvplayTime]=useState(0),[avplayDuration,setAvplayDuration]=useState(0),[avplayPlaying,setAvplayPlaying]=useState(false),[avplaySubtitle,setAvplaySubtitle]=useState('');
+ const [tizenAvplayReady,setTizenAvplayReady]=useState(false),[tizenBridgeHandshake,setTizenBridgeHandshake]=useState(!tizenBridge),[avplayActive,setAvplayActive]=useState(false),[avplayTime,setAvplayTime]=useState(0),[avplayDuration,setAvplayDuration]=useState(0),[avplayPlaying,setAvplayPlaying]=useState(false),[avplaySubtitle,setAvplaySubtitle]=useState('');
  const avplayActiveRef=useRef(false),avplayReadyRef=useRef(false),lastAvplaySaveRef=useRef(0);
  const statusToastTimerRef=useRef(null);
  const flashToast=(msg,ms=1600)=>{clearTimeout(statusToastTimerRef.current);setStatusToast(msg);if(ms>0)statusToastTimerRef.current=setTimeout(()=>setStatusToast(''),ms)};
@@ -112,12 +112,12 @@ export default function App(){
  const stopPhoneReceiptWatch=()=>{phoneStatusActiveRef.current=false;clearInterval(phoneStatusPollRef.current);clearTimeout(phoneStatusTimeoutRef.current);phoneStatusPollRef.current=null;phoneStatusTimeoutRef.current=null};
  const sourceRef=useRef(''),loadRef=useRef(null),avplayPositionKeyRef=useRef(''),lastUiTimeRef=useRef(0),lastPositionSaveAtRef=useRef(0);
  const remoteCode=new URLSearchParams(location.search).get('remote')||'';
- const stopAvplay=()=>{if(!tizenBridge)return;postAvplay({type:'avplay:stop'});avplayActiveRef.current=false;setAvplayActive(false);setAvplayPlaying(false);setAvplaySubtitle('')};
+ const stopAvplay=()=>{if(!tizenBridge)return;postAvplay({type:'avplay:stop'});avplayActiveRef.current=false;setAvplayActive(false);setAvplayPlaying(false);setAvplaySubtitle('');setCaptionTrack(-1)};
  useEffect(()=>{avplayActiveRef.current=avplayActive},[avplayActive]);
  useEffect(()=>{avplayReadyRef.current=tizenAvplayReady},[tizenAvplayReady]);
  useEffect(()=>{if(!avplayActive)return;postAvplay({type:'avplay:setSpeed',rate:speed});postAvplay({type:'avplay:setDisplayMode',mode:videoFit})},[avplayActive,speed,videoFit]);
- useEffect(()=>{if(!tizenBridge)return;postAvplay({type:'avplay:ping'});const onMessage=e=>{if(e.source!==window.parent)return;const msg=e.data||{};if(typeof msg.type!=='string'||!msg.type.startsWith('avplay:'))return;
-  if(msg.type==='avplay:ready'){setTizenAvplayReady(Boolean(msg.available));return}
+ useEffect(()=>{if(!tizenBridge)return;const timer=setTimeout(()=>setTizenBridgeHandshake(true),1800);postAvplay({type:'avplay:ping'});const onMessage=e=>{if(e.source!==window.parent)return;const msg=e.data||{};if(typeof msg.type!=='string'||!msg.type.startsWith('avplay:'))return;
+  if(msg.type==='avplay:ready'){setTizenAvplayReady(Boolean(msg.available));setTizenBridgeHandshake(true);return}
   if(msg.type==='avplay:prepared'){const mapped=mapAvplayTracks(msg.tracks);const seconds=(Number(msg.durationMs)||0)/1000;setDuration(seconds);setAvplayDuration(seconds);setPlaying(true);setAvplayPlaying(true);setAudioTracks(mapped.audioTracks);setCaptionTracks(mapped.captionTracks);setSourceQuality(mapped.videoQuality);setAudioTrack(mapped.audioTracks.length?0:-1);return}
   if(msg.type==='avplay:time'){const seconds=(Number(msg.ms)||0)/1000;setTime(seconds);setAvplayTime(seconds);if(sourceRef.current&&Date.now()-lastAvplaySaveRef.current>=15000){lastAvplaySaveRef.current=Date.now();try{localStorage.setItem('streamvg-pos-'+(avplayPositionKeyRef.current||sourceRef.current),String(seconds))}catch{}}return}
   if(msg.type==='avplay:state'){const state=Boolean(msg.playing);setPlaying(state);setAvplayPlaying(state);return}
@@ -126,7 +126,7 @@ export default function App(){
   if(msg.type==='avplay:ended'){setPlaying(false);setAvplayPlaying(false);return}
   if(msg.type==='avplay:error'){console.error('[StreamVG][AVPlay]',msg.error||msg.message||msg);postAvplay({type:'avplay:stop'});avplayActiveRef.current=false;setAvplayActive(false);setAvplayPlaying(false);flashToast('Native AVPlay unavailable — using compatibility player',2400);const retry=sourceRef.current;if(retry)loadRef.current?.(retry,true,{skipAvplay:true});return}
   if(msg.type==='avplay:key'){try{document.dispatchEvent(new KeyboardEvent('keydown',{key:msg.key||'',keyCode:Number(msg.keyCode)||0,which:Number(msg.keyCode)||0,repeat:Boolean(msg.repeat),bubbles:true}))}catch{}}
- };window.addEventListener('message',onMessage);return()=>window.removeEventListener('message',onMessage)},[tizenBridge]);
+ };window.addEventListener('message',onMessage);return()=>{clearTimeout(timer);window.removeEventListener('message',onMessage)}},[tizenBridge]);
  const [remoteInput,setRemoteInput]=useState('');
  useEffect(()=>()=>stopPhoneReceiptWatch(),[]);
 
@@ -345,7 +345,7 @@ export default function App(){
   quickBootCleanupRef.current?.();quickBootCleanupRef.current=null;
   primeAudioElements();
   const original=input;let playable=input;setEmbedSrc('');sourceRef.current=original;
-  if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', tvMode?'/tv?url='+encodeURIComponent(original):'?url='+encodeURIComponent(original));return}}
+  if(isYouTube(input)){const e=youtubeEmbed(input);if(e){destroy();setRemoteSession('');setSource(original);setLevels([]);setLevel(-1);setResume(null);setEmbedSrc(e);setEngine('YouTube Player');if(!fromHistory)addHistory(original);window.history.pushState({},'', tvMode?(tizenBridge?'/tv?tizenBridge=1&url='+encodeURIComponent(original):'/tv?url='+encodeURIComponent(original)):'?url='+encodeURIComponent(original));return}}
   if(isTeraBox(input)){try{playable=await resolveUrl(input)}catch{setEngine('TeraBox • No playable media found');alert('StreamVG could not resolve this TeraBox video.');return}}else{try{playable=await resolveUrl(input)}catch{setEngine('Resolver • No playable media found');alert('StreamVG could not find a playable video from this URL.');return}}
   tvFallbackRef.current.url=playable;
   if(tvMode&&tizenBridge&&tizenAvplayReady&&!opts.skipAvplay&&!String(original).startsWith('blob:')&&!isYouTube(original)){
@@ -430,7 +430,7 @@ export default function App(){
   v.addEventListener('error',onVideoError);
   return()=>v.removeEventListener('error',onVideoError);
  },[source,embedSrc,proxy,sourceQuality.codec]);
- useEffect(()=>{const initialUrl=initialUrlRef.current;if(!initialUrl||autoLoadStartedRef.current)return;autoLoadStartedRef.current=true;load(initialUrl)},[]);
+ useEffect(()=>{const initialUrl=initialUrlRef.current;if(!initialUrl||autoLoadStartedRef.current||(tizenBridge&&!tizenBridgeHandshake))return;autoLoadStartedRef.current=true;loadRef.current?.(initialUrl)},[tizenBridge,tizenBridgeHandshake,tizenAvplayReady]);
 
  const getLocalFfmpeg=async()=>{if(ffmpegRef.current?.loaded)return ffmpegRef.current;if(ffmpegLoadRef.current)return ffmpegLoadRef.current;ffmpegLoadRef.current=(async()=>{const f=new FFmpeg();const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';const [coreURL,wasmURL,workerURL]=await Promise.all([toBlobURL(base+'/ffmpeg-core.js','text/javascript'),toBlobURL(base+'/ffmpeg-core.wasm','application/wasm'),toBlobURL(base+'/ffmpeg-core.worker.js','text/javascript')]);await f.load({coreURL,wasmURL,workerURL,classWorkerURL:workerURL});f.on('log',({message})=>{if(message)setMkvStatus(String(message).slice(-140))});ffmpegRef.current=f;return f})().catch(e=>{ffmpegLoadRef.current=null;throw e});return ffmpegLoadRef.current};
  const localExt=f=>{const m=String(f?.name||'').toLowerCase().match(/\.([a-z0-9]+)$/);return m?m[1]:'bin'};
