@@ -161,8 +161,8 @@ export async function onRequest({ request }) {
         upstream = await fetchUpstream(refreshedToken, true);
       }
 
-      const upstreamContentType = upstream.headers.get("Content-Type") || "";
-      const normalizedContentType = upstreamContentType.toLowerCase();
+      const upstreamContentType = upstream.headers.get("Content-Type");
+      const normalizedContentType = (upstreamContentType || "").toLowerCase();
       if (
         !upstream.ok ||
         normalizedContentType.startsWith("text/html") ||
