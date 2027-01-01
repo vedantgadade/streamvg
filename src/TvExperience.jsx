@@ -55,8 +55,8 @@ export default function TvExperience({
   const root=rootRef.current;if(!root)return[];
   const candidates=Array.from(root.querySelectorAll('[data-tv-focus]'));
   if(isPlayerRef.current)candidates.push(...Array.from(root.querySelectorAll('.svOverlay button,.svOverlay input,.svPopover button,.svPopover input')));
-  const focusCandidates=candidates.filter(el=>!(el.matches?.('input[type="range"]')&&el.closest?.('.svBar')));
   if(tvFullscreenRef.current&&controlsRef.current)candidates.push(...Array.from(root.querySelectorAll('.tvBackHomeBtn')));
+  const focusCandidates=candidates.filter(el=>!(el.matches?.('input[type="range"]')&&el.closest?.('.svBar')));
   const visible=focusCandidates.filter(el=>{
    if(!el||el.disabled||!el.getClientRects?.().length)return false;
    if(el.closest('.svOverlay.svHidden .svBottomScrim,.svOverlay.svHidden .svTitle,[hidden]'))return false;
