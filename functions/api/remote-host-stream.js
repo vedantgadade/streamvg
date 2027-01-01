@@ -151,9 +151,7 @@ export async function onRequest({ request }) {
       const value = upstream.headers.get(name);
       if (value) resHeaders.set(name, value);
     }
-    if (upstream.headers.has("Accept-Ranges")) {
-      resHeaders.set("Accept-Ranges", "bytes");
-    }
+    resHeaders.set("Accept-Ranges", "bytes");
 
     const contentType = getVideoContentType(
       targetUrl,
