@@ -110,7 +110,7 @@ app.get('/api/remote-thumb',async(req,res)=>{
  const stop=()=>{if(ff.exitCode===null&&!ff.killed)ff.kill('SIGKILL')};
  const finishError=(status,message)=>{if(settled)return;settled=true;clearTimeout(timeout);stop();if(!res.headersSent)res.status(status).json({error:message});else if(!res.writableEnded)res.end()};
  const timeout=setTimeout(()=>finishError(504,'Thumbnail extraction timed out.'),5000);
- req.once('close',()=>{if(!res.writableEnded)finishError(499,'Thumbnail request was cancelled.')});
+ req.once('close',()=>{if((req.aborted||!req.complete)&&!res.writableEnded)finishError(499,'Thumbnail request was cancelled.')});
  res.once('close',()=>{if(!res.writableEnded)finishError(499,'Thumbnail request was cancelled.')});
  ff.stdout.on('data',chunk=>{if(settled)return;total+=chunk.length;if(total>2*1024*1024){finishError(502,'Thumbnail is too large.');return}chunks.push(chunk)});
  ff.on('error',()=>finishError(502,'Thumbnail extraction failed.'));
