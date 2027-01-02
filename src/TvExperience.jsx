@@ -4,6 +4,9 @@ import {QrCode,Upload,X,Menu,RefreshCw,Trash2,Maximize} from 'lucide-react';
 
 const VERSION='1.0.13';
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
+const normalizeUrlScheme=raw=>String(raw??'').replace(/^(https?):\/\//i,scheme=>scheme.toLowerCase());
+const cleanPixeldrainUrl=raw=>{try{const parsed=new URL(String(raw??''));const hostname=parsed.hostname.toLowerCase();if((hostname==='pixeldrain.dev'||hostname==='pixeldrain.com')&&/^\/api\/file\//i.test(parsed.pathname)&&parsed.searchParams.has('download')){parsed.searchParams.delete('download');return parsed.toString()}return raw}catch{return raw}};
+const isSpecialDirectHost=raw=>{try{const hostname=new URL(raw).hostname.toLowerCase();return hostname==='gofile.io'||hostname.endsWith('.gofile.io')||hostname==='userstorage.mega.co.nz'||hostname.endsWith('.userstorage.mega.co.nz')||hostname==='datatransfer.to'||hostname.endsWith('.datatransfer.to')}catch{return false}};
 const VERSION_KEY='streamvg-tv-version';
 const HISTORY_KEY='streamvg-history';
 const posKey=url=>'streamvg-pos-'+url;
@@ -354,7 +357,7 @@ export default function TvExperience({
  const quality=videoRef.current?.videoWidth>=3800?'4K':videoRef.current?.videoWidth>=1900?'1080p':videoRef.current?.videoWidth?videoRef.current.videoWidth+'p':'—';
  const buffer=(()=>{const v=videoRef.current;if(!v||!v.duration)return 0;let end=0;for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.5)end=Math.max(end,v.buffered.end(i));return Math.max(0,Math.min(100,(end-v.currentTime)/Math.max(1,v.duration-v.currentTime)*100))})();
  const fmt=s=>{s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=Math.floor(s%60);return String(h)+':'+String(m).padStart(2,'0')+':'+String(z).padStart(2,'0')};
- const playUrl=(value,accepted=false)=>{setUrlEditing(false);urlRef.current?.blur?.();beginPlayerLaunch(accepted);load(value)};
+ const playUrl=(value,accepted=false)=>{setUrlEditing(false);urlRef.current?.blur?.();beginPlayerLaunch(accepted);load(cleanPixeldrainUrl(normalizeUrlScheme(String(value||'').trim())))};
  const historyPlay=item=>{setUrl(item.url);playUrl(item.url)};
  const clearHistory=()=>{try{localStorage.removeItem(HISTORY_KEY)}catch{}setHistory([]);setRemoteMessage('History cleared.')};
  const bumpSubtitleDelay=delta=>{setSubtitleDelay(v=>Math.round((v+delta)*10)/10);adjustSubtitleDelay?.(delta)};
