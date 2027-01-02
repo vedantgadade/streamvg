@@ -56,17 +56,8 @@ function getDataTransferContentType(targetUrl, upstreamContentType) {
   const extensionTypes = {
     ".mkv": "video/x-matroska",
     ".mp4": "video/mp4",
-    ".m4v": "video/x-m4v",
     ".webm": "video/webm",
     ".mov": "video/quicktime",
-    ".avi": "video/x-msvideo",
-    ".mpeg": "video/mpeg",
-    ".mpg": "video/mpeg",
-    ".ts": "video/mp2t",
-    ".ogv": "video/ogg",
-    ".3gp": "video/3gpp",
-    ".wmv": "video/x-ms-wmv",
-    ".flv": "video/x-flv",
   };
   const extension = Object.keys(extensionTypes).find((value) =>
     pathname.endsWith(value),

@@ -10,6 +10,7 @@ import TvExperience from './TvExperience.jsx';
 import {isTizenBridge,postAvplay,mapAvplayTracks} from './tizenAvplay.js';
 
 const normalizeUrlScheme=raw=>String(raw??'').replace(/^(https?):\/\//i,scheme=>scheme.toLowerCase());
+const cleanPixeldrainUrl=raw=>{try{const parsed=new URL(String(raw??''));const hostname=parsed.hostname.toLowerCase();if((hostname==='pixeldrain.dev'||hostname==='pixeldrain.com')&&/^\/api\/file\//i.test(parsed.pathname)&&parsed.searchParams.has('download')){parsed.searchParams.delete('download');return parsed.toString()}return raw}catch{return raw}};
 const isSpecialDirectHost=raw=>{try{const hostname=new URL(raw).hostname.toLowerCase();return hostname==='gofile.io'||hostname.endsWith('.gofile.io')||hostname==='userstorage.mega.co.nz'||hostname.endsWith('.userstorage.mega.co.nz')||hostname==='datatransfer.to'||hostname.endsWith('.datatransfer.to')}catch{return false}};
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://streamvg-web-production-22879f12.up.railway.app').replace(/\/$/,'');
 const HIST='streamvg-history';
@@ -339,7 +340,7 @@ export default function App(){
  const isDirectMedia=u=>{if(/^(blob:|data:)/i.test(u))return true;if(/\.(m3u8|mpd|mp4|webm|m4v|mov|ogv|ogg|mkv|ts|m2ts|avi|flv|wmv)(?:[?#]|$)/i.test(u))return true;try{const parsed=new URL(u),h=parsed.hostname.toLowerCase();if(isYouTube(u)||isTeraBox(u))return false;const decoded=decodeURIComponent(u);if(/[?&](?:x-amz-signature|x-amz-credential|googleaccessid|response-content-disposition)=/i.test(decoded))return true;if(/(?:filename\*?=|file=|name=)[^&;]*\.(?:mkv|mp4|m4v|mov|webm|m3u8|mpd|ts|avi|flv)/i.test(decoded))return true;if(/\.(r2\.cloudflarestorage\.com|amazonaws\.com|backblazeb2\.com|storage\.googleapis\.com)$/i.test(h))return true}catch{}return false};
  const resolveUrl=async input=>{if(isDirectMedia(input))return input;setResolving(true);try{let current=input;const seen=new Set();for(let depth=0;depth<6;depth++){if(seen.has(current))break;seen.add(current);const r=await fetch(API_BASE+'/api/resolve?url='+encodeURIComponent(current),{signal:AbortSignal.timeout(12000)});const d=await r.json();if(d.kind==='media'&&d.url)return d.url;const next=[...(d.links||[]),...(d.iframes||[])].find(x=>x&&!seen.has(x));if(!next)break;current=next}throw new Error('No playable media found')}catch(e){if(!isYouTube(input)&&!isTeraBox(input)&&/^https?:\/\//i.test(input))return input;throw e}finally{setResolving(false)}};
  const load=async(input=url,fromHistory=false,opts={})=>{
-  input=normalizeUrlScheme(String(input||'').trim());
+  input=cleanPixeldrainUrl(normalizeUrlScheme(String(input||'').trim()));
   setRemoteCinema(false);setTheater(false);setCinema(false);if(!tvMode)document.body.style.overflow='';
   userSeekedBeforeScanRef.current=false;
   proxyRetryRef.current=false;
@@ -356,6 +357,7 @@ export default function App(){
       : API_BASE;
     playable = hostProxyBase + '/api/remote-host-stream?url=' + encodeURIComponent(playable);
   }
+  playable=cleanPixeldrainUrl(playable);
   tvFallbackRef.current.url=playable;
   if(tvMode&&tizenBridge&&tizenAvplayReady&&!opts.skipAvplay&&!String(original).startsWith('blob:')&&!isYouTube(original)){
    destroy();try{if(video.current){video.current.pause();video.current.removeAttribute('src');video.current.load()}}catch{}
