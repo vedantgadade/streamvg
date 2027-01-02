@@ -1,4 +1,4 @@
 {
-  "version": "1.0.13",
-  "notes": "Samsung Tizen native AVPlay bridge with direct hardware playback"
+  "version": "1.0.14",
+  "notes": "StreamVG TV v1.0.14: cache-busted TV updates and special-host streaming proxy."
 }
